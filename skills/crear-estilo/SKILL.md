@@ -124,7 +124,7 @@ con otro `id` si quiere uno parecido). Sube su `version`: el segundo número si 
 ## Compartir un estilo
 
 Un estilo tuyo se comparte con «Compartir» en su card: en la comunidad (sección Estilos) o como archivo
-`.sloth-estilo`, que otro instala con «Importar». Viaja solo su carpeta, sin `huellas/`, `series/banco/` ni, si partió
+`.fabrica-estilo`, que otro instala con «Importar». Viaja solo su carpeta, sin `huellas/`, `series/banco/` ni, si partió
 del reel, `personaje/`.
 
 Lo que tiene que cumplir es [lo que necesita todo estilo](../video-base/ESTILO.md), nada más y nada menos. «Compartir»

@@ -13,7 +13,7 @@ import { abrirRuta } from './web'
 /**
  * Compartir tus estilos y usar los de otros (`server/estilos.ts`). «Compartir» de un estilo tuyo (en su card, junto a su
  * nombre al elegirlo, o en la sección Estilos de la comunidad) lo publica ahí mismo, en un solo paso, donde nadie más lo
- * ve hasta que el creador lo aprueba; o lo guarda como archivo `.sloth-estilo` en Descargas. «Importar», arriba de los
+ * ve hasta que el creador lo aprueba; o lo guarda como archivo `.fabrica-estilo` en Descargas. «Importar», arriba de los
  * estilos, instala uno de esos archivos. Tras instalar, si video-base cambió desde La Fábrica donde se hizo, se ofrece
  * adaptarlo con «Nuevo estilo» (`abrirBorrador`).
  */
@@ -380,7 +380,7 @@ export function CompartirEstilo({ card, onCerrar }: { card: Card; onCerrar(): vo
               Guardado en Descargas · Ver
             </button>
           ) : (
-            <button className="ghost compartir-archivo" disabled={archivo.guardando} title="Un archivo .sloth-estilo, para pasarlo a mano: se instala con «Importar»" onClick={() => void guardarArchivo()}>
+            <button className="ghost compartir-archivo" disabled={archivo.guardando} title="Un archivo .fabrica-estilo, para pasarlo a mano: se instala con «Importar»" onClick={() => void guardarArchivo()}>
               {archivo.guardando ? 'Guardando…' : 'O guárdalo como archivo'}
             </button>
           )}
@@ -606,7 +606,7 @@ export function CompartirTuyo({ onCerrar }: { onCerrar(): void }) {
   )
 }
 
-/** «Importar»: instala un `.sloth-estilo` que te pasaron. */
+/** «Importar»: instala un `.fabrica-estilo` (o un `.sloth-estilo` de antes) que te pasaron. */
 export function ImportarEstilo() {
   const elegir = useRef<HTMLInputElement>(null)
   const [instalado, setInstalado] = useState<Instalado | null>(null)
@@ -625,13 +625,13 @@ export function ImportarEstilo() {
   return (
     <>
       {error && <span className="bad small importar-error">{error}</span>}
-      <button className="estilo-importar" title="Instala un estilo que te pasaron (un archivo .sloth-estilo)" onClick={() => elegir.current?.click()}>
+      <button className="estilo-importar" title="Instala un estilo que te pasaron (un archivo .fabrica-estilo)" onClick={() => elegir.current?.click()}>
         <Icono de="descargar" className="icon-trazo" /> Importar
       </button>
       <input
         ref={elegir}
         type="file"
-        accept=".sloth-estilo"
+        accept=".fabrica-estilo,.sloth-estilo"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
