@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { gzipSync } from 'node:zlib'
 import type { Card } from '../shared/types.ts'
-import { compararVersion, desempacar, EstiloMalo, empaquetar, instalar, leerPaquete } from './estilos.ts'
+import { compararVersion, desempacar, EstiloMalo, empaquetar, instalar, leerPaquete, vistaPrevia } from './estilos.ts'
 
 /** Una Fábrica de prueba: video-base, un estilo de La Fábrica y, si se pide, uno tuyo. */
 function sloth(conTuyo = true) {
@@ -252,4 +252,21 @@ test('compara versiones por número', () => {
   assert.equal(compararVersion('0.3.9', '0.3.44'), -1)
   assert.equal(compararVersion('0.4.0', '0.3.44'), 1)
   assert.equal(compararVersion('0.3.44', '0.3.44'), 0)
+})
+
+test('la vista previa dice qué trae un paquete, con sus scripts, sin instalar nada', () => {
+  const de = sloth()
+  const a = sloth(false)
+  try {
+    de.poner('skills/receta-rapida/hacer.py', 'print(1)\n')
+    const v = vistaPrevia({ paquete: empacar(de).paquete, base: a.base, deSloth: a.deSloth })
+    assert.equal(v.id, 'receta-rapida')
+    assert.equal(v.titulo, 'Receta rápida')
+    assert.deepEqual(v.programas, ['hacer.py'])
+    assert.ok(Array.isArray(v.avisos))
+    assert.equal(existsSync(join(a.app, 'skills', 'receta-rapida')), false)
+  } finally {
+    de.fin()
+    a.fin()
+  }
 })

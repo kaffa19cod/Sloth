@@ -269,6 +269,37 @@ export function cambiadosDesde(m: Manifiesto, base: string): string[] {
     .map(([archivo]) => archivo)
 }
 
+/** Lo que corre en tu computadora cuando el agente usa el estilo: se enseña antes de instalarlo. */
+const PROGRAMAS = new Set(['py', 'sh', 'ps1', 'mjs', 'cjs', 'js'])
+
+/** Lo que trae un paquete, para verlo antes de instalarlo (`POST /api/estilos/ver`). No escribe nada. */
+export interface VistaPrevia {
+  id: string
+  titulo: string
+  descripcion: string
+  sloth: string
+  basadoEn?: string
+  archivos: number
+  /** Los scripts que trae: el agente los corre con tus permisos. */
+  programas: string[]
+  /** Lo que no cumple de lo que necesita todo estilo (`server/estilos-requisitos.ts`). */
+  avisos: string[]
+}
+
+export function vistaPrevia(o: { paquete: Buffer; base: string; deSloth: DeSloth[] }): VistaPrevia {
+  const { manifiesto: m, archivos } = leerPaquete(o.paquete)
+  return {
+    id: m.id,
+    titulo: m.titulo,
+    descripcion: String(m.card.description ?? ''),
+    sloth: m.sloth,
+    ...(m.basadoEn ? { basadoEn: m.basadoEn } : {}),
+    archivos: archivos.size,
+    programas: [...archivos.keys()].filter((r) => PROGRAMAS.has(extension(r))).sort(),
+    avisos: comprobar({ id: m.id, card: m.card, basadoEn: m.basadoEn, archivos, base: o.base, deSloth: o.deSloth }).fallas.map((f) => f.texto)
+  }
+}
+
 export interface Instalado {
   id: string
   titulo: string
@@ -355,6 +386,7 @@ export function instalar(o: {
  * Lo de esta computadora: tus estilos, guardar uno como archivo, instalar el que llega y abrir uno para revisarlo.
  * - `GET /api/estilos`: tus estilos, con de dónde vino cada uno (`origen`).
  * - `POST /api/estilos/<card>/archivo`: lo guarda en Descargas como `<id>.fabrica-estilo`. Da `{ruta}`.
+ * - `POST /api/estilos/ver`, con el archivo de cuerpo: lo que trae, sin instalarlo (`VistaPrevia`).
  * - `POST /api/estilos/importar`, con el archivo de cuerpo: lo instala (`Instalado`).
  * Lo de la comunidad (subirlo, instalarlo de una publicación) está en `server/comunidad.ts`, que usa este; que el Claude
  * del creador lo lea antes de aprobarlo, en `server/estilos-revision.ts` (`abrir`).
@@ -400,6 +432,7 @@ export function estilos(app: string, cards: () => Card[]) {
         writeFileSync(destino, paquete)
         return enviar(res, 200, { ruta: destino })
       }
+      if (ruta === '/api/estilos/ver' && metodo === 'POST') return enviar(res, 200, vistaPrevia({ paquete: await bytes(req), base: base(), deSloth: deSloth() }))
       if (ruta === '/api/estilos/importar' && metodo === 'POST') return enviar(res, 200, instalarPaquete(await bytes(req)))
       return false
     } catch (e) {
