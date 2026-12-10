@@ -4,13 +4,15 @@
 //
 //   node <base>/scripts/render.cjs <salida.mp4> --id=Documental [--muted] [--crf=18] [--x264-preset=veryfast]
 //        [--concurrency=8] [--scale=0.5] [--pixel-format=yuv420p] [--color-space=bt709] [--frames=0-299] [--3d]
-//        [--antes=<módulo.cjs>] [--props=<json>]
+//        [--antes=<módulo.cjs>] [--props=<json>] [--colab[=L4]]
 //
 // `--antes`: un módulo que exporta `async ({ serveUrl, raiz, op }) => {}` y corre con el paquete ya hecho, antes de
 // dibujar. `--props`: las `inputProps` de la composición.
 // `--3d`: antes de dibujar mira con qué dibuja el 3D Chrome y avisa si es por software (`tarjeta3D` de equipo.cjs).
 // `--concurrency`: cuántas pestañas dibujan a la vez; sin él, la mitad de los núcleos (lo de Remotion). Con la máquina
 // libre, dos tercios rinden más; con otro video renderizando, no.
+// `--colab` (o `SLOTH_COLAB=L4` en el entorno): empaqueta aquí y dibuja en el Colab del usuario (colab.mjs), que se
+// enciende para este render y se borra al acabar. Vale lo que diga la GPU pedida: `T4`, `L4`, `A100` o `ninguna`. PRUEBA.
 // Empaqueta en una carpeta de %TEMP% que se borra al terminar (remotion.cjs). Renderiza a un nombre nuevo y luego lo
 // pone en su sitio: Windows no deja reemplazar un archivo que otro tiene abierto.
 const fs = require("node:fs");
@@ -57,6 +59,72 @@ async function reemplaza(nuevo, destino) {
   }
 }
 
+/** El render en Colab: sube el paquete (comprimido) y `colab-render.mjs`, dibuja allá y baja el MP4 a `temporal`. */
+async function enColab(gpu, serveUrl, inputProps, temporal) {
+  const { conColab } = await import(require("node:url").pathToFileURL(path.join(__dirname, "colab.mjs")).href);
+  const version = desde("@remotion/renderer/package.json").version;
+  const tgz = path.join(os.tmpdir(), `paquete-colab-${process.pid}.tgz`);
+  let t = Date.now();
+  const tar = require("node:child_process").spawnSync("tar", ["-czf", tgz, "-C", serveUrl, "."], { stdio: "inherit" });
+  if (tar.status !== 0) throw new Error("No pude comprimir el paquete con tar.");
+  const mb = fs.statSync(tgz).size / 1048576;
+  console.log(`Paquete comprimido: ${mb.toFixed(0)} MB en ${((Date.now() - t) / 1000).toFixed(0)} s.`);
+  const paquetes = "libnss3 libdbus-1-3 libatk1.0-0 libgbm1 libxrandr2 libxkbcommon0 libxfixes3 libxcomposite1 libxdamage1 libatk-bridge2.0-0 libpango-1.0-0 libcairo2 libcups2";
+  const preparar = [
+    "set -e",
+    // Node 20 o más nuevo; si la máquina no lo trae, el oficial.
+    'if ! command -v node >/dev/null || [ "$(node -p \'process.versions.node.split(".")[0]\')" -lt 20 ]; then',
+    "  curl -fsSL https://nodejs.org/dist/v22.12.0/node-v22.12.0-linux-x64.tar.xz | tar -xJ -C /opt",
+    "  ln -sf /opt/node-v22.12.0-linux-x64/bin/* /usr/local/bin/",
+    "fi",
+    // Lo que pide el Chrome de Remotion en Linux (libasound2 cambió de nombre en Ubuntu 24.04).
+    `apt-get -qq update >/dev/null 2>&1 || true`,
+    `apt-get -qq install -y ${paquetes} >/dev/null 2>&1 || true`,
+    "apt-get -qq install -y libasound2t64 >/dev/null 2>&1 || apt-get -qq install -y libasound2 >/dev/null 2>&1 || true",
+    "mkdir -p /content/r && cd /content/r && [ -f package.json ] || npm init -y >/dev/null",
+    `cd /content/r && npm i --no-audit --no-fund --loglevel=error @remotion/renderer@${version}`,
+    "echo listo",
+  ].join("\n");
+  const op2 = {
+    paquete: "/content/paquete",
+    salida: "/content/salida.mp4",
+    id: op.id || "Video",
+    inputProps,
+    gl: op["colab-gl"] || (gpu.toLowerCase() === "ninguna" ? "swangle" : "angle-egl"),
+    muted: Boolean(op.muted),
+    scale: op.scale ? Number(op.scale) : undefined,
+    crf: op.crf ? Number(op.crf) : undefined,
+    x264Preset: op["x264-preset"],
+    pixelFormat: op["pixel-format"],
+    colorSpace: op["color-space"],
+    concurrency: op.concurrency ? Number(op.concurrency) : undefined,
+    frameRange: op.frames ? op.frames.split("-").map(Number) : undefined,
+  };
+  try {
+    await conColab(gpu, async (m) => {
+      t = Date.now();
+      // Preparar la máquina y subir el paquete van a la vez.
+      const subir = (async () => {
+        await m.subir(tgz, "paquete.tgz");
+        await m.subir(path.join(__dirname, "colab-render.mjs"), "r/colab-render.mjs");
+        console.log(`Subido en ${((Date.now() - t) / 1000).toFixed(0)} s (${(mb / ((Date.now() - t) / 1000)).toFixed(1)} MB/s).`);
+      })();
+      await Promise.all([m.comando(preparar, () => {}).then(() => console.log(`Máquina preparada en ${((Date.now() - t) / 1000).toFixed(0)} s.`)), subir]);
+      await m.comando("mkdir -p /content/paquete && tar -xzf /content/paquete.tgz -C /content/paquete");
+      t = Date.now();
+      await m.comando(`cd /content/r && node colab-render.mjs ${shell(JSON.stringify(op2))}`);
+      t = Date.now();
+      await m.bajar("salida.mp4", temporal);
+      console.log(`MP4 bajado en ${((Date.now() - t) / 1000).toFixed(0)} s.`);
+    });
+  } finally {
+    fs.rmSync(tgz, { force: true });
+  }
+}
+
+/** Un argumento entre comillas simples para la shell de Linux. */
+const shell = (s) => `'${s.replace(/'/g, "'\\''")}'`;
+
 (async () => {
   const t0 = Date.now();
   const { serveUrl, soltar } = await empaquetar(raiz);
@@ -65,6 +133,17 @@ async function reemplaza(nuevo, destino) {
   if (op.antes) await require(path.resolve(op.antes))({ serveUrl, raiz, op });
   const inputProps = op.props ? JSON.parse(op.props) : undefined;
   const empaquetado = (Date.now() - t0) / 1000;
+  const gpuColab = op.colab ? (op.colab === "1" ? "L4" : op.colab) : process.env.SLOTH_COLAB;
+  if (gpuColab) {
+    const destino = path.resolve(raiz, salida);
+    fs.mkdirSync(path.dirname(destino), { recursive: true });
+    const temporal = path.join(path.dirname(destino), `_render-${process.pid}.mp4`);
+    console.log(`Empaquetado en ${empaquetado.toFixed(0)} s; el render va a Colab (${gpuColab}).`);
+    await enColab(gpuColab, serveUrl, inputProps, temporal);
+    soltar();
+    await reemplaza(temporal, destino);
+    return;
+  }
   const chromiumOptions = { gl: "angle" };
   const navegador = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
   const base = { serveUrl, chromiumOptions, logLevel: "error", puppeteerInstance: navegador };
