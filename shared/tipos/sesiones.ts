@@ -42,6 +42,11 @@ export interface Card {
    */
   musica?: true
   /**
+   * Hace su 3D en Blender (`video-base/BLENDER.md`), no en three.js: Blender pasa a ser requisito de este estilo
+   * (`server/requisitos.ts`). Sin ella, Blender es opcional y el 3D va con three.js.
+   */
+  blender?: true
+  /**
    * El estilo de La Fábrica del que partió uno tuyo (lo copió «Nuevo estilo»): pide los paquetes de Python de ese
    * (`server/requisitos.ts`) y es con el que se compara al compartirlo (`server/estilos.ts`).
    */

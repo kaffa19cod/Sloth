@@ -99,6 +99,8 @@ La Fábrica la enseña en el inicio en cuanto ese archivo cambia, y enlaza la sk
      `generar_video` (Google Flow), `"clips": true`: el compositor deja elegir el modelo (`video-base/FLOW.md`). Si su
      final corre `musica.py --poner` de video-base con la línea `Música: de fondo`, `"musica": true`: el menú de la voz
      deja encenderla.
+     Si hace su 3D en Blender y no en three.js, `"blender": true`: La Fábrica lo pide como requisito de ese estilo
+     ([BLENDER.md](../video-base/BLENDER.md)). Sin ella, el 3D va con three.js.
 
    Listo cuando el archivo es JSON válido, la card sale en el inicio de La Fábrica, sus `etapas` son las del estilo nuevo
    y su `guia` dice lo que el estilo pide y entrega.

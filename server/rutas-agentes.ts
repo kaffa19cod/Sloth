@@ -224,15 +224,18 @@ export function rutasAgentes(ctx: CtxAgentes) {
 
     // Un estilo tuyo pide lo mismo que el de La Fábrica del que partió (`basadoEn`).
     const pide = (skill?: string) => (skill && cards().find((c) => c.skill === skill)?.basadoEn) || skill
+    // Y Blender, si su card lo pide (`blender`).
+    const conBlender = (skill?: string) => !!skill && !!cards().find((c) => c.skill === skill)?.blender
     if (path === '/api/requisitos' && method === 'GET') {
-      send(res, 200, await requisitos(app, url.searchParams.has('fresco'), pide(url.searchParams.get('skill') ?? undefined)))
+      const skill = url.searchParams.get('skill') ?? undefined
+      send(res, 200, await requisitos(app, url.searchParams.has('fresco'), pide(skill), conBlender(skill)))
       return true
     }
 
     // Sin `ids`, todo lo que falta; con `skill`, de lo que pide esa skill.
     if (path === '/api/requisitos/instalar' && method === 'POST') {
       const { ids, skill } = await body<{ ids?: string[]; skill?: string }>(req)
-      send(res, 200, await instalar(app, ids, pide(skill)))
+      send(res, 200, await instalar(app, ids, pide(skill), conBlender(skill)))
       return true
     }
 

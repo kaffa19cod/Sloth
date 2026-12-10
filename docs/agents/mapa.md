@@ -274,6 +274,8 @@ Este es el mapa:
   sus paquetes y los modelos; elige CUDA y Whisper si hay una NVIDIA que lo aguante (`aguantaCuda`) y, si no, CPU y
   Parakeet (`MotorVoz`, ADR 0007). Una instalación interrumpida se puede reanudar. Si hay varios, La Fábrica y `sloth.py`
   usan el mismo (`elegirPython`).
+  Blender es opcional (no entra en «Descargar todo»), y requisito del estilo cuya card dice `blender`: baja la LTS
+  portátil, o usa la que ya tengas, y deja `blender` en el PATH (`video-base/BLENDER.md`).
 - `server/equipo.ts` y `web/src/Equipo.tsx`: Opciones → Tu equipo. Qué eligió La Fábrica para esta computadora y cuánto
   tarda aquí la voz y el render, de lo que midió (`equipo.json`, junto a los modelos). Si puede ir más rápido (Parakeet
   sin NVIDIA), el hilo nuevo lo ofrece arriba.
