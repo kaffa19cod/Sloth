@@ -154,6 +154,22 @@ Lee cómo son ahora y cambia la skill del estilo (`<skills>/<id>/`) para que use
 argumentos, lo que dice cada guía. `video-base` no se toca. Luego haz la prueba corta del paso 5, en vertical. Listo
 cuando sale el MP4 y le dices al usuario en pocas líneas qué cambiaste.
 
+## Adaptar una skill de fuera
+
+Cuando piden volver estilo una skill que se importó de fuera (un zip de otro creador o unos `.md` con la guía de un
+estilo y sus reglas; su card trae `origen.zip`), ya está en `<skills>/<id>/` con una card sin etapas. El video que hace
+**no cambia**: no reescribes su motor, sus scripts ni su look, los envuelves.
+
+1. Lee todas sus instrucciones (su `SKILL.md`, el `CLAUDE.md` de un kit, cada `.md` de reglas) y apunta su proceso:
+   qué pide, qué archivos va dejando y qué entrega. Si son solo reglas sin motor, parte del estilo de La Fábrica que más
+   se parece (paso 2) y vuelve esas reglas parte de su `SKILL.md`: lo que se hace y lo que no.
+2. Que cada video vaya a la carpeta de la línea `Carpeta:` y lea `Formato:` y `Voz:` (paso 3). Si solo sabía un formato,
+   acomoda el otro. De `video-base` toma lo que le falte (la portada, masterizar), no lo que ya resuelve a su manera.
+3. Su card (paso 4): sus `etapas` apuntan a los archivos que ya deja, cada una con su `fase`; quita el `cwd` si sus
+   videos ya van a `Carpeta:`. Si su 3D es de Blender, `"blender": true`. Sube su `version` a `1.0` y escribe su `guia`.
+4. Haz la prueba corta del paso 5, en vertical, y compárala con lo que hacía antes: tiene que verse igual. Listo
+   cuando sale el MP4 y le dices al usuario en pocas líneas qué cambiaste.
+
 ## Reglas
 
 - Todo lo que ve el usuario, en español.

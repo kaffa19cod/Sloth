@@ -193,6 +193,8 @@ export interface OrigenEstilo {
   llave?: string
   /** Quién lo compartió, como se llama en la comunidad. */
   autor?: string
+  /** Una skill de fuera que llegó en un zip (`server/estilos-zip.ts`): el nombre del archivo. */
+  zip?: string
   /** La versión de La Fábrica donde se hizo. */
   sloth: string
 }
