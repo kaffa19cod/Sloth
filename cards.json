@@ -109,116 +109,7 @@
       "NotebookEdit",
       "PushNotification",
       "RemoteTrigger"
-    ],
-    "cambio": {
-      "fecha": "2026-11-12",
-      "titulo": "El episodio sale siete veces más rápido y cuesta 28 veces menos",
-      "texto": "El agente ya no arma cada escena a mano: escribe qué se ve en cada palabra y La Fábrica captura cada cita, la resalta, la traduce y acomoda lo demás. Y ahora pone lo que tienen los noticieros que más te gustan: el logo de cada marca que se nombra, óvalos y flechas sobre la cifra, sellos, memes, el diagrama de cómo funciona la cosa, la cifra que corre y la captura que cae como un papel sobre la anterior.",
-      "comparacion": {
-        "resumen": [
-          {
-            "valor": "7×",
-            "texto": "más rápido"
-          },
-          {
-            "valor": "28×",
-            "texto": "más barato"
-          },
-          {
-            "valor": "4×",
-            "texto": "menos pasos"
-          }
-        ],
-        "nota": "Los dos videos son el mismo guion y la misma voz, armados con el de antes y con el de ahora. Las cifras son de pedir un episodio de 6 minutos: la mediana de 19 de octubre con el de antes y uno del 12 de noviembre con el de ahora. El costo es a precio de la API: con tu plan no lo pagas aparte, pero gasta de él en la misma proporción.",
-        "antes": {
-          "video": "/cambios/video-el-diff/antes.mp4",
-          "portada": "/cambios/video-el-diff/antes.jpg",
-          "detalle": "Opus alto y 28 subagentes",
-          "cifras": [
-            {
-              "nombre": "Tardó",
-              "valor": "58 min"
-            },
-            {
-              "nombre": "Costó",
-              "valor": "$42,91"
-            },
-            {
-              "nombre": "Pasos",
-              "valor": "140"
-            }
-          ]
-        },
-        "ahora": {
-          "video": "/cambios/video-el-diff/ahora.mp4",
-          "portada": "/cambios/video-el-diff/ahora.jpg",
-          "detalle": "Sonnet medio, Opus en el guion",
-          "cifras": [
-            {
-              "nombre": "Tardó",
-              "valor": "8,6 min"
-            },
-            {
-              "nombre": "Costó",
-              "valor": "$1,53"
-            },
-            {
-              "nombre": "Pasos",
-              "valor": "32"
-            }
-          ]
-        }
-      },
-      "antes": {
-        "version": "1.1",
-        "etapas": [
-          {
-            "nombre": "Fuentes",
-            "listo": "fuentes/tema/transcripcion.txt",
-            "muestra": "fuentes/tema/video.mp4",
-            "fase": "idea"
-          },
-          {
-            "nombre": "Material",
-            "listo": "material.md",
-            "muestra": "{material.md,fuentes/material/**/*.{png,jpg,jpeg,webp}}",
-            "fase": "idea"
-          },
-          {
-            "nombre": "Guion",
-            "listo": "guion.md",
-            "copiar": true,
-            "fase": "guion"
-          },
-          {
-            "nombre": "Tu voz",
-            "listo": "public/voz/narracion.wav",
-            "espera": "Graba el guion (con el celular basta) y súbelo aquí o mándalo por el chat.",
-            "fase": "sonido"
-          },
-          {
-            "nombre": "Escenas",
-            "listo": "guion.json",
-            "fase": "video"
-          },
-          {
-            "nombre": "Revisión",
-            "listo": "revision/hoja_95_*.png",
-            "fase": "video"
-          },
-          {
-            "nombre": "Video",
-            "listo": "out/el-diff-final.mp4",
-            "fase": "video"
-          },
-          {
-            "nombre": "Portada",
-            "listo": "portada.png",
-            "fase": "entrega"
-          }
-        ]
-      }
-    }
+    ]
   },
   {
     "id": "video-explicativo",
@@ -278,100 +169,7 @@
         "listo": "{portada.png,portada/*.png}",
         "fase": "entrega"
       }
-    ],
-    "cambio": {
-      "fecha": "2026-11-07",
-      "texto": "El agente ya no programa cada video: llena la lista de lo que pasa en cada frase y La Fábrica arma la cámara, las fotos, las cifras y las animaciones. El guion lo escribe Opus, con un gancho que te contradice y una situación concreta.",
-      "titulo": "Sale en 5 minutos y gasta 46 veces menos",
-      "comparacion": {
-        "resumen": [
-          { "valor": "10,7×", "texto": "más rápido" },
-          { "valor": "46×", "texto": "más barato" },
-          { "valor": "17×", "texto": "menos pasos" }
-        ],
-        "nota": "Mismo pedido, mismo guion palabra por palabra y misma grabación de voz, en la misma computadora. El costo es a precio de la API: con tu plan no lo pagas aparte, pero gasta de él en la misma proporción.",
-        "antes": {
-          "video": "/cambios/video-explicativo/antes.mp4",
-          "portada": "/cambios/video-explicativo/antes.jpg",
-          "detalle": "Opus, esfuerzo alto",
-          "cifras": [
-            {
-              "nombre": "Tardó",
-              "valor": "53,6 min"
-            },
-            {
-              "nombre": "Costó",
-              "valor": "$21,68"
-            },
-            {
-              "nombre": "Pasos",
-              "valor": "262"
-            }
-          ]
-        },
-        "ahora": {
-          "video": "/cambios/video-explicativo/ahora.mp4",
-          "portada": "/cambios/video-explicativo/ahora.jpg",
-          "detalle": "Sonnet medio, Opus en el guion",
-          "cifras": [
-            {
-              "nombre": "Tardó",
-              "valor": "5,0 min"
-            },
-            {
-              "nombre": "Costó",
-              "valor": "$0,47"
-            },
-            {
-              "nombre": "Pasos",
-              "valor": "15"
-            }
-          ]
-        }
-      },
-      "antes": {
-        "version": "1.0",
-        "etapas": [
-          {
-            "nombre": "Investigación",
-            "listo": "fuentes/investigacion.md",
-            "fase": "idea"
-          },
-          {
-            "nombre": "Guion",
-            "listo": "guion.md",
-            "copiar": true,
-            "fase": "guion"
-          },
-          {
-            "nombre": "Tu voz",
-            "listo": "fuentes/voz/original.wav",
-            "espera": "Graba el guion (con el celular basta) y súbelo aquí o mándalo por el chat.",
-            "fase": "sonido"
-          },
-          {
-            "nombre": "Voz lista",
-            "listo": "fuentes/voz/rapida.wav",
-            "fase": "sonido"
-          },
-          {
-            "nombre": "Revisión",
-            "listo": "revision/borrador-*.png",
-            "fase": "video"
-          },
-          {
-            "nombre": "Video",
-            "listo": "out/!(render*|borrador*|_*).mp4",
-            "fase": "video"
-          },
-          {
-            "nombre": "Portada",
-            "listo": "{portada.png,portada/*.png}",
-            "fase": "entrega"
-          }
-        ]
-      }
-    }
+    ]
   },
   {
     "id": "reel-collage",
@@ -490,52 +288,7 @@
         "listo": "portada.png",
         "fase": "entrega"
       }
-    ],
-    "cambio": {
-      "fecha": "2026-11-11",
-      "titulo": "Sale en menos de 4 minutos y gasta 25 veces menos",
-      "texto": "El agente ya no arma cada video a mano: dice qué se ve en cada palabra de tu grabación y La Fábrica baja el material, lo recolorea, corta en las palabras y pone los subtítulos, los clics, la palabra roja detrás de tu cabeza y la portada. Ya no se detiene a pedirte el visto bueno del plan: te entrega el video con la lista de lo que hay que revisar de derechos. Medido con la misma grabación de 53 segundos: antes, 24,6 minutos y $9,93 (Opus, esfuerzo alto, 95 pasos); ahora, 3,6 minutos y $0,40 (Sonnet medio, 7 pasos). El costo es a precio de la API: con tu plan no lo pagas aparte, pero gasta de él en la misma proporción.",
-      "antes": {
-        "version": "1.0",
-        "modelos": null,
-        "etapas": [
-          {
-            "nombre": "Tu grabación",
-            "listo": "public/assets/media/cam_raw.*",
-            "muestra": "public/assets/media/cam_raw.mp4",
-            "espera": "Grábate hablando a cámara, en el formato que elegiste (horizontal: el celular de lado; vertical: de pie), y súbelo aquí o mándalo por el chat.",
-            "fase": "sonido"
-          },
-          {
-            "nombre": "Transcripción",
-            "listo": "work/tx/words.json",
-            "muestra": "work/tx/transcript.txt",
-            "fase": "sonido"
-          },
-          {
-            "nombre": "Plan y fuentes",
-            "listo": "PLAN.md",
-            "fase": "guion"
-          },
-          {
-            "nombre": "Material",
-            "listo": "work/assets.json",
-            "muestra": "public/assets/{img,clips,captures}/**/*.{jpg,jpeg,png,webp,mp4}",
-            "fase": "guion"
-          },
-          {
-            "nombre": "Revisión",
-            "listo": "revision/hoja-*.png",
-            "fase": "video"
-          },
-          {
-            "nombre": "Video",
-            "listo": "out/final.mp4",
-            "fase": "video"
-          }
-        ]
-      }
-    }
+    ]
   },
   {
     "id": "video-low-poly",
@@ -665,31 +418,7 @@
         "listo": "portada.png",
         "fase": "entrega"
       }
-    ],
-    "cambio": {
-      "fecha": "2026-11-26",
-      "titulo": "Un carrete de 20 segundos sale en menos de un minuto de máquina",
-      "texto": "El agente ya no programa cada video en Remotion: escribe en una lista qué plano va en cada compás y La Fábrica pone las duraciones, las curvas, los colores, las transiciones, el HUD y la música al mismo BPM, con los cortes en el ritmo. Puede meter imágenes y clips de Flow y objetos de tu biblioteca 3D.",
-      "antes": {
-        "version": "1.1",
-        "description": "Campañas con montaje musical o narración, tipografía cinética, cámara y profundidad. Composiciones a medida y preview antes del render.",
-        "basadoEn": "video-el-diff",
-        "clips": null,
-        "voz": null,
-        "modelos": null,
-        "guia": {
-          "das": "Producto, público, mensaje y referencias. Elige formato; puedes pedir solo música, sin voz.",
-          "entrega": "Preview HTML o Remotion, video final con audio y portada.",
-          "ejemplo": "Crea una campaña musical sin voz, con portadas en profundidad, cambios de escala, tipografía cinética y transiciones conectadas al ritmo."
-        },
-        "etapas": [
-          { "nombre": "Guion", "listo": "guion.md", "copiar": true, "fase": "guion" },
-          { "nombre": "Sonido", "listo": "fuentes/{voz/original,audio/mezcla}.wav", "espera": "Prepara la música o mezcla final; añade narración solo si la pediste.", "fase": "sonido" },
-          { "nombre": "Video", "listo": "out/{motion-graphics,pulso-visual}.mp4", "fase": "video" },
-          { "nombre": "Portada", "listo": "portada.png", "fase": "entrega" }
-        ]
-      }
-    }
+    ]
   },
   {
     "id": "nuevo-estilo",
