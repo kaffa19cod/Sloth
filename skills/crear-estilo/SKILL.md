@@ -157,6 +157,20 @@ Lee cómo son ahora y cambia la skill del estilo (`<skills>/<id>/`) para que use
 argumentos, lo que dice cada guía. `video-base` no se toca. Luego haz la prueba corta del paso 5, en vertical. Listo
 cuando sale el MP4 y le dices al usuario en pocas líneas qué cambiaste.
 
+## Revisar una skill de fuera
+
+Cuando piden revisar una skill importada antes de usarla, **no corras nada** de ella (ni sus scripts, ni sus comandos de
+ejemplo): solo lees. Lee su `SKILL.md` y cada script que nombra el mensaje, entero, y contesta en pocas líneas:
+
+- Qué hace cada script, en palabras de quien hace videos (une audio, quema subtítulos, renderiza…).
+- Lo que toca fuera de su carpeta y de la del video: internet (a qué sitios), archivos de otras carpetas, borrar,
+  instalar programas o paquetes, credenciales, el registro o tareas programadas.
+- Lo que necesita instalado (FFmpeg, Blender, Python con qué paquetes…) y si La Fábrica ya lo trae.
+- Un veredicto: «se puede usar», «se puede usar, pero…» o «no la usaría», con el porqué.
+
+Si algo es peligroso o no se entiende (código ofuscado, descargas que se ejecutan, `rm -rf` con rutas armadas), dilo
+primero y recomienda borrarla con la ✕ de su card. Si es segura, ofrece adaptarla («Adaptar una skill de fuera»).
+
 ## Adaptar una skill de fuera
 
 Cuando piden volver estilo una skill que se importó de fuera (un zip de otro creador o unos `.md` con la guía de un

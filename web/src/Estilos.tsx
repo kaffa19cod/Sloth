@@ -73,6 +73,13 @@ const adaptar = (r: Instalado) =>
     'Sigue «Adaptar un estilo instalado» de tu skill.'
   ].join('\n\n')
 
+/** Lo que se le pide a «Nuevo estilo» para revisar, sin correr nada, lo que hace una skill de fuera antes de usarla. */
+const revisarDeFuera = (r: Instalado, programas: string[]) =>
+  [
+    `Revisa la skill «${r.titulo}» (la skill ${r.id}) que acabo de importar, antes de usarla. Trae ${programas.length === 1 ? 'este script' : 'estos scripts'}: ${programas.join(', ')}.`,
+    'Sigue «Revisar una skill de fuera» de tu skill: léela sin correr nada y dime qué hace y si es segura.'
+  ].join('\n\n')
+
 /** Lo que se le pide a «Nuevo estilo» para volver estilo de La Fábrica una skill que llegó de fuera. */
 const adaptarDeFuera = (r: Instalado) =>
   [
@@ -677,10 +684,13 @@ export function ImportarEstilo() {
       setError(e instanceof Error ? e.message : String(e))
     }
   }
-  async function importar(fs: File[]) {
+  /** `revisar`: al instalarla, «Nuevo estilo» la lee sin correr nada y dice qué hace cada script (`revisarDeFuera`). */
+  async function importar(fs: File[], revisar = false) {
     setViendo(null)
     try {
-      setInstalado(await mandar<Instalado>(fs, true))
+      const r = await mandar<Instalado>(fs, true)
+      if (revisar) abrirBorrador('nuevo-estilo', revisarDeFuera(r, viendo?.v.programas ?? []))
+      else setInstalado(r)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -712,6 +722,11 @@ export function ImportarEstilo() {
               <button className="ghost" onClick={() => setViendo(null)}>
                 Cancelar
               </button>
+              {viendo.v.programas.length > 0 && (
+                <button className="ghost" onClick={() => void importar(viendo.f, true)} title="La instala sin usarla y le pide a «Nuevo estilo» que lea cada script y te diga qué hace antes del primer video">
+                  Instalar y que la revise
+                </button>
+              )}
               <button className="primary" autoFocus onClick={() => void importar(viendo.f)}>
                 Instalar
               </button>
