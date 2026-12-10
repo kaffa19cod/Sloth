@@ -606,18 +606,45 @@ export function CompartirTuyo({ onCerrar }: { onCerrar(): void }) {
   )
 }
 
-/** «Importar»: instala un `.fabrica-estilo` (o un `.sloth-estilo` de antes) que te pasaron. */
+/** Lo que trae un `.fabrica-estilo` antes de instalarlo (`VistaPrevia` de `server/estilos.ts`). */
+interface VistaPrevia {
+  id: string
+  titulo: string
+  descripcion: string
+  sloth: string
+  basadoEn?: string
+  archivos: number
+  programas: string[]
+  avisos: string[]
+}
+
+/**
+ * «Importar»: instala un `.fabrica-estilo` (o un `.sloth-estilo` de antes) que te pasaron. Antes enseña qué trae, sobre todo
+ * los scripts que el agente correrá con tus permisos: a diferencia de los de la comunidad, nadie lo revisó.
+ */
 export function ImportarEstilo() {
   const elegir = useRef<HTMLInputElement>(null)
+  const [viendo, setViendo] = useState<{ f: File; v: VistaPrevia } | null>(null)
   const [instalado, setInstalado] = useState<Instalado | null>(null)
   const [error, setError] = useState('')
-  async function importar(f: File) {
+  async function mandar<T>(ruta: string, f: File): Promise<T> {
+    const r = await fetch(ruta, { method: 'POST', body: f })
+    const j = (await r.json().catch(() => ({}))) as T & { error?: string }
+    if (!r.ok) throw new Error(j.error ?? `No se pudo abrir ${f.name}.`)
+    return j
+  }
+  async function ver(f: File) {
     setError('')
     try {
-      const r = await fetch('/api/estilos/importar', { method: 'POST', body: f })
-      const j = (await r.json().catch(() => ({}))) as Instalado & { error?: string }
-      if (!r.ok) throw new Error(j.error ?? `No se pudo instalar ${f.name}.`)
-      setInstalado(j)
+      setViendo({ f, v: await mandar<VistaPrevia>('/api/estilos/ver', f) })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+  async function importar(f: File) {
+    setViendo(null)
+    try {
+      setInstalado(await mandar<Instalado>('/api/estilos/importar', f))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -635,10 +662,52 @@ export function ImportarEstilo() {
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0]
-          if (f) void importar(f)
+          if (f) void ver(f)
           e.target.value = ''
         }}
       />
+      {viendo && (
+        <Modal
+          titulo={`¿Instalar «${viendo.v.titulo}»?`}
+          onCerrar={() => setViendo(null)}
+          acciones={
+            <>
+              <button className="ghost" onClick={() => setViendo(null)}>
+                Cancelar
+              </button>
+              <button className="primary" autoFocus onClick={() => void importar(viendo.f)}>
+                Instalar
+              </button>
+            </>
+          }
+        >
+          {viendo.v.descripcion && <p>{viendo.v.descripcion}</p>}
+          <p className="small">
+            {viendo.v.archivos} archivos{viendo.v.basadoEn ? `, parte de ${viendo.v.basadoEn}` : ''}, hecho con La Fábrica {viendo.v.sloth}.
+          </p>
+          {viendo.v.programas.length > 0 && (
+            <>
+              <p className="bad">
+                Trae {viendo.v.programas.length === 1 ? 'un script' : `${viendo.v.programas.length} scripts`} que el agente correrá en tu computadora. Nadie
+                lo revisó: instálalo solo si confías en quien te lo pasó.
+              </p>
+              <ul className="small">
+                {viendo.v.programas.slice(0, 12).map((p) => (
+                  <li key={p}>
+                    <code>{p}</code>
+                  </li>
+                ))}
+                {viendo.v.programas.length > 12 && <li>y {viendo.v.programas.length - 12} más</li>}
+              </ul>
+            </>
+          )}
+          {viendo.v.avisos.length > 0 && (
+            <p className="small">
+              No cumple {viendo.v.avisos.length === 1 ? 'un requisito' : `${viendo.v.avisos.length} requisitos`} de todo estilo: {viendo.v.avisos.slice(0, 3).join(' ')}
+            </p>
+          )}
+        </Modal>
+      )}
       {instalado && <TrasInstalar r={instalado} onCerrar={() => setInstalado(null)} />}
     </>
   )
