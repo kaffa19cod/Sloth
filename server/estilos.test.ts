@@ -137,6 +137,11 @@ test('lo instala en otra Fábrica con su card y su origen, y lo pone al día si 
     // De otra publicación, o con el nombre de uno tuyo o de La Fábrica, no se toca.
     assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: ya, sloth: '0.3.50', base: a.base, deSloth: a.deSloth, origen: { publicacion: 'otra', llave: 'z.estilo' } }), /Ya tienes un estilo/)
     assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], sloth: '0.3.50', base: a.base, deSloth: a.deSloth }), /Ya tienes un estilo/)
+    // Importado a mano, entra con otro nombre, cambiado en sus textos.
+    const otro = instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], sloth: '0.3.50', base: a.base, deSloth: a.deSloth, renombrar: true })
+    assert.equal(otro.id, 'receta-rapida-2')
+    assert.equal(otro.renombrado, 'receta-rapida')
+    assert.ok(existsSync(join(a.app, 'skills', 'receta-rapida-2', 'SKILL.md')))
   } finally {
     de.fin()
     a.fin()
@@ -268,5 +273,32 @@ test('la vista previa dice qué trae un paquete, con sus scripts, sin instalar n
   } finally {
     de.fin()
     a.fin()
+  }
+})
+
+test('«Nuevo estilo» guarda su card en tus-cards (nunca con el nombre de uno de La Fábrica) y la comprueba', async () => {
+  const s = sloth()
+  const { createServer } = await import('node:http')
+  const { estilos } = await import('./estilos.ts')
+  s.poner('package.json', JSON.stringify({ version: '0.5.4' }))
+  const tusCards = join(s.app, 'data', 'tus-cards.json')
+  const cards = (): Card[] => [...s.cards, ...(existsSync(tusCards) ? (JSON.parse(readFileSync(tusCards, 'utf8')) as Card[]).map((c) => ({ ...c, tuya: true })) : [])]
+  const e = estilos(s.app, cards)
+  const srv = createServer((req, res) => void e.api(req, res, new URL(req.url!, 'http://x')))
+  await new Promise<void>((ok) => srv.listen(0, ok))
+  const url = `http://127.0.0.1:${(srv.address() as { port: number }).port}`
+  const post = (ruta: string, datos: unknown) => fetch(url + ruta, { method: 'POST', body: JSON.stringify(datos) }).then(async (r) => ({ status: r.status, j: await r.json() }))
+  try {
+    assert.equal((await post('/api/estilos/card', { card: { id: 'video-explicativo', title: 'x' } })).status, 400)
+    assert.equal((await post('/api/estilos/card', { card: { id: 'receta-rapida', title: 'R', etapas: [{ nombre: 'V', listo: 'out/a.mp4', fase: 'final' }] } })).status, 400)
+    const ok = await post('/api/estilos/card', { card: { id: 'receta-rapida', title: 'Receta rápida', etapas: [{ nombre: 'Video', listo: 'out/!(_*).mp4', fase: 'video' }] } })
+    assert.equal(ok.status, 200)
+    assert.equal(JSON.parse(readFileSync(tusCards, 'utf8'))[0].version, '1.0')
+    const r = await post('/api/estilos/receta-rapida/comprobar', {})
+    assert.equal(r.status, 200)
+    assert.ok(Array.isArray(r.j.fallas) && r.j.fallas.length > 0)
+  } finally {
+    srv.close()
+    s.fin()
   }
 })

@@ -28,6 +28,14 @@ const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 export class ZipMalo extends Error {}
 
+/** `id-2`, `id-3`… el primero que no esté `ocupado`. */
+export function nombreLibre(id: string, ocupado: (id: string) => boolean): string {
+  for (let n = 2; ; n++) {
+    const otro = `${id.slice(0, 56)}-${n}`
+    if (!ocupado(otro)) return otro
+  }
+}
+
 /** Los archivos de un zip, con su ruta (con `/`). Sin carpetas, y sin rutas que salgan de él. */
 export function leerZip(zip: Buffer): Map<string, Buffer> {
   if (zip.length > MAX_ZIP) throw new ZipMalo('El zip pesa más de 300 MB.')
@@ -173,11 +181,18 @@ function skillDe(archivos: Map<string, Buffer>, nombre: string, soloMds = false)
  */
 export function instalarZip(o: { zip?: Buffer; mds?: { nombre: string; texto: string }[]; nombre: string; app: string; tusCards: string; cards: Card[]; sloth: string }) {
   const s = o.mds ? skillDeMds(o.mds) : skillDeZip(o.zip!, o.nombre)
-  const ya = o.cards.find((c) => c.id === s.id || c.skill === s.id)
-  if (ya) throw new ZipMalo(ya.tuya ? `Ya tienes un estilo «${ya.title}» con el nombre ${s.id}. Bórralo o renombra el zip para instalar este.` : `${s.id} es un estilo de La Fábrica: renombra el zip para instalar este.`)
   const skills = join(o.app, 'skills')
+  // Si su nombre ya lo usa otro estilo o skill, entra con otro (`-2`, `-3`…), sin pisar nada.
+  const ocupado = (id: string) => o.cards.some((c) => c.id === id || c.skill === id) || existsSync(join(skills, id))
+  let renombrado: string | undefined
+  if (ocupado(s.id)) {
+    renombrado = s.id
+    s.id = nombreLibre(s.id, ocupado)
+    s.titulo = `${s.titulo} (${s.id.slice(s.id.lastIndexOf('-') + 1)})`
+    const md = s.archivos.get('SKILL.md')!.toString('utf8')
+    s.archivos.set('SKILL.md', Buffer.from(/^---\r?\n[\s\S]*?^name:/m.test(md) ? md.replace(/^name:.*$/m, `name: ${s.id}`) : md, 'utf8'))
+  }
   const destino = join(skills, s.id)
-  if (existsSync(destino)) throw new ZipMalo(`Ya hay una skill ${s.id} en tu Fábrica. Bórrala o renombra el zip para instalar esta.`)
   // Se escribe aparte y entra de una vez: una skill a medias no se ve nunca.
   const nuevo = join(skills, `.instalando-${s.id}`)
   rmSync(nuevo, { recursive: true, force: true })
@@ -197,5 +212,5 @@ export function instalarZip(o: { zip?: Buffer; mds?: { nombre: string; texto: st
   lista.push(card)
   mkdirSync(dirname(o.tusCards), { recursive: true })
   guardar(o.tusCards, JSON.stringify(lista, null, 2) + '\n')
-  return { id: s.id, titulo: s.titulo, actualizado: false, adaptar: [], sloth: o.sloth, zip: true as const }
+  return { id: s.id, titulo: s.titulo, actualizado: false, adaptar: [], sloth: o.sloth, zip: true as const, ...(renombrado ? { renombrado } : {}) }
 }

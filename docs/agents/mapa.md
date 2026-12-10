@@ -71,7 +71,8 @@ Este es el mapa:
   carpeta de La Fábrica; sin él, `<trabajo>/<id>`, de `carpetaTrabajo` en `server/trabajo.ts`: fuera del repo en desarrollo). `etapas` es el avance, leído de los archivos del hilo (`server/etapas.ts`) con los
   globs `listo`. Los videos terminados son los de la etapa «Video» (los `_*` son a medias); `server/reglas-repo.test.ts`
   comprueba que ningún glob cuente un borrador. Los estilos que cada quien hace con la card «Nuevo estilo» (skill
-  `crear-estilo`) van en `data/tus-cards.json` y `skills/<id>`, que ninguna actualización toca. Si su card se pierde
+  `crear-estilo`) van en `data/tus-cards.json` y `skills/<id>`, que ninguna actualización toca. Su agente guarda la card y
+  la pasa por la vara con `crear-estilo/scripts/estilo.py` (`POST /api/estilos/card` y `/api/estilos/<id>/comprobar`). Si su card se pierde
   (un agente la puso en `cards.json`, que cada versión reemplaza, o no llegó a escribirla), la venta la devuelve al
   arrancar y al acabar cada turno de «Nuevo estilo», desde su hilo o rehecha con su SKILL.md
   (`server/estilos-perdidos.ts`). Son las únicas que la
@@ -237,14 +238,14 @@ Este es el mapa:
   agentes (la de `SKILLS`), que llenan los videos. Empieza vacía; la moneda de la plantilla
   va en `modelos-3d/plantilla`, sin enseñarse. Sus botones (`server/modelos3d-acciones.ts`, `web/src/Modelos3DAcciones.tsx`):
   «Importar .glb» corre `modelos.py importar` sin agente, en una carpeta temporal que se borra (Draco y Meshopt se
-  abren; el decodificador de Draco va con el modelo); «Nuevo modelo» abre un hilo de `MODELO3D_CARD` (`shared/modelos3d.ts`,
+  abren; el decodificador de Draco va con el modelo); «Nuevo modelo» (con «Con Blender» si está instalado: skill `modelos-3d`, §7) abre un hilo de `MODELO3D_CARD` (`shared/modelos3d.ts`,
   no sale en el inicio) en su propia carpeta, `<trabajo>/modelos-3d/<nombre>` (skill `modelos-3d`, §6). Cada modelo tiene
   su editor (`#/modelos-3d/editar/<id>`): el visor con su chat (el de sus variantes, junto), las operaciones para pedirle al
   agente (`OPERACIONES_3D`, con su ayuda), el formulario de `BorradorModelo3D.tsx` y mover, girar o escalar sus piezas a
   mano, que se guarda aparte (`server/modelos3d-ediciones.ts`, `data/modelos3d-ediciones/<id>.json`) y solo lo aplica el
   visor: los videos usan el modelo como está en la skill. Los de la comunidad (`server/modelos3d-comunidad.ts`,
   `web/src/Modelos3DComunidad.tsx`, ADR 0031): «Compartir» en la ficha de uno tuyo (o «Compartir todos») lo publica en la
-  sección Modelos 3D, que no sale en «Todo» (paquete `.sloth-modelo` con los que usa, su foto y el `.glb` que exporta su
+  sección Modelos 3D, que no sale en «Todo» (paquete `.fabrica-modelo` con los que usa, su foto y el `.glb` que exporta su
   visor para girarlo, `exportarGlb.ts` y `VisorGlb.tsx`, que lo aplana con `aplanarGlb.ts`), donde espera a que el creador lo apruebe a mano; quien
   apoya los instala uno a uno o todos, en «De la comunidad», bajo su biblioteca. Su código vive en la memoria de La Fábrica,
   nunca en el disco (al disco va solo la lista con lo público, `data/modelos3d-comunidad.json`): al acabarse el apoyo sale

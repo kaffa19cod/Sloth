@@ -177,3 +177,8 @@ test('las versiones antiguas de un modelo siguen en el chat más reciente y perm
     await m.cerrar()
   }
 })
+
+test('con Blender, el pedido manda a «Con Blender» de la skill; sin él, no lo nombra', () => {
+  assert.match(mensajeNuevo('Una silla', false, undefined, undefined, true), /Blender.*§7/)
+  assert.doesNotMatch(mensajeNuevo('Una silla', false), /Blender/)
+})

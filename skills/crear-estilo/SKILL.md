@@ -45,9 +45,10 @@ La Fábrica la enseña en el inicio en cuanto ese archivo cambia, y enlaza la sk
    **La voz, como elija el usuario:** si el estilo lleva voz narrada, el mensaje puede traer la línea `Voz:` (mandarla
    él o generarla tú en AI Studio). `SKILL.md` dice en qué paso está el guion y remite a
    [VOZ.md](../video-base/VOZ.md) para lo demás.
-4. **La card.** Va en `<skills>/../data/tus-cards.json` (un arreglo; créalo si no está y no toques las demás; si ya
-   hay una con su `id`, cámbiala). La escribiste en el paso 2; ahora déjala como quedó el estilo: sus `etapas`, su
-   `description` y lo demás. Nunca en `<skills>/../cards.json`: es de La Fábrica y cada versión lo reemplaza.
+4. **La card.** No la escribas a mano en ningún JSON de La Fábrica: escríbela en `<skills>/../trabajo/<id>/card.json` y
+   guárdala con `python -B -X utf8 <esta skill>/scripts/estilo.py card <skills>/../trabajo/<id>/card.json`, que la pone
+   en `data/tus-cards.json` (créala o cámbiala, sin tocar las demás) y dice qué está mal si algo lo está. La guardaste en
+   el paso 2; ahora déjala como quedó el estilo: sus `etapas`, su `description` y lo demás, y vuelve a guardarla.
 
    ```json
    {
@@ -89,7 +90,7 @@ La Fábrica la enseña en el inicio en cuanto ese archivo cambia, y enlaza la sk
      para mandar) y, solo si hace falta algo aparte de La Fábrica, `necesita` (Google Flow con créditos, fotos suyas…).
      Y dos listas, iguales para todos los estilos: `herramientas`, con qué hace el video (`codigo`, `flow-imagenes`,
      `flow-clips`, `chatgpt`, `voz-ia`, `tu-voz`, `internet`, `modelos-3d`; solo `codigo` si no usa nada más), y
-     `agentes`, con cuáles lo probaste de verdad (`claude`, `codex`, `opencode`…): el de las dos pruebas del paso 5.
+     `agentes`, con cuáles lo probaste de verdad (`claude`, `codex`, `opencode`…): el de la prueba del paso 5.
    - `icon`: uno de trazo, nunca un emoji: `noticiero`, `pizarra`, `claqueta`, `risa`, `video`, `imagen`, `megafono`,
      `personas`, `foco`, `globo`, `escena`, `sonido`, `calendario`, `lapiz`.
    - `lote: { "prefijo": "<algo>-" }` si sirve hacer varios a la vez, uno por enlace.
@@ -102,19 +103,21 @@ La Fábrica la enseña en el inicio en cuanto ese archivo cambia, y enlaza la sk
      Si hace su 3D en Blender y no en three.js, `"blender": true`: La Fábrica lo pide como requisito de ese estilo
      ([BLENDER.md](../video-base/BLENDER.md)). Sin ella, el 3D va con three.js.
 
-   Listo cuando el archivo es JSON válido, la card sale en el inicio de La Fábrica, sus `etapas` son las del estilo nuevo
+   Listo cuando `estilo.py card` la guarda sin quejarse, la card sale en el inicio de La Fábrica, sus `etapas` son las del estilo nuevo
    y su `guia` dice lo que el estilo pide y entrega.
-5. **Probar.** Haz dos videos de prueba cortos (de 10 a 15 s) siguiendo la skill nueva, uno vertical y uno horizontal,
-   en `<skills>/../trabajo/<id>/prueba-vertical` y `prueba-horizontal`: si pide la voz del usuario, usa una de
-   `edge-tts` solo para probar. Arregla lo que falle en la skill, no en el video. Listo cuando salen los dos MP4, los
-   miraste en una hoja y el horizontal se ve pensado para YouTube, no un vertical estirado. No entregues con una prueba
-   pendiente: si una no sale (sin créditos, sin cuenta, un error que no puedes arreglar), di cuál, por qué y qué tiene
-   que hacer el usuario, y que la card no está lista hasta que salga.
-6. **Pasarlo por la vara.** Repasa [lo que necesita todo estilo](../video-base/ESTILO.md), sus 30 requisitos uno por
-   uno, y arregla el que no cumpla: es con lo que se aprueba si luego lo comparte. Listo cuando los cumple todos.
-7. **Entregar.** Antes, mira que los dos MP4 de prueba existan en el disco. Empieza con una línea clara: «Tu card
-   «<nombre>» ya está lista: ya puedes usarla.» (o, si faltó una prueba, «Tu card aún no está lista: falta…»). Luego,
-   en pocas líneas, qué hace su estilo, qué le va a pedir cada vez y dónde están las dos pruebas.
+5. **Probar.** Haz un video de prueba corto (de 10 a 15 s) siguiendo la skill nueva, en el formato de sus ejemplos (si
+   no hubo, vertical), en `<skills>/../trabajo/<id>/prueba`: si pide la voz del usuario, usa una de `edge-tts` solo para
+   probar. El otro formato no se prueba aquí: lo comprueba su sección «Formato» de `SKILL.md`, y el primer video que el
+   usuario pida en ese formato. Arregla lo que falle en la skill, no en el video. Listo cuando sale el MP4 y lo miraste
+   en una hoja. No entregues con la prueba pendiente: si no sale (sin créditos, sin cuenta, un error que no puedes
+   arreglar), di por qué y qué tiene que hacer el usuario, y que la card no está lista hasta que salga.
+6. **Pasarlo por la vara.** Corre `python -B -X utf8 <esta skill>/scripts/estilo.py comprobar <id>`: dice cuáles de los
+   requisitos marcados **(La Fábrica)** en [lo que necesita todo estilo](../video-base/ESTILO.md) no cumple. Arréglalos y
+   vuelve a correrlo. De los demás, lee solo los que no llevan esa marca y arregla el que no cumpla: es con lo que se
+   aprueba si luego lo comparte. Listo cuando `comprobar` sale limpio y cumple los que no marca.
+7. **Entregar.** Antes, mira que el MP4 de prueba exista en el disco. Empieza con una línea clara: «Tu card
+   «<nombre>» ya está lista: ya puedes usarla.» (o, si faltó la prueba, «Tu card aún no está lista: falta…»). Luego,
+   en pocas líneas, qué hace su estilo, qué le va a pedir cada vez y dónde está la prueba.
 
 ## Cambiar un estilo tuyo
 
@@ -135,7 +138,7 @@ que el estilo hace, y repasa los demás requisitos. Si la card de un estilo de a
 escríbelas.
 
 Para compartirlo hace falta además un video entero hecho con él en La Fábrica, con su hilo: de ese hilo sale su prueba (con
-qué agente se hizo, cuánto costó y cuánto tardó), que nadie escribe. Las dos pruebas del paso 5 sirven.
+qué agente se hizo, cuánto costó y cuánto tardó), que nadie escribe. La prueba del paso 5 sirve.
 
 Ya en la comunidad, La Fábrica lo lee solo: si cumple todo se aprueba y sale en la tienda; si le falta algo, lo dice en los
 comentarios de su publicación y, arreglado, «Compartir» otra vez pone al día esa misma publicación. Lo que su autor
