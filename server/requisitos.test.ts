@@ -3,7 +3,7 @@ import { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { aguantaCuda, descargaDanada, elegirPython, ffmpegDeBtbN, motorDe, moverPython, noAbre, pasoDePip, sinRueda } from './requisitos.ts'
+import { aguantaCuda, blenderDe, descargaDanada, elegirPython, ffmpegDeBtbN, motorDe, moverPython, noAbre, pasoDePip, sinRueda } from './requisitos.ts'
 
 function carpetas() {
   const raiz = mkdtempSync(join(tmpdir(), 'sloth-mover-'))
@@ -99,4 +99,14 @@ test('un FFprobe que Windows no deja abrir lo dice, y manda a ver qué lo bloque
   assert.match(bloqueo, /^FFprobe se bajó pero Windows no lo deja abrir \(spawn UNKNOWN\)\./)
   assert.match(bloqueo, /Control inteligente de aplicaciones/)
   assert.equal(noAbre('ffmpeg', new Error('Permission denied'), false), 'FFmpeg se bajó pero no abre: Permission denied')
+})
+
+test('de la lista de download.blender.org, el Blender más nuevo para cada sistema', () => {
+  const lista = ['blender-5.2.0-windows-x64.zip', 'blender-5.2.1-windows-x64.zip', 'blender-5.2.1-windows-x64.msi', 'blender-5.2.10-windows-x64.zip', 'blender-5.2.1-macos-arm64.dmg', 'blender-5.2.1-linux-x64.tar.xz', 'blender-5.2.1-windows-x64.zip.sha256']
+    .map((a) => `<a href="${a}">${a}</a>`)
+    .join('\n')
+  assert.equal(blenderDe(lista, 'windows-x64'), 'blender-5.2.10-windows-x64.zip')
+  assert.equal(blenderDe(lista, 'macos-arm64'), 'blender-5.2.1-macos-arm64.dmg')
+  assert.equal(blenderDe(lista, 'linux-x64'), 'blender-5.2.1-linux-x64.tar.xz')
+  assert.equal(blenderDe(lista, 'macos-x64'), undefined)
 })

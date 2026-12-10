@@ -124,7 +124,7 @@ export function Notificaciones({ skill }: { skill?: string }) {
 
 function RequisitosPendientes({ req }: { req: UsoRequisitos }) {
   const { lista, error, trabajando, bajar } = req
-  const bajables = lista?.filter((r) => !r.listo && r.instalable && !r.estado) ?? []
+  const bajables = lista?.filter((r) => !r.listo && !r.opcional && r.instalable && !r.estado) ?? []
   if (!error && !trabajando && !bajables.length && !lista?.some((r) => r.error)) return null
   return (
     <section className="panel">
@@ -158,7 +158,7 @@ function RequisitosPendientes({ req }: { req: UsoRequisitos }) {
 export function Herramientas({ req }: { req: UsoRequisitos }) {
   const [abierta, setAbierta] = useState(false)
   const lista = req.lista ?? []
-  const bajables = lista.filter((r) => !r.listo && r.instalable && !r.estado)
+  const bajables = lista.filter((r) => !r.listo && !r.opcional && r.instalable && !r.estado)
   const todoListo = !!req.lista && lista.every((r) => (r.listo || r.opcional) && !r.error && !r.estado)
   const plegada = todoListo && !abierta
   return (

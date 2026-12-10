@@ -11,8 +11,8 @@ import { llaveEnUso } from './acceso.ts'
 import { correr } from './version.ts'
 
 /**
- * Lo que las skills necesitan fuera de La Fábrica: FFmpeg, Python y sus paquetes, el Python de La Fábrica y, opcional, la cuenta de
- * ChatGPT. Quien abre la app por primera vez ve encima del compositor lo que le falta al estilo elegido (de los paquetes,
+ * Lo que las skills necesitan fuera de La Fábrica: FFmpeg, Python y sus paquetes, el Python de La Fábrica y, opcionales, la cuenta de
+ * ChatGPT y Blender (requisito solo del estilo cuya card dice `blender`). Quien abre la app por primera vez ve encima del compositor lo que le falta al estilo elegido (de los paquetes,
  * solo los que importa su skill), y «Descargar todo» lo instala uno tras otro, sin permisos de administrador (todo va a
  * su usuario). ChatGPT no se instala: se conecta en Opciones.
  *
@@ -524,6 +524,96 @@ const PIEZAS: Pieza[] = [
   }
 ]
 
+/**
+ * Blender, para los estilos que hacen su 3D con él (`blender` en su card; los demás usan three.js). Se baja la versión LTS
+ * portátil de download.blender.org a `BAJADAS/blender` y se deja un `blender` en `BAJADAS_BIN`, que está en el PATH: los
+ * agentes lo llaman igual en los tres sistemas (`blender -b -P script.py`). Si ya lo tienes instalado donde lo pone su
+ * instalador, no se baja: solo se deja el atajo a ese. Linux con ARM no tiene Blender oficial: se instala a mano.
+ */
+const BLENDER_LTS = '5.2'
+const BLENDER_DIR = join(BAJADAS, 'blender')
+
+/** De la lista de una versión de download.blender.org, el archivo más nuevo para `sistema` (`windows-x64`, `macos-arm64`, `linux-x64`…). */
+export function blenderDe(listado: string, sistema: string): string | undefined {
+  const ext = sistema.startsWith('windows') ? 'zip' : sistema.startsWith('macos') ? 'dmg' : 'tar\\.xz'
+  const hallados = [...listado.matchAll(new RegExp(`blender-(\\d+)\\.(\\d+)\\.(\\d+)-${sistema}\\.${ext}`, 'g'))]
+  hallados.sort((a, b) => Number(b[1]) - Number(a[1]) || Number(b[2]) - Number(a[2]) || Number(b[3]) - Number(a[3]))
+  return hallados[0]?.[0]
+}
+
+const SISTEMA_BLENDER = WINDOWS ? `windows-${ARQUITECTURA === 'arm64' ? 'arm64' : 'x64'}` : process.platform === 'darwin' ? `macos-${ARQUITECTURA === 'arm64' ? 'arm64' : 'x64'}` : ARQUITECTURA === 'x64' ? 'linux-x64' : null
+
+/** Donde lo deja su instalador, si ya lo tienes. */
+function blenderDelSistema(): string | null {
+  if (process.platform === 'darwin') return existsSync('/Applications/Blender.app/Contents/MacOS/Blender') ? '/Applications/Blender.app/Contents/MacOS/Blender' : null
+  if (!WINDOWS) return null
+  const raiz = join(process.env.ProgramFiles ?? 'C:\\Program Files', 'Blender Foundation')
+  try {
+    const versiones = readdirSync(raiz).filter((d) => existsSync(join(raiz, d, 'blender.exe'))).sort().reverse()
+    return versiones[0] ? join(raiz, versiones[0], 'blender.exe') : null
+  } catch {
+    return null
+  }
+}
+
+/** El `blender` del PATH apunta a `exe`. */
+function atajoBlender(exe: string) {
+  mkdirSync(BAJADAS_BIN, { recursive: true })
+  if (WINDOWS) return writeFileSync(join(BAJADAS_BIN, 'blender.cmd'), `@"${exe}" %*\r\n`)
+  rmSync(join(BAJADAS_BIN, 'blender'), { force: true })
+  symlinkSync(exe, join(BAJADAS_BIN, 'blender'))
+}
+
+async function instalarBlender(app: string) {
+  const delSistema = blenderDelSistema()
+  if (delSistema) return atajoBlender(delSistema), 'listo'
+  if (!SISTEMA_BLENDER) throw new Error('No hay Blender oficial para Linux con ARM: instálalo con tu gestor de paquetes.')
+  const carpeta = `https://download.blender.org/release/Blender${BLENDER_LTS}/`
+  const listado = await fetch(carpeta, { signal: AbortSignal.timeout(30_000) }).then((r) => (r.ok ? r.text() : ''), () => '')
+  const archivo = blenderDe(listado, SISTEMA_BLENDER)
+  if (!archivo) throw new Error(`No se encontró Blender ${BLENDER_LTS} para tu sistema en download.blender.org.`)
+  const aparte = join(tmpdir(), `sloth-blender-${Date.now()}`)
+  mkdirSync(aparte, { recursive: true })
+  try {
+    paso = 'Bajando Blender'
+    const bajado = join(aparte, archivo)
+    await bajar(carpeta + archivo, bajado)
+    paso = 'Abriendo Blender'
+    rmSync(BLENDER_DIR, { recursive: true, force: true, ...REINTENTOS })
+    mkdirSync(BLENDER_DIR, { recursive: true })
+    if (WINDOWS) {
+      const tar = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
+      await ejecutar(tar, ['-xf', bajado, '-C', BLENDER_DIR, '--strip-components=1'], app)
+      atajoBlender(join(BLENDER_DIR, 'blender.exe'))
+    } else if (process.platform === 'darwin') {
+      const montado = join(aparte, 'montado')
+      await ejecutar('hdiutil', ['attach', '-nobrowse', '-readonly', '-mountpoint', montado, bajado], app)
+      try {
+        await ejecutar('cp', ['-R', join(montado, 'Blender.app'), BLENDER_DIR], app)
+      } finally {
+        await ejecutar('hdiutil', ['detach', montado, '-force'], app).catch(() => {})
+      }
+      atajoBlender(join(BLENDER_DIR, 'Blender.app', 'Contents', 'MacOS', 'Blender'))
+    } else {
+      await ejecutar('tar', ['-xJf', bajado, '-C', BLENDER_DIR, '--strip-components=1'], app)
+      atajoBlender(join(BLENDER_DIR, 'blender'))
+    }
+  } finally {
+    rmSync(aparte, { recursive: true, force: true, ...REINTENTOS })
+  }
+  return 'listo'
+}
+
+const PIEZA_BLENDER: Pieza = {
+  id: 'blender',
+  nombre: 'Blender',
+  para: 'Opcional. El 3D de los estilos que lo piden: modelos y renders de Blender en vez de three.js. Se baja una vez y ocupa unos 1,5 GB.',
+  aMano: 'Instálalo desde blender.org y vuelve a mirar.',
+  opcional: true,
+  mirar: version('blender --version', /Blender (\d\S*)/),
+  instalar: instalarBlender
+}
+
 /** Lo que dice pip cuando un paquete no tiene rueda para este Python. */
 export const sinRueda = (error: string) => /No matching distribution found|Could not find a version|ResolutionImpossible/i.test(error)
 
@@ -569,11 +659,15 @@ function paquetes(modulos: string[]): Pieza {
  * Lo que pide una skill: todo, menos los paquetes que no importa. Sin skill (Opciones), todo, con los paquetes de las
  * skills que trae la app (la que se vende no trae todas).
  */
-function piezas(app: string, skill?: string): Pieza[] {
+function piezas(app: string, skill?: string, blender = false): Pieza[] {
   const modulos = Object.keys(PAQUETES)
     .filter((m) => !(WINDOWS && PAQUETES[m].fueraDeWindows))
     .filter((m) => (skill ? PAQUETES[m].skills.includes(skill) : PAQUETES[m].skills.some((s) => existsSync(join(app, 'skills', s)))))
-  return PIEZAS.flatMap((p) => (p.id !== 'paquetes' ? [p] : modulos.length ? [paquetes(modulos)] : []))
+  const lista = PIEZAS.flatMap((p) => (p.id !== 'paquetes' ? [p] : modulos.length ? [paquetes(modulos)] : []))
+  // En Opciones sale como opcional; en el estilo que lo pide, es requisito.
+  if (!skill) lista.push(PIEZA_BLENDER)
+  else if (blender) lista.push({ ...PIEZA_BLENDER, opcional: false, para: 'El 3D de este estilo se hace en Blender. Se baja una vez y ocupa unos 1,5 GB.' })
+  return lista
 }
 
 /** La que se está instalando y las que esperan su turno. */
@@ -588,13 +682,14 @@ const fallos: Record<string, string> = {}
  */
 const listos = new Map<string, Requisito[]>()
 
-export async function requisitos(app: string, fresco = false, skill?: string): Promise<Requisito[]> {
-  const ya = listos.get(skill ?? '')
+export async function requisitos(app: string, fresco = false, skill?: string, blender = false): Promise<Requisito[]> {
+  const llave = `${skill ?? ''}${blender ? '+blender' : ''}`
+  const ya = listos.get(llave)
   if (ya && !fresco) return ya
-  const lista = await mirar(app, piezas(app, skill))
+  const lista = await mirar(app, piezas(app, skill, blender))
   // Lo que no se puede bajar desde aquí (el Python de La Fábrica) no se arregla volviendo a mirar.
-  if (lista.every((r) => (r.listo || !r.instalable) && !r.estado && !r.error)) listos.set(skill ?? '', lista)
-  else listos.delete(skill ?? '')
+  if (lista.every((r) => (r.listo || !r.instalable) && !r.estado && !r.error)) listos.set(llave, lista)
+  else listos.delete(llave)
   return lista
 }
 
@@ -621,16 +716,17 @@ function mirar(app: string, de: Pieza[]): Promise<Requisito[]> {
 }
 
 /** Pone en la cola las que faltan de `ids` (o todas) de lo que pide `skill`, y responde sin esperar. */
-export async function instalar(app: string, ids?: string[], skill?: string) {
-  const estado = await requisitos(app, true, skill)
-  const nuevas = piezas(app, skill).filter((p) => {
+export async function instalar(app: string, ids?: string[], skill?: string, blender = false) {
+  const estado = await requisitos(app, true, skill, blender)
+  const nuevas = piezas(app, skill, blender).filter((p) => {
     const r = estado.find((r) => r.id === p.id)!
-    return p.instalar && !r.listo && !r.estado && (!ids || ids.includes(p.id))
+    // Lo opcional (Blender) solo si se pide por su nombre: «Descargar todo» no baja 1,5 GB que quizá no uses.
+    return p.instalar && !r.listo && !r.estado && (ids ? ids.includes(p.id) : !p.opcional)
   })
   for (const p of nuevas) delete fallos[p.id]
   cola.push(...nuevas)
   if (!instalando) void siguiente(app)
-  return requisitos(app, false, skill)
+  return requisitos(app, false, skill, blender)
 }
 
 /**
