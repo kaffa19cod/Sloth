@@ -8,8 +8,9 @@ import { guiaDe } from '../shared/guia.ts'
 import type { Card, GuiaEstilo, OrigenEstilo } from '../shared/types.ts'
 import { VENTA } from '../shared/venta.ts'
 import { guardar } from './disco.ts'
-import { bytes, json as enviar } from './http.ts'
+import { bytes, cuerpo, json as enviar } from './http.ts'
 import { comprobar } from './estilos-requisitos.ts'
+import { ES_ZIP, instalarZip, skillDeMds, skillDeZip, ZipMalo } from './estilos-zip.ts'
 import { huella, nombreCopia } from './originales.ts'
 
 /**
@@ -284,6 +285,8 @@ export interface VistaPrevia {
   programas: string[]
   /** Lo que no cumple de lo que necesita todo estilo (`server/estilos-requisitos.ts`). */
   avisos: string[]
+  /** Una skill de fuera, de un zip (`server/estilos-zip.ts`). */
+  zip?: true
 }
 
 export function vistaPrevia(o: { paquete: Buffer; base: string; deSloth: DeSloth[] }): VistaPrevia {
@@ -308,6 +311,8 @@ export interface Instalado {
   /** Lo de video-base que cambió desde La Fábrica donde se hizo: si hay algo, conviene adaptarlo. */
   adaptar: string[]
   sloth: string
+  /** Una skill de fuera, de un zip: se instaló tal cual y se puede adaptar con «Nuevo estilo». */
+  zip?: true
 }
 
 /**
@@ -387,6 +392,8 @@ export function instalar(o: {
  * - `GET /api/estilos`: tus estilos, con de dónde vino cada uno (`origen`).
  * - `POST /api/estilos/<card>/archivo`: lo guarda en Descargas como `<id>.fabrica-estilo`. Da `{ruta}`.
  * - `POST /api/estilos/ver`, con el archivo de cuerpo: lo que trae, sin instalarlo (`VistaPrevia`).
+ * Los dos aceptan también un .zip con una skill de fuera (`?nombre=` del archivo): `server/estilos-zip.ts`.
+ * - `POST /api/estilos/mds`, `{ mds, instalar? }`: unos .md sueltos, como skill (lo que trae o, con `instalar`, `Instalado`).
  * - `POST /api/estilos/importar`, con el archivo de cuerpo: lo instala (`Instalado`).
  * Lo de la comunidad (subirlo, instalarlo de una publicación) está en `server/comunidad.ts`, que usa este; que el Claude
  * del creador lo lea antes de aprobarlo, en `server/estilos-revision.ts` (`abrir`).
@@ -432,11 +439,27 @@ export function estilos(app: string, cards: () => Card[]) {
         writeFileSync(destino, paquete)
         return enviar(res, 200, { ruta: destino })
       }
-      if (ruta === '/api/estilos/ver' && metodo === 'POST') return enviar(res, 200, vistaPrevia({ paquete: await bytes(req), base: base(), deSloth: deSloth() }))
-      if (ruta === '/api/estilos/importar' && metodo === 'POST') return enviar(res, 200, instalarPaquete(await bytes(req)))
+      const nombre = url.searchParams.get('nombre') ?? 'skill.zip'
+      if (ruta === '/api/estilos/ver' && metodo === 'POST') {
+        const paquete = await bytes(req)
+        if (!ES_ZIP(paquete)) return enviar(res, 200, vistaPrevia({ paquete, base: base(), deSloth: deSloth() }))
+        const s = skillDeZip(paquete, nombre)
+        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, sloth, archivos: s.archivos.size, programas: s.programas, avisos: [], zip: true } satisfies VistaPrevia)
+      }
+      // Unos .md sueltos (`{ mds: [{ nombre, texto }], instalar? }`): la guía de un estilo y sus reglas.
+      if (ruta === '/api/estilos/mds' && metodo === 'POST') {
+        const { mds = [], instalar: ya } = await cuerpo<{ mds?: { nombre: string; texto: string }[]; instalar?: boolean }>(req)
+        if (ya) return enviar(res, 200, instalarZip({ mds, nombre: mds[0]?.nombre ?? '', app, tusCards, cards: cards(), sloth }))
+        const s = skillDeMds(mds)
+        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, sloth, archivos: s.archivos.size, programas: [], avisos: [], zip: true } satisfies VistaPrevia)
+      }
+      if (ruta === '/api/estilos/importar' && metodo === 'POST') {
+        const paquete = await bytes(req)
+        return enviar(res, 200, ES_ZIP(paquete) ? instalarZip({ zip: paquete, nombre, app, tusCards, cards: cards(), sloth }) : instalarPaquete(paquete))
+      }
       return false
     } catch (e) {
-      return enviar(res, e instanceof EstiloMalo ? 400 : 500, { error: e instanceof Error ? e.message : String(e) })
+      return enviar(res, e instanceof EstiloMalo || e instanceof ZipMalo ? 400 : 500, { error: e instanceof Error ? e.message : String(e) })
     }
   }
 

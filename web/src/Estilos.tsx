@@ -25,6 +25,8 @@ export interface Instalado {
   actualizado: boolean
   adaptar: string[]
   sloth: string
+  /** Una skill de fuera (zip o .md sueltos): se instaló tal cual y se puede adaptar con «Nuevo estilo». */
+  zip?: true
 }
 
 /** Abre un borrador de esa card con el texto ya escrito, para revisarlo antes de mandarlo (lo atiende `App`). */
@@ -69,6 +71,13 @@ const adaptar = (r: Instalado) =>
     'Sigue «Adaptar un estilo instalado» de tu skill.'
   ].join('\n\n')
 
+/** Lo que se le pide a «Nuevo estilo» para volver estilo de La Fábrica una skill que llegó de fuera. */
+const adaptarDeFuera = (r: Instalado) =>
+  [
+    `Vuelve un estilo de La Fábrica la skill «${r.titulo}» (la skill ${r.id}), que importé de fuera.`,
+    'Sigue «Adaptar una skill de fuera» de tu skill: que haga el mismo video que hacía, ahora con sus etapas en el estudio.'
+  ].join('\n\n')
+
 function Modal(props: { titulo: string; children: ReactNode; acciones: ReactNode; ancho?: boolean; onCerrar(): void }) {
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && props.onCerrar()
@@ -94,7 +103,16 @@ export function TrasInstalar({ r, onCerrar }: { r: Instalado; onCerrar(): void }
       titulo={r.actualizado ? `«${r.titulo}» está al día` : `«${r.titulo}» ya está en tus estilos`}
       onCerrar={onCerrar}
       acciones={
-        r.adaptar.length ? (
+        r.zip ? (
+          <>
+            <button className="ghost" onClick={() => (location.hash = `/new/${r.id}`, onCerrar())}>
+              Usarla así
+            </button>
+            <button className="primary" autoFocus onClick={() => (abrirBorrador('nuevo-estilo', adaptarDeFuera(r)), onCerrar())}>
+              Adaptar con «Nuevo estilo»
+            </button>
+          </>
+        ) : r.adaptar.length ? (
           <>
             <button className="ghost" onClick={onCerrar}>
               Así está bien
@@ -110,7 +128,12 @@ export function TrasInstalar({ r, onCerrar }: { r: Instalado; onCerrar(): void }
         )
       }
     >
-      {r.adaptar.length ? (
+      {r.zip ? (
+        <p>
+          Ya sale entre tus estilos y funciona como la pensó su autor: un chat que sigue sus instrucciones. «Nuevo estilo» puede
+          volverla un estilo de La Fábrica, con sus etapas en el estudio, la elección de formato y voz y su portada, haciendo el mismo video.
+        </p>
+      ) : r.adaptar.length ? (
         <p>
           Se hizo con La Fábrica {r.sloth} y desde entonces cambió lo que usa de video-base ({r.adaptar.join(', ')}). Puede funcionar igual, pero lo mejor es que
           «Nuevo estilo» lo adapte a tu versión antes del primer video.
@@ -616,6 +639,7 @@ interface VistaPrevia {
   archivos: number
   programas: string[]
   avisos: string[]
+  zip?: true
 }
 
 /**
@@ -624,27 +648,32 @@ interface VistaPrevia {
  */
 export function ImportarEstilo() {
   const elegir = useRef<HTMLInputElement>(null)
-  const [viendo, setViendo] = useState<{ f: File; v: VistaPrevia } | null>(null)
+  const [viendo, setViendo] = useState<{ f: File[]; v: VistaPrevia } | null>(null)
   const [instalado, setInstalado] = useState<Instalado | null>(null)
   const [error, setError] = useState('')
-  async function mandar<T>(ruta: string, f: File): Promise<T> {
-    const r = await fetch(ruta, { method: 'POST', body: f })
+  /** Un estilo o un zip va de cuerpo; unos .md, como texto en JSON. */
+  async function mandar<T>(fs: File[], instalar: boolean): Promise<T> {
+    const mds = fs.every((f) => /\.md$/i.test(f.name))
+    const r = mds
+      ? await fetch('/api/estilos/mds', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ instalar, mds: await Promise.all(fs.map(async (f) => ({ nombre: f.name, texto: await f.text() }))) }) })
+      : await fetch(`/api/estilos/${instalar ? 'importar' : 'ver'}?nombre=${encodeURIComponent(fs[0].name)}`, { method: 'POST', body: fs[0] })
     const j = (await r.json().catch(() => ({}))) as T & { error?: string }
-    if (!r.ok) throw new Error(j.error ?? `No se pudo abrir ${f.name}.`)
+    if (!r.ok) throw new Error(j.error ?? `No se pudo abrir ${fs[0].name}.`)
     return j
   }
-  async function ver(f: File) {
+  async function ver(fs: File[]) {
     setError('')
     try {
-      setViendo({ f, v: await mandar<VistaPrevia>('/api/estilos/ver', f) })
+      if (fs.length > 1 && !fs.every((f) => /\.md$/i.test(f.name))) throw new Error('Varios a la vez, solo .md: un estilo o un zip va de uno en uno.')
+      setViendo({ f: fs, v: await mandar<VistaPrevia>(fs, false) })
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
   }
-  async function importar(f: File) {
+  async function importar(fs: File[]) {
     setViendo(null)
     try {
-      setInstalado(await mandar<Instalado>('/api/estilos/importar', f))
+      setInstalado(await mandar<Instalado>(fs, true))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }
@@ -652,17 +681,18 @@ export function ImportarEstilo() {
   return (
     <>
       {error && <span className="bad small importar-error">{error}</span>}
-      <button className="estilo-importar" title="Instala un estilo que te pasaron (un archivo .fabrica-estilo)" onClick={() => elegir.current?.click()}>
+      <button className="estilo-importar" title="Instala un estilo (.fabrica-estilo), una skill de fuera (.zip) o las guías de un estilo (uno o varios .md)" onClick={() => elegir.current?.click()}>
         <Icono de="descargar" className="icon-trazo" /> Importar
       </button>
       <input
         ref={elegir}
         type="file"
-        accept=".fabrica-estilo,.sloth-estilo"
+        accept=".fabrica-estilo,.sloth-estilo,.zip,.md"
+        multiple
         hidden
         onChange={(e) => {
-          const f = e.target.files?.[0]
-          if (f) void ver(f)
+          const fs = [...(e.target.files ?? [])]
+          if (fs.length) void ver(fs)
           e.target.value = ''
         }}
       />
@@ -683,7 +713,9 @@ export function ImportarEstilo() {
         >
           {viendo.v.descripcion && <p>{viendo.v.descripcion}</p>}
           <p className="small">
-            {viendo.v.archivos} archivos{viendo.v.basadoEn ? `, parte de ${viendo.v.basadoEn}` : ''}, hecho con La Fábrica {viendo.v.sloth}.
+            {viendo.v.zip
+              ? `${viendo.v.archivos} archivos. Es una skill de fuera: se instala tal cual y luego puedes adaptarla con «Nuevo estilo».`
+              : `${viendo.v.archivos} archivos${viendo.v.basadoEn ? `, parte de ${viendo.v.basadoEn}` : ''}, hecho con La Fábrica ${viendo.v.sloth}.`}
           </p>
           {viendo.v.programas.length > 0 && (
             <>
