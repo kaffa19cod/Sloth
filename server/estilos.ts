@@ -6,11 +6,12 @@ import { gunzipSync, gzipSync } from 'node:zlib'
 import { acentosBien } from '../shared/acentos.ts'
 import { guiaDe } from '../shared/guia.ts'
 import type { Card, GuiaEstilo, OrigenEstilo } from '../shared/types.ts'
+import { FASES } from '../shared/types.ts'
 import { VENTA } from '../shared/venta.ts'
 import { guardar } from './disco.ts'
 import { bytes, cuerpo, json as enviar } from './http.ts'
 import { comprobar } from './estilos-requisitos.ts'
-import { ES_ZIP, instalarZip, skillDeMds, skillDeZip, ZipMalo } from './estilos-zip.ts'
+import { ES_ZIP, instalarZip, nombreLibre, skillDeMds, skillDeZip, ZipMalo } from './estilos-zip.ts'
 import { huella, nombreCopia } from './originales.ts'
 
 /**
@@ -313,6 +314,8 @@ export interface Instalado {
   sloth: string
   /** Una skill de fuera, de un zip: se instaló tal cual y se puede adaptar con «Nuevo estilo». */
   zip?: true
+  /** El nombre que traía, si ya lo usaba otro estilo y entró con otro. */
+  renombrado?: string
 }
 
 /**
@@ -332,13 +335,25 @@ export function instalar(o: {
   guia?: GuiaEstilo
   /** Esta Fábrica va por delante de toda versión publicada (el repo): no se frena el que viene de una más nueva. */
   alDia?: boolean
+  /** Un archivo importado a mano: si su nombre ya lo usa otro estilo, entra con otro (`nombreLibre`) en vez de fallar. */
+  renombrar?: boolean
 }): Instalado {
   const { manifiesto: m, archivos } = leerPaquete(o.paquete)
   if (!o.alDia && compararVersion(o.sloth, m.sloth) < 0) throw new EstiloMalo(`Este estilo se hizo con La Fábrica ${m.sloth} y tienes la ${o.sloth}: actualiza La Fábrica para instalarlo.`)
   const npm = ajenos(archivos, o.deSloth)
   if (npm.length) throw new EstiloMalo(`Usa paquetes de npm que La Fábrica no trae (${npm.join(', ')}). No se instala.`)
-  const ya = o.cards.find((c) => c.id === m.id || c.skill === m.id)
-  const mismo = !!ya?.tuya && !!ya.origen && ya.skill === m.id && (ya.origen.publicacion ?? '') === (o.origen?.publicacion ?? '')
+  let ya = o.cards.find((c) => c.id === m.id || c.skill === m.id)
+  let mismo = !!ya?.tuya && !!ya.origen && ya.skill === m.id && (ya.origen.publicacion ?? '') === (o.origen?.publicacion ?? '')
+  let renombrado: string | undefined
+  if (o.renombrar && !mismo && (ya || existsSync(join(o.app, 'skills', m.id)))) {
+    // Un archivo que choca con otro estilo entra con otro nombre: su id cambia en todos sus textos, como al copiar uno.
+    renombrado = m.id
+    m.id = nombreLibre(m.id, (id) => o.cards.some((c) => c.id === id || c.skill === id) || existsSync(join(o.app, 'skills', id)))
+    for (const [ruta, datos] of archivos) if (TEXTO.has(extension(ruta))) archivos.set(ruta, Buffer.from(datos.toString('utf8').split(renombrado).join(m.id), 'utf8'))
+    m.titulo = m.card.title = `${m.titulo} (${m.id.slice(m.id.lastIndexOf('-') + 1)})`
+    ya = undefined
+    mismo = false
+  }
   if (ya && !mismo) throw new EstiloMalo(ya.tuya ? `Ya tienes un estilo «${ya.title}» con el nombre ${m.id}. Bórralo o cámbiale el nombre para instalar este.` : `${m.id} es un estilo de La Fábrica.`)
   const skills = join(o.app, 'skills')
   const destino = join(skills, m.id)
@@ -384,7 +399,7 @@ export function instalar(o: {
   else lista.push(card)
   mkdirSync(dirname(o.tusCards), { recursive: true })
   guardar(o.tusCards, JSON.stringify(lista, null, 2) + '\n')
-  return { id: m.id, titulo: m.titulo, actualizado: mismo, adaptar: cambiadosDesde(m, o.base), sloth: m.sloth }
+  return { id: m.id, titulo: m.titulo, actualizado: mismo, adaptar: cambiadosDesde(m, o.base), sloth: m.sloth, ...(renombrado ? { renombrado } : {}) }
 }
 
 /**
@@ -395,6 +410,7 @@ export function instalar(o: {
  * Los dos aceptan también un .zip con una skill de fuera (`?nombre=` del archivo): `server/estilos-zip.ts`.
  * - `POST /api/estilos/mds`, `{ mds, instalar? }`: unos .md sueltos, como skill (lo que trae o, con `instalar`, `Instalado`).
  * - `POST /api/estilos/importar`, con el archivo de cuerpo: lo instala (`Instalado`).
+ * - `POST /api/estilos/card` (`{card}`) y `POST /api/estilos/<id>/comprobar`: los de «Nuevo estilo» (`estilo.py`).
  * Lo de la comunidad (subirlo, instalarlo de una publicación) está en `server/comunidad.ts`, que usa este; que el Claude
  * del creador lo lea antes de aprobarlo, en `server/estilos-revision.ts` (`abrir`).
  */
@@ -417,8 +433,53 @@ export function estilos(app: string, cards: () => Card[]) {
     return empaquetar({ card, carpeta: join(skills, card.skill ?? id), sloth, base: base(), deSloth: deSloth() })
   }
 
-  const instalarPaquete = (paquete: Buffer, origen?: Omit<OrigenEstilo, 'sloth'>, guia?: GuiaEstilo) =>
-    instalar({ paquete, app, tusCards, cards: cards(), sloth, alDia, base: base(), deSloth: deSloth(), origen, guia })
+  /** Lo que no cumple un estilo tuyo de lo que La Fábrica comprueba sola (`comprobar`), sin empaquetarlo. */
+  function comprobarCard(id: string) {
+    const card = cards().find((c) => c.id === id || c.skill === id)
+    if (!card?.skill) throw new EstiloMalo(`No hay ningún estilo ${id}. Guarda antes su card (estilo.py card).`)
+    const carpeta = join(skills, card.skill)
+    if (!existsSync(join(carpeta, 'SKILL.md'))) throw new EstiloMalo(`La skill ${card.skill} no tiene SKILL.md.`)
+    const basadoEn = baseDe(card, carpeta, deSloth())
+    const rutas = archivosDe(carpeta, [...PERSONALES, ...(basadoEn ? (PERSONALES_DE[basadoEn] ?? []) : [])])
+    const archivos = new Map(rutas.map((r) => [r, readFileSync(join(carpeta, ...r.split('/')))]))
+    const { fallas, riesgos } = comprobar({ id: card.skill, card, basadoEn, archivos, base: base(), deSloth: deSloth() })
+    return { fallas, riesgos }
+  }
+
+  /**
+   * Guarda la card de un estilo tuyo en `tus-cards.json` (la de «Nuevo estilo», `estilo.py card`): nunca en cards.json, que
+   * cada versión reemplaza, ni con el nombre de uno de La Fábrica. Lo que una card mal hecha rompería se dice aquí.
+   */
+  function guardarCard(card: Partial<Card>) {
+    const id = String(card?.id ?? '')
+    if (!ID.test(id)) throw new EstiloMalo('`id` va en minúsculas y con guiones (receta-rapida).')
+    if ((card.skill ?? id) !== id) throw new EstiloMalo('`skill` es el mismo `id`: la carpeta del estilo.')
+    if (!existsSync(join(skills, id, 'SKILL.md'))) throw new EstiloMalo(`Falta la carpeta del estilo: ${join(skills, id, 'SKILL.md')}.`)
+    const ya = cards().find((c) => c.id === id)
+    if (ya && !ya.tuya) throw new EstiloMalo(`${id} es un estilo de La Fábrica: copia el estilo con otro id.`)
+    if (typeof card.title !== 'string' || !card.title.trim()) throw new EstiloMalo('Falta `title`.')
+    if (card.etapas !== undefined) {
+      if (!Array.isArray(card.etapas)) throw new EstiloMalo('`etapas` es una lista.')
+      const fases = new Set(FASES.map((f) => f.id))
+      for (const e of card.etapas) {
+        if (!e?.nombre || !e.listo) throw new EstiloMalo('Cada etapa lleva `nombre` y `listo`.')
+        if (e.fase && !fases.has(e.fase)) throw new EstiloMalo(`La fase «${e.fase}» no existe: ${[...fases].join(', ')}.`)
+      }
+    }
+    const limpia = { ...card, skill: id, version: card.version ?? '1.0' } as Partial<Card> & { tuya?: boolean; bloqueada?: boolean }
+    delete limpia.tuya
+    delete limpia.bloqueada
+    const lista = existsSync(tusCards) ? (JSON.parse(readFileSync(tusCards, 'utf8')) as Partial<Card>[]) : []
+    const i = lista.findIndex((c) => c.id === id)
+    if (i >= 0) lista[i] = limpia
+    else lista.push(limpia)
+    mkdirSync(dirname(tusCards), { recursive: true })
+    guardar(tusCards, JSON.stringify(lista, null, 2) + '\n')
+    return { id, guardada: true }
+  }
+
+  const instalarPaquete = (paquete: Buffer, origen?: Omit<OrigenEstilo, 'sloth'>, guia?: GuiaEstilo, renombrar?: boolean) =>
+    instalar({ paquete, app, tusCards, cards: cards(), sloth, alDia, base: base(), deSloth: deSloth(), origen, guia, renombrar })
 
   async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     const ruta = url.pathname
@@ -428,6 +489,10 @@ export function estilos(app: string, cards: () => Card[]) {
       if (ruta === '/api/estilos' && metodo === 'GET') {
         return enviar(res, 200, cards().filter((c) => c.tuya).map((c) => ({ id: c.id, title: c.title, description: c.description, icon: c.icon, ...(c.origen ? { origen: c.origen } : {}), ...(c.guia ? { guia: c.guia } : {}) })))
       }
+      // Los de «Nuevo estilo» (`skills/crear-estilo/scripts/estilo.py`).
+      if (ruta === '/api/estilos/card' && metodo === 'POST') return enviar(res, 200, guardarCard((await cuerpo<{ card: Partial<Card> }>(req)).card))
+      const revisar = /^\/api\/estilos\/([\w-]+)\/comprobar$/.exec(ruta)
+      if (revisar && metodo === 'POST') return enviar(res, 200, comprobarCard(revisar[1]))
       const archivo = /^\/api\/estilos\/([\w-]+)\/archivo$/.exec(ruta)
       if (archivo && metodo === 'POST') {
         const card = cards().find((c) => c.id === archivo[1])
@@ -455,7 +520,7 @@ export function estilos(app: string, cards: () => Card[]) {
       }
       if (ruta === '/api/estilos/importar' && metodo === 'POST') {
         const paquete = await bytes(req)
-        return enviar(res, 200, ES_ZIP(paquete) ? instalarZip({ zip: paquete, nombre, app, tusCards, cards: cards(), sloth }) : instalarPaquete(paquete))
+        return enviar(res, 200, ES_ZIP(paquete) ? instalarZip({ zip: paquete, nombre, app, tusCards, cards: cards(), sloth }) : instalarPaquete(paquete, undefined, undefined, true))
       }
       return false
     } catch (e) {

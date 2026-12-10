@@ -68,7 +68,6 @@ export function NewSession(props: {
   models: Model[]
   draft?: Draft
   onDraft(draft: Draft): void
-  onNuevoEstilo(): void
   onPick(c: Card): void
   /** `todos`: los videos de un lote, que nacen varios a la vez. */
   onCreated(id: string, todos?: string[]): void
@@ -314,11 +313,6 @@ export function NewSession(props: {
           <section className="estante">
             <header>
               <h2>Estilos</h2>
-              {props.cards.some((c) => c.id === NUEVO_ESTILO) && card.id !== NUEVO_ESTILO && (
-                <button type="button" className="estilo-importar" onClick={props.onNuevoEstilo}>
-                  <Icono de="mas" className="icon-trazo" /> Nuevo estilo
-                </button>
-              )}
               <ImportarEstilo />
             </header>
             {fallo && <p className="bad small">{fallo}</p>}

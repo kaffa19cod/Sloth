@@ -36,7 +36,7 @@ export const idDe = (texto: string) =>
     .replace(/^-+|-+$/g, '') || 'modelo'
 
 /** El primer mensaje del hilo: lo pedido y por dónde empieza la skill (su §6). */
-export function mensajeNuevo(descripcion: string, conImagen: boolean, trabajo?: TrabajoModelo3D, tipoReferencia?: TipoReferencia3D): string {
+export function mensajeNuevo(descripcion: string, conImagen: boolean, trabajo?: TrabajoModelo3D, tipoReferencia?: TipoReferencia3D, blender = false): string {
   const pide = trabajo?.editando ? `Continúa la edición del modelo «${trabajo.editando}» en este chat con la skill modelos-3d.` : 'Hazme un modelo 3D nuevo para la biblioteca de «Modelos 3D», sin video: sigue la skill modelos-3d, «Un modelo sin video».'
   const imagen = conImagen ? '\nCada imagen que te mando es una referencia. Mira todas y usa las proporciones, el perfil y los rasgos que permiten reconocer al sujeto. Antes de guardar, ejecuta modelos.py revisar con el id del modelo, abre sus tres renders y compara el ángulo más cercano con la referencia. Corrige las diferencias visibles y vuelve a renderizar.' : ''
   const tipo = tipoReferencia ? `\nClasificación de la referencia: «${TIPOS_REFERENCIA_3D.find((t) => t.id === tipoReferencia)?.nombre}». La categoría orienta la construcción. Conserva la identidad, el vestuario, las marcas y los materiales visibles aunque el texto del pedido sea breve.` : ''
@@ -59,7 +59,8 @@ export function mensajeNuevo(descripcion: string, conImagen: boolean, trabajo?: 
     'Comprueba visualmente la silueta, los materiales y los cambios desde distintos ángulos antes de terminar.',
     'El usuario lee tu respuesta junto al visor 3D. Al guardar, resume el resultado en ese chat.'
   ].join('\n') : ''
-  return `${pide}${imagen}${tipo}${salida}\n\n${descripcion.trim()}`
+  const enBlender = blender ? '\nModélalo en Blender, no en código: sigue «Con Blender» de la skill modelos-3d (§7).' : ''
+  return `${pide}${enBlender}${imagen}${tipo}${salida}\n\n${descripcion.trim()}`
 }
 
 export interface Ejecucion {
@@ -176,7 +177,7 @@ export function modelos3dAcciones(d: Dependencias) {
   }
 
   async function nuevo(req: IncomingMessage, res: ServerResponse) {
-    const i = await cuerpo<{ descripcion?: string; zonas?: PuntoModelo3D[][]; referencia?: string; referencias?: string[]; origen?: string; operacion?: string | null; tipoReferencia?: string; model?: string; effort?: string }>(req)
+    const i = await cuerpo<{ descripcion?: string; zonas?: PuntoModelo3D[][]; referencia?: string; referencias?: string[]; origen?: string; operacion?: string | null; tipoReferencia?: string; model?: string; effort?: string; blender?: boolean }>(req)
     const descripcion = typeof i?.descripcion === 'string' ? i.descripcion.trim() : ''
     if (!descripcion) return json(res, 400, { error: 'Describe el objeto que quieres.' })
     if (descripcion.length > MAX_PROMPT_3D) return json(res, 400, { error: `Describe el modelo en hasta ${MAX_PROMPT_3D} caracteres.` })
@@ -229,7 +230,7 @@ export function modelos3dAcciones(d: Dependencias) {
     const title = `Modelo 3D: ${origen ?? descripcion.split('\n')[0]}`.slice(0, 80)
     const modelo3d = { resultado: origen ?? basename(cwd), ...(origen ? { editando: origen } : {}), operacion }
     const meta = d.sessions.create({ cardId: MODELO3D_CARD.id, title, model: modelo.id, effort, cwd, modelo3d })
-    d.sessions.send(meta.id, mensajeNuevo(pedido, !!referencias.length, modelo3d, tipoReferencia), d.skillRef(SKILL), referencias, descripcion)
+    d.sessions.send(meta.id, mensajeNuevo(pedido, !!referencias.length, modelo3d, tipoReferencia, i.blender === true), d.skillRef(SKILL), referencias, descripcion)
     return json(res, 200, meta)
   }
 

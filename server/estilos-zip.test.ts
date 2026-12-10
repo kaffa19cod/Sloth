@@ -94,7 +94,10 @@ test('instala en skills/<id> con su card; un kit trabaja en su carpeta, unos .md
     assert.equal(cards[0].cwd, '{app}/skills/mi-kit')
     assert.equal(cards[0].origen.zip, 'mi-kit.zip')
     assert.equal(cards[1].cwd, undefined)
-    assert.throws(() => instalarZip({ zip: zip({ 'CLAUDE.md': 'x' }), nombre: 'mi-kit.zip', app, tusCards, cards: [], sloth: '0.5.4' }), /Ya hay una skill/)
+    const otra = instalarZip({ zip: zip({ 'SKILL.md': '---\nname: mi-kit\n---' }), nombre: 'mi-kit.zip', app, tusCards, cards: [], sloth: '0.5.4' })
+    assert.equal(otra.id, 'mi-kit-2')
+    assert.equal(otra.renombrado, 'mi-kit')
+    assert.match(readFileSync(join(app, 'skills', 'mi-kit-2', 'SKILL.md'), 'utf8'), /name: mi-kit-2/)
   } finally {
     rmSync(app, { recursive: true, force: true })
   }

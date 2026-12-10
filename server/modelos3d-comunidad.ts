@@ -9,7 +9,7 @@ import { cuerpo, json as enviar } from './http.ts'
 
 /**
  * Los modelos 3D de la comunidad, en esta computadora (ADR 0031). «Compartir», en la ficha de un modelo tuyo de «Modelos
- * 3D» (o «Compartir todos»), lo empaqueta (`.sloth-modelo`), sube su foto y lo publica en la sección Modelos 3D de la
+ * 3D» (o «Compartir todos»), lo empaqueta (un paquete `.fabrica-modelo`; el tipo interno sigue siendo `application/x-sloth-modelo`), sube su foto y lo publica en la sección Modelos 3D de la
  * comunidad, donde sale cuando el creador lo aprueba (`licencias/src/comunidad.ts`). Para verlo ahí, la app manda antes el
  * modelo quieto en su foto como `.glb` (lo exporta su visor, `web/src/exportarGlb.ts`) y se gira en la publicación; sin
  * él (sin visor, o si no salió), va su vuelta en video, como antes. Quien apoya los instala uno a uno o todos de una vez.

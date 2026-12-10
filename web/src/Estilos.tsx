@@ -27,6 +27,8 @@ export interface Instalado {
   sloth: string
   /** Una skill de fuera (zip o .md sueltos): se instaló tal cual y se puede adaptar con «Nuevo estilo». */
   zip?: true
+  /** El nombre que traía, si ya lo usaba otro estilo y entró con otro. */
+  renombrado?: string
 }
 
 /** Abre un borrador de esa card con el texto ya escrito, para revisarlo antes de mandarlo (lo atiende `App`). */
@@ -128,6 +130,11 @@ export function TrasInstalar({ r, onCerrar }: { r: Instalado; onCerrar(): void }
         )
       }
     >
+      {r.renombrado && (
+        <p className="small">
+          Ya tenías uno llamado {r.renombrado}: este entró como {r.id}, sin tocar el otro.
+        </p>
+      )}
       {r.zip ? (
         <p>
           Ya sale entre tus estilos y funciona como la pensó su autor: un chat que sigue sus instrucciones. «Nuevo estilo» puede

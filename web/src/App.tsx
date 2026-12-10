@@ -869,7 +869,6 @@ export function App() {
             sessions={sessions}
             models={models}
             draft={drafts[draftId]}
-            onNuevoEstilo={() => abrirChatDeEstilo(NUEVO_ESTILO)}
             onDraft={(d) =>
               setDrafts((all) => {
                 const old = all[draftId]

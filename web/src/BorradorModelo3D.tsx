@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { MAX_PROMPT_3D, MAX_REFERENCIAS_3D, OPERACIONES_3D, TIPOS_REFERENCIA_3D, type OperacionModelo3D, type PuntoModelo3D, type TipoReferencia3D } from '../../shared/modelos3d'
-import type { Model, Modelo3D, SessionMeta } from '../../shared/types'
+import type { Model, Modelo3D, Requisito, SessionMeta } from '../../shared/types'
 import { proveedorDe } from '../../shared/providers'
 import { api } from './api'
 import { Dictado, useDictadoEnCampo } from './Dictado'
@@ -29,6 +29,13 @@ export function BorradorModelo3D({ modelos, origen, agente, zonas, herramienta, 
   const operacion = origen ? herramienta ?? null : referencias.length ? 'imagen' : 'texto'
   const [tipoReferencia, setTipoReferencia] = useState<TipoReferencia3D | undefined>()
   const [ocupado, setOcupado] = useState(false)
+  /** Modelarlo en Blender en vez de en código (`blender` de `/api/modelos3d/nuevo`): solo si Blender está instalado. */
+  const [conBlender, setConBlender] = useState(false)
+  const [hayBlender, setHayBlender] = useState(false)
+  useEffect(() => {
+    if (origen) return
+    api<Requisito[]>('/api/requisitos').then((l) => setHayBlender(!!l.find((r) => r.id === 'blender')?.listo), () => {})
+  }, [origen])
   const enviando = useRef(false)
   const vigente = useRef(true)
   const [error, setError] = useState('')
@@ -90,7 +97,7 @@ export function BorradorModelo3D({ modelos, origen, agente, zonas, herramienta, 
       }
       if (!vigente.current) return
       const sesion = await api<SessionMeta>('/api/modelos3d/nuevo', {
-        descripcion: dictado.texto.trim(), zonas, referencias: rutas, origen: origen?.id, operacion, tipoReferencia, model: modelo.id,
+        descripcion: dictado.texto.trim(), zonas, referencias: rutas, origen: origen?.id, operacion, tipoReferencia, model: modelo.id, ...(conBlender && !origen ? { blender: true } : {}),
       })
       if (vigente.current) {
         dictado.setTexto('')
@@ -148,6 +155,9 @@ export function BorradorModelo3D({ modelos, origen, agente, zonas, herramienta, 
           {TIPOS_REFERENCIA_3D.map((tipo) => <button key={tipo.id} type="button" className={`ghost small${tipoReferencia === tipo.id ? ' activa' : ''}`}
             disabled={bloqueado} aria-pressed={tipoReferencia === tipo.id} onClick={() => { setTipoReferencia(tipo.id); enfocar() }}>{tipo.nombre}</button>)}
         </div>}
+        {!origen && <button type="button" className={`ghost small${conBlender ? ' activa' : ''}`} disabled={bloqueado || !hayBlender} aria-pressed={conBlender}
+          title={hayBlender ? 'Lo modela en Blender y lo guarda como .glb en la biblioteca' : 'Instala Blender en Opciones → Equipo → Herramientas de video'}
+          onClick={() => { setConBlender(!conBlender); enfocar() }}>Con Blender</button>}
       </div>
       <div className="m3d-borrador-enviar">
         {!ocupado && <Dictado {...dictado.eventos} />}

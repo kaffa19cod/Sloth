@@ -140,3 +140,20 @@ antes de modelar) y se abre un hilo en una carpeta propia, vacía. Ahí:
 
 `importar` es de La Fábrica («Importar .glb», sin agente): mete un `.glb` hecho fuera con un componente que lo carga, lo centra
 y lo escala, y abre los comprimidos con Draco o Meshopt.
+
+## 7. Con Blender
+
+Cuando el mensaje pide modelarlo en Blender (el usuario lo eligió en «Nuevo modelo»), el modelo se hace en Blender y entra
+a la biblioteca como un `.glb`, igual que uno de fuera:
+
+1. `buscar` (1), como siempre.
+2. Escribe un script de Blender (`bpy`) en la carpeta del hilo, `modelo.py`, que arme el objeto desde cero: mallas,
+   modificadores (bisel, subdivisión, espejo), materiales con su color y rugosidad, y nada de luces ni cámara. Córrelo sin
+   ventana y exporta: `blender -b -P modelo.py -- salida.glb` (cómo llamarlo, en `video-base/BLENDER.md`). Con referencia,
+   compárala como en (6).
+3. Mételo en la biblioteca con `importar`: `python -B -X utf8 <esta skill>/scripts/modelos.py importar salida.glb
+   --nombre "…" --categoria "…" --proyecto importacion`. El id sale del `--nombre` (minúsculas y guiones): si el pedido
+   trae un id, elige el nombre que da ese id. `--proyecto` es una carpeta nueva, que se borra al terminar. Mira sus vistas
+   y, si algo falla, cambia `modelo.py`, vuelve a exportar y a importar.
+4. `modelo.py` se queda en la carpeta del hilo: con él se vuelve a hacer o se cambia. Dile al usuario que ya está en
+   «Modelos 3D».
