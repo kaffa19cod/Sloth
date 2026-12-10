@@ -20,7 +20,7 @@ import { huella, nombreCopia } from './originales.ts'
 export const deLaComunidad = (c: Pick<Card, 'tuya' | 'origen'>): boolean => !!c.tuya && !!c.origen?.publicacion
 
 /**
- * Un estilo tuyo, en un archivo para compartirlo (`.sloth-estilo`): su skill y su card, para que otra Fábrica lo instale
+ * Un estilo tuyo, en un archivo para compartirlo (`.fabrica-estilo`; los `.sloth-estilo` de antes se siguen instalando): su skill y su card, para que otra Fábrica lo instale
  * entre sus estilos. Se pasa como archivo o por la comunidad, en la sección Estilos, donde solo sale lo que el creador
  * aprobó (`licencias/src/comunidad.ts`).
  *
@@ -39,7 +39,7 @@ export const deLaComunidad = (c: Pick<Card, 'tuya' | 'origen'>): boolean => !!c.
  */
 
 export const FORMATO = 1
-export const EXTENSION = '.sloth-estilo'
+export const EXTENSION = '.fabrica-estilo'
 export const TIPO = 'application/x-sloth-estilo'
 
 /** Lo más que pesa un paquete ya comprimido (lo mismo topa el Worker) y lo que ocupa abierto. */
@@ -354,7 +354,7 @@ export function instalar(o: {
 /**
  * Lo de esta computadora: tus estilos, guardar uno como archivo, instalar el que llega y abrir uno para revisarlo.
  * - `GET /api/estilos`: tus estilos, con de dónde vino cada uno (`origen`).
- * - `POST /api/estilos/<card>/archivo`: lo guarda en Descargas como `<id>.sloth-estilo`. Da `{ruta}`.
+ * - `POST /api/estilos/<card>/archivo`: lo guarda en Descargas como `<id>.fabrica-estilo`. Da `{ruta}`.
  * - `POST /api/estilos/importar`, con el archivo de cuerpo: lo instala (`Instalado`).
  * Lo de la comunidad (subirlo, instalarlo de una publicación) está en `server/comunidad.ts`, que usa este; que el Claude
  * del creador lo lea antes de aprobarlo, en `server/estilos-revision.ts` (`abrir`).
