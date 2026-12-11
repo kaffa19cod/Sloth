@@ -33,6 +33,7 @@ import { subtitulos } from './subtitulos.ts' // subtítulos
 import { miniaturas } from './miniaturas.ts' // panel de etapas
 import { previas } from './previas.ts' // previas de las cards
 import { guardarSobreTi, sobreTi } from './sobre-ti.ts'
+import { canales } from './canales.ts'
 import { respaldo } from './respaldo.ts'
 import { radar } from './radar/index.ts' // radar
 import { comunidad, llaveDelCreador } from './comunidad.ts' // comunidad
@@ -82,6 +83,8 @@ import { rutasCards } from './rutas-cards.ts'
 import { rutasSesiones } from './rutas-sesiones.ts'
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+/** Tus canales y la entrega de sus videos (`server/canales.ts`). */
+const misCanales = canales(APP)
 pasarDeAntes(carpetaTrabajo(APP))
 ponerAppPerfiles(APP)
 const PORT = Number(process.env.PORT ?? 4848)
@@ -176,6 +179,10 @@ const eventos = eventosEnVivo((sessionId, from, events) => {
   // Al acabar cada turno de «Nuevo estilo», el estilo que ya está en `skills/` y no tiene card la recibe ahí mismo (la
   // que escribió el hilo, o una hecha con su SKILL.md), aunque el agente no la haya guardado o la haya puesto en cards.json.
   if (events.some((e) => e.t === 'turn_end') && sessions.meta(sessionId)?.cardId === 'nuevo-estilo') cuidarTuyas(cuidarEstilos)
+  // Lo terminado de un video de un canal se copia a su carpeta de entrega.
+  const deCanal = events.some((e) => e.t === 'turn_end') && sessions.meta(sessionId)
+  if (deCanal && deCanal.entrega)
+    void misCanales.entregar(deCanal, cards().find((c) => c.id === deCanal.cardId)).catch((e) => console.error('Entrega del canal:', e instanceof Error ? e.message : e))
   if (events.some((e) => e.t === 'turn_end') && usosEstilos?.deLaComunidad(sessions.meta(sessionId)?.cardId)) void usosEstilos.revisar()
   // Al acabar de leer un estilo de la comunidad, se le contesta a su autor y, ya con el hilo quieto, va el siguiente que espera.
   if (events.some((e) => e.t === 'turn_end') && revision?.esRevision(sessions.meta(sessionId)))
@@ -582,7 +589,8 @@ const atenderSesiones = rutasSesiones({
   archivosDeImagen: (img) => generarFlow.archivosDelHilo(img),
   moverImagenesDelHilo: (imgs) => generarFlow.moverImagenesDelHilo(imgs),
   anotarPorBorrar: (quedan) => porBorrar.anotar(quedan),
-  reintentarBorrado: () => void porBorrar.reintentar()
+  reintentarBorrado: () => void porBorrar.reintentar(),
+  canales: misCanales
 })
 
 async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
@@ -612,6 +620,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   if (await videosApi(req, res, url, sessions, cards(), publicar?.marcas, cuadro, { hacer: previaChica, lista: previaLista })) return true // panel de etapas; `publicar.marcas`, de redes
   if (publicar && (await publicar.api(req, res, url))) return true // redes
   if (await elPiloto.api(req, res, path)) return true // piloto
+  if (await misCanales.api(req, res, path)) return true // canales
   if (subirLargos && (await subirLargos.api(req, res, url))) return true // videos largos de YouTube
   if (await previa.api(req, res, url)) return true // previas de las cards
   if (idear && (await idear.api(req, res, url))) return true // ideas

@@ -218,6 +218,7 @@
 .logo-muse { background: #0467df; box-shadow: none; }
 .logo-ffmpeg { background: #007808; box-shadow: none; }
 .logo-paquetes { background: #3775a9; box-shadow: none; }
+.logo-facebook { background: #0866ff; }
 .logo-instagram { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285aeb 90%); box-shadow: none; }
 .logo.chico:is(.logo-claude, .logo-codex, .logo-opencode, .logo-deepseek, .logo-openrouter, .logo-freellmapi, .logo-ollama, .logo-cursor, .logo-grok, .logo-elevenlabs, .logo-muse, .logo-ffmpeg, .logo-paquetes, .logo-instagram) { box-shadow: 0 0 0 2px var(--panel-2); }
 

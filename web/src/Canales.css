@@ -1,0 +1,19 @@
+.canales { display: flex; flex-direction: column; }
+.canales .canal { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.canal-fila { display: flex; align-items: center; gap: 8px; }
+.canal-pie { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.canales button { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; width: auto; height: auto; }
+.canales button svg { width: 15px; height: 15px; flex: none; }
+.canales input:not([type='checkbox']) { padding: 6px 9px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radio); color: var(--text); font-size: 13.5px; }
+.canales input:focus { outline: none; border-color: var(--amber); }
+.canales .canal-fila > input { flex: 1; min-width: 0; }
+.canal-nombre { font-weight: 600; }
+.canal-redes { display: flex; flex-wrap: wrap; gap: 6px; }
+.canal-redes label { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; color: var(--muted); }
+.canal-redes label.on { border-color: var(--amber); color: var(--text); background: var(--amber-tinte); }
+.canal-redes input { position: absolute; opacity: 0; pointer-events: none; }
+.canal-redes label:focus-within { outline: 2px solid var(--amber); outline-offset: 1px; }
+.canal-redes .logo.chico { width: 22px; height: 22px; box-shadow: none; }
+.canal-voz { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.canal-voz input { flex: 1; min-width: 180px; }
+.canales-cargando { padding: 12px 14px; }

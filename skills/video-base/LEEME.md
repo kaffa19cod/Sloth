@@ -24,6 +24,7 @@ Lo que comparten los estilos de vídeo: el lote, los errores ya vistos y los scr
 | [VOZ.md](VOZ.md) | La voz que el usuario elige al pedir el vídeo (`Voz:` del mensaje): mandarla él o generarla tú en AI Studio con el MCP `voz` |
 | [BLENDER.md](BLENDER.md) | Los estilos que hacen su 3D en Blender (`"blender": true` en su card) y no en three.js |
 | [FLOW.md](FLOW.md) | La línea `Imágenes:` (con ChatGPT o con Google Flow), los clips de Flow y Meta Muse, con lo que gastan |
+| [CANAL.md](CANAL.md) | El canal del vídeo (`Canal:` del mensaje): su carpeta de entrega y el `publicar.md` con título, descripción y tags de cada red |
 | [SERIES.md](SERIES.md) | Las series (`series/`), formatos fijos del canal para todo estilo: La Fábrica las ofrece al crear un vídeo; solo se lee si el mensaje trae `Serie:` |
 | `scripts/` | Las herramientas (abajo) |
 

@@ -150,6 +150,11 @@ Este es el mapa:
   apagada. La nube se despliega con `npm run nube -- deploy`, no con «Reiniciar backend». Cuando todo un video quedó
   programado, se borra lo regenerable de su carpeta (`out/partes`, `_bundle_rev`). Para mirar o mover la cola:
   `docs/agents/redes.md`.
+- Canales (`shared/canales.ts`, `server/canales.ts`, `web/src/Canales.tsx`, Opciones → Canales): cada canal con sus
+  redes (YouTube, TikTok, Facebook Reels, Instagram) y su voz de ZaibTTS (modelo e id), en `data/canales.json`. El menú
+  «Canal» del compositor lo guarda en el hilo (`canal`, `entrega`), pone su voz y manda la línea `Canal:`
+  (`skills/video-base/CANAL.md`): el agente escribe `publicar.md` en `<carpeta>/canales/<canal>/<video>-<fecha>`, y al
+  acabar cada turno La Fábrica copia ahí el video terminado y la portada como miniatura. «Mis videos» filtra por canal.
 - El piloto (`server/piloto.ts`, `shared/piloto.ts`, `web/src/Piloto.tsx`, Redes → Piloto; idea de tazkore, #36): videos
   verticales de una marca con su brief (`data/piloto/piloto.json`), un hilo por video (`crearLote`). Dos modos aparte:
   el manual los hace al pulsar y quedan por revisar (se programan en Publicaciones, como cualquiera); el automático,

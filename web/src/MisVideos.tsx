@@ -4,6 +4,7 @@ import { api } from './api'
 import { Icon } from './Composer'
 import { compartirVideo } from './Comunidad'
 import { Confirm } from './Confirm'
+import { useCanales } from './Canales'
 import { Icono } from './Iconos'
 import { CampoAscii } from './CampoAscii'
 import { Ritmos } from './Ritmos'
@@ -140,7 +141,19 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   const titulos = new Map(cards.map((c) => [c.id, c.title]))
   // Un estilo que ya no tiene videos es como «Todos».
   const filtro = estilo && cuantos.has(estilo) ? estilo : undefined
-  const delEstilo = filtro ? videos.filter((v) => v.cardId === filtro) : videos
+  // Por canal (Opciones → Canales): el de cada video es el de su hilo. Solo sale si alguno tiene canal.
+  const misCanales = useCanales()?.canales ?? []
+  const canalDeHilo = new Map(sessions.flatMap((s) => (s.canal ? [[s.id, s.canal] as const] : [])))
+  const canalDe = (v: VideoHecho) => (v.sessionId ? canalDeHilo.get(v.sessionId) : undefined)
+  const porCanal = new Map<string, number>()
+  for (const v of filtro ? videos.filter((x) => x.cardId === filtro) : videos) {
+    const c = canalDe(v)
+    if (c) porCanal.set(c, (porCanal.get(c) ?? 0) + 1)
+  }
+  const canalesConVideos = misCanales.filter((c) => porCanal.has(c.id))
+  const [canal, setCanal] = useState<string | null>(null)
+  const canalVale = canal && porCanal.has(canal) ? canal : null
+  const delEstilo = (filtro ? videos.filter((v) => v.cardId === filtro) : videos).filter((v) => !canalVale || canalDe(v) === canalVale)
   const verticales = delEstilo.filter((v) => v.vertical === true).length
   const horizontales = delEstilo.filter((v) => v.vertical === false).length
   // Si el estilo elegido tiene una sola forma, sus pestañas no salen y el filtro de forma no cuenta.
@@ -165,7 +178,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
     if (estadoSobra) setPorEstado(null)
     if (formaSobra) setForma(null)
   }, [estadoSobra, formaSobra])
-  const claveVista = `${filtro ?? ''}|${formaVale ?? ''}|${busca}|${enEstado.length ? porEstado : ''}`
+  const claveVista = `${filtro ?? ''}|${canalVale ?? ''}|${formaVale ?? ''}|${busca}|${enEstado.length ? porEstado : ''}`
   useEffect(() => setElegidos(new Set()), [claveVista])
   // redes: mientras La Fábrica sube a TikTok, su navegador se ve a la derecha (`ConNavegadorRedes`); al acabar la cola, se
   // esconde. Entre un video y el siguiente no se cierra. Si lo escondes tú, sigue escondido.
@@ -304,7 +317,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
           <BotonNavegador hilo={NAVEGADOR_REDES} trabajando={enNavegador} /> {/* redes */}
         </div>
       </header>
-      {(conVideos.length > 1 || (verticales > 0 && horizontales > 0)) && (
+      {(conVideos.length > 1 || canalesConVideos.length > 0 || (verticales > 0 && horizontales > 0)) && (
         <nav className="mis-filtros" aria-label="Filtrar">
           {conVideos.length > 1 && (
             <div className="mis-pestanas">
@@ -314,6 +327,15 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
               {conVideos.map((c) => (
                 <button key={c.id} className={filtro === c.id ? 'on' : ''} aria-pressed={filtro === c.id} onClick={() => onEstilo(c.id)}>
                   <Icon icon={c.icon ?? '✦'} /> {c.title} <span className="cuantos">{cuantos.get(c.id)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {canalesConVideos.length > 0 && (
+            <div className="mis-pestanas" aria-label="Por canal">
+              {canalesConVideos.map((c) => (
+                <button key={c.id} className={canalVale === c.id ? 'on' : ''} aria-pressed={canalVale === c.id} onClick={() => setCanal(canalVale === c.id ? null : c.id)}>
+                  <Icono de="video" /> {c.nombre || 'Sin nombre'} <span className="cuantos">{porCanal.get(c.id)}</span>
                 </button>
               ))}
             </div>

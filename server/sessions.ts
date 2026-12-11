@@ -270,7 +270,7 @@ export class Sessions {
 
   /** Con `carpeta`, el hilo nace sabiendo dónde trabaja: la de su video, nuevo o que ya existe. */
   /** Con `generarTitulo`, su agente le pone un título corto en su primer turno (`server/titulos.ts`). */
-  create(input: { cardId: string; title: string; model: string; effort?: string; cwd: string; carpeta?: string; carpetasGeneradas?: string[]; generarTitulo?: boolean; imagenEstudio?: string; modelo3d?: SessionMeta['modelo3d'] }): SessionMeta {
+  create(input: { cardId: string; title: string; model: string; effort?: string; cwd: string; carpeta?: string; carpetasGeneradas?: string[]; canal?: string; entrega?: string; generarTitulo?: boolean; imagenEstudio?: string; modelo3d?: SessionMeta['modelo3d'] }): SessionMeta {
     const now = Date.now()
     const { generarTitulo, ...campos } = input
     const meta: SessionMeta = { id: now.toString(36) + Math.random().toString(36).slice(2, 6), ...campos, ...(generarTitulo ? { tituloPendiente: input.title } : {}), createdAt: now, updatedAt: now, running: false }
@@ -342,10 +342,10 @@ export class Sessions {
    * Un lote: un hilo por video, todos esperando, con su primer mensaje ya a la vista. `repartir` los arranca en orden
    * mientras quepan en la máquina.
    */
-  crearLote(input: { cardId: string; model: string; effort?: string; cwd: string }, videos: { title: string; text: string; carpeta: string }[], skill?: SkillRef, images: string[] = []): SessionMeta[] {
+  crearLote(input: { cardId: string; model: string; effort?: string; cwd: string; canal?: string }, videos: { title: string; text: string; carpeta: string; entrega?: string }[], skill?: SkillRef, images: string[] = []): SessionMeta[] {
     const lote = Date.now().toString(36)
     const metas = videos.map((v, i) => {
-      const meta = this.create({ ...input, title: v.title, carpetasGeneradas: [v.carpeta] })
+      const meta = this.create({ ...input, title: v.title, carpetasGeneradas: [v.carpeta], ...(v.entrega ? { entrega: v.entrega } : {}) })
       meta.lote = { id: lote, n: i + 1, de: videos.length, carpeta: v.carpeta }
       if (skill) meta.skill = skill.name
       meta.pendiente = { text: v.text, ...(images.length ? { images } : {}) }

@@ -22,6 +22,7 @@ import { CuentaAgente, CuentaClaude, CuentaOpenCode } from './OpcionesOtrosAgent
 import { Herramientas, Notificaciones, Requisitos, useRequisitos } from './OpcionesRequisitos'
 import { RadarOpciones } from './RadarOpciones' // radar
 import { ConNavegadorRedes, RedesOpciones } from './Redes' // redes
+import { CanalesOpciones } from './Canales'
 import { RespaldoOpciones } from './Respaldo' // tu Fábrica en otra computadora
 import { FabricaWebOpciones } from './FabricaWeb' // La Fábrica en la web
 import { SobreTi } from './SobreTi'
@@ -51,7 +52,7 @@ export function Opciones({ onDone, seccion, apartado, avisosEstilos, onAvisosEst
 }
 
 const SECCIONES = [
-  ['redes', 'Redes', 'compartir'], ['agentes', 'Agentes de IA', 'cubo'], ['creacion', 'Voz e imágenes', 'imagen'],
+  ['redes', 'Redes', 'compartir'], ['canales', 'Canales', 'video'], ['agentes', 'Agentes de IA', 'cubo'], ['creacion', 'Voz e imágenes', 'imagen'],
   ['perfil', 'Perfil y avisos', 'campana'], ['equipo', 'Equipo', 'pulso'], ['dispositivos', 'Otros dispositivos', 'movil'],
   VENTA ? ['apoyo', COBRAR ? 'Apoyo' : 'Cuenta', 'estrella'] : ['integraciones', 'Integraciones', 'globo']
 ] as const satisfies readonly Apartado[]
@@ -106,6 +107,11 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
       {activa === 'apoyo' && VENTA && (
         <Grupo titulo={COBRAR ? 'Apoyo' : 'Cuenta'} nota={COBRAR ? 'La Fábrica es gratis. El apoyo es opcional; cancelado, lo ya pagado sigue valiendo hasta su fecha.' : 'La Fábrica es gratis. Tu clave te identifica en la comunidad.'}>
           <SuscripcionOpciones />
+        </Grupo>
+      )}
+      {activa === 'canales' && (
+        <Grupo titulo="Tus canales" nota="Al empezar un video eliges de qué canal es: su voz va sola, «Mis videos» los separa por canal y lo terminado se entrega en su carpeta con la miniatura y los textos de cada red.">
+          <CanalesOpciones />
         </Grupo>
       )}
       {activa === 'agentes' && <OpcionesAgentes />}
