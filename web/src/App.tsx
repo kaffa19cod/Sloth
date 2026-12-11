@@ -33,7 +33,6 @@ import { cuando, FilaHilo, LoteFila, Pie, SelectBar, SessionMenu, type AccionesF
 import { MiPerfil } from './MiPerfil' // comunidad: «Mi perfil», su propia página
 import { MisVideos } from './MisVideos'
 import { useTransicionApartado } from './Movimiento'
-import { Novedades } from './Novedades'
 import { Notificaciones, Opciones } from './Opciones'
 import { PedirMejora } from './PedirMejora' // comunidad
 import { aProyecto, nombresDeProyectos, ProyectoFila, proyectosDe } from './Proyectos'
@@ -902,7 +901,6 @@ export function App() {
       </main>
       {/* En el celular, con la barra desplegada encima: tocar fuera la pliega (Barra.css). */}
       {!plegada && <div className="barra-velo" aria-hidden onClick={() => plegar(true)} />}
-      <Novedades />
       <GanasteRifa />
       <AvisoDeRevision />
       {avisosEstilos && <EstiloCambio cards={cards} activa={newCard?.id} pausado={view.kind === 'modelos3d' || (view.kind === 'session' && !!sessions.find((s) => s.id === view.id)?.modelo3d)} onDesactivar={() => setAvisosEstilos(false)} />}

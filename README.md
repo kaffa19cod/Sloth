@@ -1,5 +1,6 @@
 <p align="center">
-  <img src="docs/imagenes/portada.png" alt="La Fábrica: videos con IA que se hacen casi solos" width="100%">
+  <img src="web/public/icon.svg" alt="" width="96"><br>
+  <b>La Fábrica</b>: videos con IA que se hacen casi solos
 </p>
 
 <p align="center">
