@@ -79,6 +79,8 @@ export interface Card {
    * (`server/anteriores.ts`).
    */
   cambio?: CambioEstilo
+  /** La foto que le pusiste desde el carrusel (`server/ajustes-cards.ts`): su URL. La pone el servidor. */
+  foto?: string
 }
 
 /** Lo que dice la card de un estilo de La Fábrica que cambió a fondo (`Card.cambio`). */

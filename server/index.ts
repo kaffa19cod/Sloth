@@ -32,6 +32,7 @@ import { nubeCostos } from './nube-costos.ts' // costos de la nube
 import { subtitulos } from './subtitulos.ts' // subtítulos
 import { miniaturas } from './miniaturas.ts' // panel de etapas
 import { previas } from './previas.ts' // previas de las cards
+import { ajustesCards } from './ajustes-cards.ts'
 import { guardarSobreTi, sobreTi } from './sobre-ti.ts'
 import { canales } from './canales.ts'
 import { respaldo } from './respaldo.ts'
@@ -94,6 +95,8 @@ const CARDS = join(APP, 'cards.json')
  * que ninguna versión nueva toca, y sus skills en `<app>/skills/<id>`, que tampoco.
  */
 const CARDS_TUYAS = join(APP, 'data', 'tus-cards.json')
+// El nombre y la foto que cada quien le pone a una card desde el carrusel (`server/ajustes-cards.ts`).
+const ajustes = ajustesCards(join(APP, 'data'), () => cards(), () => broadcast({ type: 'cards', cards: cards() }))
 /** Con las skills como las trae esta versión, que dicen qué es de La Fábrica; sin ellas (el repo) no hace nada. */
 function cuidarTuyas(hacer: typeof cuidarEstilos) {
   const originales = process.env.FABRICA_SKILLS_ORIGINALES
@@ -259,7 +262,7 @@ function cards(): Card[] {
     if (mala !== mtime) console.error(`cards.json tiene un error; siguen las cards de antes. ${error instanceof Error ? error.message : error}`)
     mala = mtime
   }
-  return leidas?.cards ?? []
+  return ajustes.aplicar(leidas?.cards ?? [])
 }
 
 // Publicar los videos verticales terminados en TikTok, Instagram y YouTube Shorts, y los largos en YouTube. Los Shorts
@@ -614,6 +617,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
 
   if (await atenderAgentes(req, res, url)) return true
   if (await atenderCards(req, res, url)) return true
+  if (await ajustes.api(req, res, url)) return true
   if (await atenderSesiones.inicio(req, res, url)) return true
 
   if (await etapasApi(req, res, url, sessions, cards(), broadcast, miniatura)) return true // panel de etapas

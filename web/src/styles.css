@@ -353,6 +353,8 @@ a.estilo-importar { text-decoration: none; }
 .card-actions span.compartir { background: var(--ok); }
 .card-actions span.danger { background: var(--bad); }
 .card-actions span:hover { filter: brightness(1.12); }
+/* El nombre de una card, cambiándose en su pie (lápiz o doble clic). */
+.card-pie .renombrar { flex: none; width: 100%; margin: 0; padding: 3px 6px; font-weight: 650; }
 /* Un estilo elegido: sus videos en el sitio de las cards. */
 .estilo { min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .estilo-volver { align-self: flex-start; color: var(--muted); font-size: 12.5px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); transition: color 0.15s, border-color 0.15s; }
