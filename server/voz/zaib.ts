@@ -42,12 +42,14 @@ export function vozZaib(v: Obj, propia: boolean): VozApi | undefined {
   const idioma = texto(v.language, v.locale, v.lang, v.language_tag)
   const como = [texto(v.gender), texto(v.accent), idioma, texto(v.provider)].filter(Boolean).join(', ')
   const muestra = texto(v.preview_url, v.sample_url, v.preview, v.audio_url)
+  const de = texto(v.provider)
   return {
     id,
     nombre: texto(v.name, v.voice_name, v.display_name) || id,
     descripcion: (como || texto(v.description)).slice(0, 80),
     propia,
-    ...(/^https:\/\//.test(muestra) ? { muestra } : {})
+    ...(/^https:\/\//.test(muestra) ? { muestra } : {}),
+    ...(de ? { de } : {})
   }
 }
 

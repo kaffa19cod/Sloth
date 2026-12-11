@@ -50,9 +50,9 @@ const conOrigen = (m: Motor) => `${NOMBRE_MOTOR[m]} · ${ORIGEN[m]}`
 /** La sección de las de ElevenLabs que tu plan gratis no deja usar (las de su biblioteca). */
 const PIDEN_PAGO = (n: number) => `ElevenLabs · ${n} ${n === 1 ? 'pide' : 'piden'} plan de pago · se oye su muestra`
 /** Los proveedores que Voices Cloning tiene dentro, como los nombra. */
-const DE_VC: Record<string, string> = { elevenlabs: 'ElevenLabs', edge: 'Edge', minimax: 'MiniMax', capcut: 'CapCut', vbee: 'Vbee', fishaudio: 'Fish', clone: 'Clonada' }
+const DE_VC: Record<string, string> = { elevenlabs: 'ElevenLabs', edge: 'Edge', minimax: 'MiniMax', capcut: 'CapCut', vbee: 'Vbee', fishaudio: 'Fish Audio', clone: 'Clonada', kokoro: 'Kokoro', local_edge: 'Estándar' }
 /** De dónde sale una fila: su uso en AI Studio; en Voices Cloning, también de cuál de los suyos. */
-const origenDe = (it: { motor: Motor; uso?: string; de?: string }) => it.uso ?? ((it.motor === 'vc' || it.motor === 'vibi') && it.de ? `${NOMBRE_MOTOR[it.motor]} · ${DE_VC[it.de] ?? it.de}` : conOrigen(it.motor))
+const origenDe = (it: { motor: Motor; uso?: string; de?: string }) => it.uso ?? ((it.motor === 'vc' || it.motor === 'vibi' || it.motor === 'zaib') && it.de ? `${NOMBRE_MOTOR[it.motor]} · ${DE_VC[it.de] ?? it.de}` : conOrigen(it.motor))
 const LOGO: Record<Motor, string> = { 'ai-studio': 'gemini', zaib: 'lafabrica', fish: 'fish', elevenlabs: 'elevenlabs', vibi: 'vibi', groq: 'groq', vc: 'lafabrica' }
 /** Las voces tuyas guardadas en esta computadora (`server/voz/apis.ts`, `TUYA`): se pueden quitar desde el menú. */
 const TUYA = 'tuya-'
@@ -512,7 +512,7 @@ function Panel(props: { voz: UsoVoz; valor: string; propia?: string; ancho?: num
     if (recientes.length) s.push({ titulo: 'Recientes', items: recientes })
     const favs = favoritas.map((v) => porValor.get(v)).filter((i): i is Item => !!i)
     if (favs.length) s.push({ titulo: 'Favoritas', items: favs })
-    for (const m of ['fish', 'elevenlabs', 'vc'] as const) {
+    for (const m of ['zaib', 'fish', 'elevenlabs', 'vc'] as const) {
       const tuyas = todas.filter((i) => i.propia && i.motor === m)
       if (tuyas.length) s.push({ titulo: `Tus voces · ${conOrigen(m)}`, items: tuyas })
     }
@@ -521,7 +521,11 @@ function Panel(props: { voz: UsoVoz; valor: string; propia?: string; ancho?: num
     const usos = new Map<string, Item[]>()
     for (const i of todas.filter((x) => x.motor === 'ai-studio')) usos.set(i.uso ?? '', [...(usos.get(i.uso ?? '') ?? []), i])
     for (const [uso, items] of usos) s.push({ titulo: `AI Studio · ${uso}`, items })
-    for (const m of ['zaib', 'fish', 'elevenlabs', 'vibi', 'groq'] as const) {
+    // Las de ZaibTTS, una sección por cada proveedor que tiene dentro (ElevenLabs, MiniMax…), en el orden en que llegan.
+    const deZaib = new Map<string, Item[]>()
+    for (const i of todas.filter((x) => x.motor === 'zaib' && !x.propia)) deZaib.set(i.de ?? '', [...(deZaib.get(i.de ?? '') ?? []), i])
+    for (const [de, items] of deZaib) s.push({ titulo: `${NOMBRE_MOTOR.zaib}${de ? ` · ${DE_VC[de] ?? de}` : ''} · tu llave`, items })
+    for (const m of ['fish', 'elevenlabs', 'vibi', 'groq'] as const) {
       const items = todas.filter((i) => i.motor === m && !i.propia)
       const usables = items.filter((i) => !i.bloqueo)
       const dePago = items.filter((i) => i.bloqueo)
