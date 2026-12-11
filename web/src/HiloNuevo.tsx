@@ -4,7 +4,9 @@ import { clipsPosible, imagenPosible, lineaClips, lineaImagenes } from '../../sh
 import type { Afinado, Card, Marcas, Model, Previa, Serie, SessionMeta, VideoHecho } from '../../shared/types'
 import { VENTA } from '../../shared/venta'
 import { lineaMusica, lineaVoz } from '../../shared/voz'
+import { nombreVozCanal, vozDeCanal } from '../../shared/canales'
 import { api } from './api'
+import { useCanales } from './Canales'
 import { AyudaCrearVideo } from './AyudaVideo'
 import { CampoAscii } from './CampoAscii'
 import { Composer, Icon, Picker, type Choice, type Draft } from './Composer'
@@ -135,7 +137,12 @@ export function NewSession(props: {
   const conFormato = !!card.etapas
   const voz = useVoz()
   const [voces, setVoces] = useStored<Record<string, string>>('voz', {})
-  const vozElegida = vozPosible(voz.estado, voces[card.id] ?? '') ? voces[card.id] : ''
+  // El canal del video (Opciones → Canales): se recuerda para el siguiente, y su voz va si no eliges otra.
+  const misCanales = useCanales()?.canales ?? []
+  const [canalId, setCanalId] = useStored<string>('canal', '')
+  const elCanal = misCanales.find((c) => c.id === canalId)
+  const vozDelCanal = vozDeCanal(elCanal)
+  const vozElegida = (vozPosible(voz.estado, voces[card.id] ?? '') ? voces[card.id] : '') || vozDelCanal
   const [musicas, setMusicas] = useStored<Record<string, boolean>>('musica', {})
   const musica = !!card.musica && !!musicas[card.id]
   const hayChatGPT = useChatGPT()
@@ -208,6 +215,25 @@ export function NewSession(props: {
               onChange={setMarca}
             />
           )}
+          {conFormato && misCanales.length > 0 && (
+            <Picker
+              label={`Canal: ${elCanal ? elCanal.nombre || 'sin nombre' : 'ninguno'}`}
+              value={elCanal?.id ?? ''}
+              titulo="Para qué canal es: su voz, su carpeta de entrega y los textos de sus redes"
+              groups={[
+                {
+                  label: 'Para qué canal es',
+                  options: [{ value: '', label: 'Ninguno' }, ...misCanales.map((c) => ({ value: c.id, label: c.nombre || 'Sin nombre', detalle: c.voz ? nombreVozCanal(c) : undefined }))]
+                }
+              ]}
+              onChange={(id) => {
+                setCanalId(id)
+                // La voz del canal pasa a ser la elegida; luego puedes cambiarla para este video.
+                const suya = vozDeCanal(misCanales.find((c) => c.id === id))
+                if (suya) setVoces({ ...voces, [card.id]: suya })
+              }}
+            />
+          )}
           {conFormato && (
             <div className="formato-con-ayuda">
               <Segmento
@@ -261,7 +287,7 @@ export function NewSession(props: {
           laSerie && `Serie: ${laSerie.nombre} (${laSerie.archivo}; cómo se usa, en video-base/SERIES.md)${text ? '' : '. Elige tú el tema.'}`,
           laMarca && `Marca: ${laMarca}`,
           conFormato && !formatoEscrito && `Formato: ${formato}`,
-          conFormato && lineaVoz(card, vozElegida, nombreDeVoz(voz.estado, vozElegida)),
+          conFormato && lineaVoz(card, vozElegida, vozElegida === vozDelCanal && elCanal ? nombreVozCanal(elCanal) : nombreDeVoz(voz.estado, vozElegida)),
           conFormato && lineaMusica(card, musica),
           conFormato && lineaImagenes(imagenElegida),
           conFormato && card.clips && lineaClips(clipsElegidos),
@@ -269,10 +295,10 @@ export function NewSession(props: {
         ]
         text = [text, ...pide].filter(Boolean).join('\n\n')
         if (porEnlace) {
-          const metas = await api<SessionMeta[]>('/api/lotes', { cardId: card.id, text, enlaces, images, ...choice })
+          const metas = await api<SessionMeta[]>('/api/lotes', { cardId: card.id, text, enlaces, images, canal: conFormato ? elCanal?.id : undefined, ...choice })
           return props.onCreated(metas[0].id, metas.map((m) => m.id))
         }
-        const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, ...choice })
+        const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, canal: conFormato ? elCanal?.id : undefined, ...choice })
         props.onCreated(meta.id)
       }}
     />

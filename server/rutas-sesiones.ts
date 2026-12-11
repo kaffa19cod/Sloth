@@ -19,6 +19,8 @@ import type { Sessions } from './sessions.ts'
 import { skillRef } from './skills.ts'
 import { pedidoParaTitulo, tituloInicial } from './titulos.ts'
 import { carpetaTrabajo } from './trabajo.ts'
+import type { canales } from './canales.ts'
+import { lineaCanal } from '../shared/canales.ts'
 
 const ATTACHMENT_TYPES: Record<string, string> = { ...IMAGE_TYPES, '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm' }
 /** Lo que se dice al pedir un video y no dice de qué va: no entra en el nombre de su carpeta. */
@@ -39,6 +41,7 @@ export interface CtxSesiones {
   moverImagenesDelHilo(imagenes: any): ReturnType<typeof moverProyectos>
   anotarPorBorrar(rutas: string[]): void
   reintentarBorrado(): void
+  canales: ReturnType<typeof canales>
 }
 
 /** El audio en WAV, junto al original, con FFmpeg. `null` si no se pudo. */
@@ -53,6 +56,14 @@ function aWav(file: string): Promise<string | null> {
 
 export function rutasSesiones(ctx: CtxSesiones) {
   const { app, attachments, sinApoyo, cards, sessions, conEtapas, conSuSkill } = ctx
+
+  /** De qué canal es un video nuevo y dónde se entrega: la línea `Canal:` va al final de su primer mensaje. */
+  function deCanal(id: string | undefined, video: string) {
+    const canal = ctx.canales.canal(id)
+    if (!canal) return undefined
+    const entrega = ctx.canales.entregaDe(canal, video)
+    return { canal: canal.id, entrega, linea: lineaCanal(canal, entrega) }
+  }
 
   /** Las carpetas de un lote: `lote-1007-1530-01`, `-02`…, con el prefijo de la card delante. */
   function carpetasDeLote(card: Card, n: number): string[] {
@@ -116,7 +127,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
     const method = req.method ?? 'GET'
 
     if (path === '/api/sessions' && method === 'POST') {
-      const input = await body<{ cardId: string; model: string; effort?: string; text: string; images?: string[]; masDeDos?: boolean; enCola?: boolean }>(req)
+      const input = await body<{ cardId: string; model: string; effort?: string; text: string; images?: string[]; masDeDos?: boolean; enCola?: boolean; canal?: string }>(req)
       // «Organizar en chat» (revisión de YouTube) abre un chat de una card que no sale en el inicio.
       const card = input.cardId === PUBLICACIONES_CARD.id ? { ...PUBLICACIONES_CARD, cwd: join(carpetaTrabajo(app), PUBLICACIONES_CARD.id) } : cards().find((c) => c.id === input.cardId)
       if (!card) return send(res, 404, { error: 'No existe esa card' }), true
@@ -130,8 +141,10 @@ export function rutasSesiones(ctx: CtxSesiones) {
       const nueva = card.etapas?.length ? carpetaDeVideo(card, title) : undefined // panel de etapas
       const pedido = pedidoParaTitulo(input.text)
       const claude = proveedorDe(input.model) === 'claude'
-      const meta = sessions.create({ cardId: card.id, title, model: input.model, effort: input.effort, cwd: card.cwd, carpeta: nueva, carpetasGeneradas: nueva ? [nueva] : undefined, generarTitulo: !titulo && !!pedido && !claude && !card.sinHerramientas })
-      const text = [input.text, nueva && `Carpeta: ${nueva}`].filter(Boolean).join('\n\n')
+      const canal = nueva ? deCanal(input.canal, nueva) : undefined
+      const meta = sessions.create({ cardId: card.id, title, model: input.model, effort: input.effort, cwd: card.cwd, carpeta: nueva, carpetasGeneradas: nueva ? [nueva] : undefined, canal: canal?.canal, entrega: canal?.entrega, generarTitulo: !titulo && !!pedido && !claude && !card.sinHerramientas })
+      // `Carpeta:` va siempre al final: así la leen las skills y `borrar-hilo.ts`.
+      const text = [input.text, canal?.linea, nueva && `Carpeta: ${nueva}`].filter(Boolean).join('\n\n')
       if (input.enCola) sessions.encolar(meta.id, text, card.skill ? skillRef(card.skill) : undefined, input.images)
       else sessions.send(meta.id, text, card.skill ? skillRef(card.skill) : undefined, input.images)
       if (!titulo && pedido && claude)
@@ -144,7 +157,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
 
     // Un lote: un hilo por enlace, cada uno con su carpeta ya nombrada. Esperan su turno en `sessions`.
     if (path === '/api/lotes' && method === 'POST') {
-      const input = await body<{ cardId: string; model: string; effort?: string; text: string; enlaces: string[]; images?: string[]; masDeDos?: boolean }>(req)
+      const input = await body<{ cardId: string; model: string; effort?: string; text: string; enlaces: string[]; images?: string[]; masDeDos?: boolean; canal?: string }>(req)
       const card = cards().find((c) => c.id === input.cardId)
       if (!card?.lote) return send(res, 404, { error: 'Esa card no hace lotes' }), true
       if (card.bloqueada) return send(res, 402, { error: sinApoyo }), true
@@ -154,13 +167,17 @@ export function rutasSesiones(ctx: CtxSesiones) {
       const sinSkill = await conSuSkill(card)
       if (sinSkill) return send(res, 502, { error: sinSkill }), true
       mkdirSync(card.cwd, { recursive: true })
-      const videos = carpetasDeLote(card, n).map((carpeta, i) => ({
-        carpeta,
-        title: `${i + 1}/${n} · ${input.enlaces[i].replace(/^https?:\/\/(www\.)?/, '')}`.slice(0, 80),
-        text: [input.text, `Enlace: ${input.enlaces[i]}`, `Lote: video ${i + 1} de ${n}. Carpeta: ${carpeta}`].filter(Boolean).join('\n\n')
-      }))
+      const videos = carpetasDeLote(card, n).map((carpeta, i) => {
+        const canal = deCanal(input.canal, carpeta)
+        return {
+          carpeta,
+          entrega: canal?.entrega,
+          title: `${i + 1}/${n} · ${input.enlaces[i].replace(/^https?:\/\/(www\.)?/, '')}`.slice(0, 80),
+          text: [input.text, `Enlace: ${input.enlaces[i]}`, canal?.linea, `Lote: video ${i + 1} de ${n}. Carpeta: ${carpeta}`].filter(Boolean).join('\n\n')
+        }
+      })
       const { cardId, model, effort } = input
-      const metas = sessions.crearLote({ cardId, model, effort, cwd: card.cwd }, videos, card.skill ? skillRef(card.skill) : undefined, input.images)
+      const metas = sessions.crearLote({ cardId, model, effort, cwd: card.cwd, canal: ctx.canales.canal(input.canal)?.id }, videos, card.skill ? skillRef(card.skill) : undefined, input.images)
       send(res, 200, metas)
       return true
     }

@@ -509,6 +509,9 @@ export interface SessionMeta {
    * archivos, son las únicas que se borran (`server/borrar-hilo.ts`). Un hilo de antes no las tiene.
    */
   carpetasGeneradas?: string[]
+  /** De qué canal es el video (el id de Opciones → Canales, `shared/canales.ts`), y la carpeta donde se entrega. */
+  canal?: string
+  entrega?: string
   /** Un chat de «Modelos 3D»: el modelo que entrega y, si edita uno, cuál. Se abre en su editor (`web/src/Modelos3D.tsx`). */
   modelo3d?: import('../modelos3d.ts').TrabajoModelo3D
   /** Cuántas caídas seguidas se retomaron solas (ver `retomar` en sessions.ts). Vuelve a cero cuando un turno acaba bien. */
