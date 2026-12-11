@@ -20,6 +20,7 @@ import { GuiaVista } from './Guia'
 import { Icono } from './Iconos'
 import { useHayMeta } from './Meta'
 import { Rejilla, VideoDe } from './MisVideos'
+import { CampoNombre } from './Renombrar'
 import { CON_CHATGPT, conOpenCode, conPrimero, elegirModelos, lineaSubagentes, Modelos, type Avanzado } from './Modelos'
 import { useEntradaEstilo } from './Movimiento'
 import { CuentaClaude, useSinClaude } from './Opciones'
@@ -161,10 +162,17 @@ export function NewSession(props: {
     elegir: (c) => (props.onPick(c), setEnEstilo(false)),
     duplicar: (c) => void duplicar(c),
     borrar: setBorrando,
-    compartir: setCompartiendo
+    compartir: setCompartiendo,
+    fallo: setFallo
   }
   const accionesCartel = useMemo<AccionesCartel>(
-    () => ({ elegir: (c) => alCartel.current.elegir(c), duplicar: (c) => alCartel.current.duplicar(c), borrar: (c) => alCartel.current.borrar(c), compartir: (c) => alCartel.current.compartir(c) }),
+    () => ({
+      elegir: (c) => alCartel.current.elegir(c),
+      duplicar: (c) => alCartel.current.duplicar(c),
+      borrar: (c) => alCartel.current.borrar(c),
+      compartir: (c) => alCartel.current.compartir(c),
+      fallo: (m) => alCartel.current.fallo(m)
+    }),
     []
   )
 
@@ -405,7 +413,13 @@ export function NewSession(props: {
   )
 }
 
-type AccionesCartel = { elegir(c: Card): void; duplicar(c: Card): void; borrar(c: Card): void; compartir(c: Card): void }
+type AccionesCartel = { elegir(c: Card): void; duplicar(c: Card): void; borrar(c: Card): void; compartir(c: Card): void; fallo(mensaje: string): void }
+
+/** Pone o quita (`null`) la foto de una card (`server/ajustes-cards.ts`). */
+async function ponerFoto(c: Card, archivo: File | null) {
+  const res = await fetch(`/api/cards/${c.id}/foto`, archivo ? { method: 'POST', headers: { 'content-type': archivo.type }, body: archivo } : { method: 'DELETE' })
+  if (!res.ok) throw new Error(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? `Error ${res.status}`)
+}
 
 /**
  * Las skills del inicio, cada una un cartel. Memorizadas: escribir en el compositor de abajo no las vuelve a dibujar (ni a
@@ -415,18 +429,24 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
   const inicioArrastre = useRef<number | null>(null)
   const arrastrado = useRef(false)
   const [mirando, setMirando] = useState('')
+  // El cuadro y el clip del último video de cada estilo: se piden una vez y la card enseña el cuadro desde el principio.
   const [previas, setPrevias] = useState<Record<string, Previa>>({})
+  useEffect(() => {
+    let vivo = true
+    api<Record<string, Previa>>('/api/previas').then((p) => vivo && setPrevias(p ?? {}), () => {})
+    return () => { vivo = false }
+  }, [])
   const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   useEffect(() => () => clearTimeout(espera.current), [])
   const dejar = () => { clearTimeout(espera.current); setMirando('') }
-  useEffect(() => {
-    if (!mirando || previas[mirando]) return
-    let vivo = true
-    api<Previa | null>(`/api/previas?card=${encodeURIComponent(mirando)}`).then((p) => {
-      if (vivo && p) setPrevias((anteriores) => ({ ...anteriores, [mirando]: p }))
-    }, () => {})
-    return () => { vivo = false }
-  }, [mirando, previas])
+  // Renombrar una card ahí mismo, en su pie, y elegirle foto con el selector de archivos.
+  const [renombrando, setRenombrando] = useState('')
+  const eligeFoto = useRef<HTMLInputElement>(null)
+  const fotoDe = useRef<Card | null>(null)
+  const cambiarFoto = (c: Card, archivo: File | null) => {
+    acciones.fallo('')
+    ponerFoto(c, archivo).catch((e) => acciones.fallo(`No se pudo cambiar la foto de «${c.title}»: ${e instanceof Error ? e.message : String(e)}`))
+  }
   const indice = Math.max(0, cards.findIndex((c) => c.id === activa))
   const desplazar = (direccion: number) => {
     if (cards.length > 1) acciones.elegir(cards[(indice + direccion + cards.length) % cards.length])
@@ -500,7 +520,9 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
           if (distancia > cards.length / 2) distancia -= cards.length
           const profundidad = Math.abs(distancia)
           const muestra = c.cambio?.comparacion?.ahora
-          const previa = previas[c.id] ?? (muestra?.video && muestra.portada ? { video: muestra.video, cuadro: muestra.portada } : undefined)
+          const delVideo = previas[c.id] ?? (muestra?.video && muestra.portada ? { video: muestra.video, cuadro: muestra.portada } : undefined)
+          // La foto que le pusiste manda sobre el cuadro de su último video; el clip sigue saliendo al pasar el ratón.
+          const previa = c.foto ? { video: delVideo?.video, cuadro: c.foto } : delVideo
           return (
             <button
               key={c.id}
@@ -517,14 +539,14 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
               aria-pressed={c.id === activa}
               tabIndex={c.id === activa ? 0 : -1}
               onPointerEnter={(e) => {
-                if (!c.etapas || e.pointerType === 'touch' || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+                if (!previa?.video || e.pointerType === 'touch' || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return
                 clearTimeout(espera.current)
                 espera.current = setTimeout(() => setMirando(c.id), 380)
               }}
               onPointerLeave={dejar}
             >
               {profundidad <= 2 && (previa ? (
-                mirando === c.id
+                mirando === c.id && previa.video
                   ? <video className="card-previa" src={previa.video} poster={previa.cuadro} muted loop playsInline autoPlay />
                   : <img className="card-previa" src={previa.cuadro} alt="" decoding="async" />
               ) : (
@@ -537,8 +559,25 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
                 </>
               ))}
               {c.version && <span className="card-version" title={`Versión ${c.version} de este estilo`}>v{c.version}</span>}
-              {c.id !== NUEVO_ESTILO && (!VENTA || c.tuya) && (
+              {c.id !== NUEVO_ESTILO && (
                 <span className="card-actions">
+                  <span role="button" title="Renombrar (también con doble clic en el nombre)" onClick={(e) => (e.stopPropagation(), setRenombrando(c.id))}>
+                    <Icono de="lapiz" className="icon-trazo" />
+                  </span>
+                  <span
+                    role="button"
+                    className="foto"
+                    title={c.foto ? 'Cambiar la foto · clic derecho para quitarla' : 'Ponerle una foto'}
+                    onClick={(e) => (e.stopPropagation(), (fotoDe.current = c), eligeFoto.current?.click())}
+                    onContextMenu={(e) => {
+                      if (!c.foto) return
+                      e.preventDefault()
+                      e.stopPropagation()
+                      cambiarFoto(c, null)
+                    }}
+                  >
+                    <Icono de="imagen" className="icon-trazo" />
+                  </span>
                   {!VENTA && (
                     <span
                       role="button"
@@ -554,22 +593,45 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
                       <Icono de="compartir" className="icon-trazo" />
                     </span>
                   )}
-                  <span role="button" className="danger" title="Eliminar" onClick={(e) => (e.stopPropagation(), acciones.borrar(c))}>
-                    ✕
-                  </span>
+                  {(!VENTA || c.tuya) && (
+                    <span role="button" className="danger" title="Eliminar" onClick={(e) => (e.stopPropagation(), acciones.borrar(c))}>
+                      ✕
+                    </span>
+                  )}
                 </span>
               )}
               <span className="card-pie">
-                <span className="card-title">
-                  {c.bloqueada && <Icono de="candadoCerrado" className="icon-trazo card-candado" />}
-                  {c.title}
-                </span>
+                {renombrando === c.id ? (
+                  <CampoNombre
+                    actual={c.title}
+                    etiqueta="Nombre del estilo"
+                    maximo={60}
+                    guardar={(titulo) => api(`/api/cards/${c.id}/nombre`, { titulo })}
+                    onListo={() => setRenombrando('')}
+                  />
+                ) : (
+                  <span className="card-title" onDoubleClick={c.id === NUEVO_ESTILO ? undefined : (e) => (e.stopPropagation(), setRenombrando(c.id))}>
+                    {c.bloqueada && <Icono de="candadoCerrado" className="icon-trazo card-candado" />}
+                    {c.title}
+                  </span>
+                )}
                 <Uso hilos={sessions.filter((s) => s.cardId === c.id && !s.archived)} />
               </span>
             </button>
           )
         })}
       </div>
+      <input
+        ref={eligeFoto}
+        type="file"
+        accept="image/jpeg,image/png,image/webp,image/gif"
+        hidden
+        onChange={(e) => {
+          const archivo = e.currentTarget.files?.[0]
+          e.currentTarget.value = ''
+          if (archivo && fotoDe.current) cambiarFoto(fotoDe.current, archivo)
+        }}
+      />
     </div>
   )
 })

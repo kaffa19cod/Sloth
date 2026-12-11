@@ -4,13 +4,29 @@ import { api } from './api'
 
 /**
  * Renombrar un hilo ahí mismo: en su fila de la barra lateral (doble clic, o «Renombrar» del clic derecho) o en su
- * cabecera (el lápiz, o doble clic en el nombre). Enter lo guarda y Escape lo deja como estaba; salir del campo lo guarda
- * si cambió. Va por el `rename` de siempre, que lo deja en una línea. Si falla, el campo se queda y dice por qué.
+ * cabecera (el lápiz, o doble clic en el nombre). Va por el `rename` de siempre, que lo deja en una línea.
  */
 export function Renombrar({ session, onListo }: { session: SessionMeta; onListo(): void }) {
-  const [nombre, setNombre] = useState(session.title)
-  // El de cuando se abrió el campo: si mientras tanto llega el título corto, salir sin tocar nada no lo pisa.
-  const inicial = useRef(session.title)
+  return (
+    <CampoNombre
+      actual={session.title}
+      etiqueta="Nombre del hilo"
+      maximo={80}
+      guardar={(title) => api(`/api/sessions/${session.id}/rename`, { title })}
+      onListo={onListo}
+    />
+  )
+}
+
+/**
+ * El campo para cambiar un nombre ahí mismo (un hilo, la card de un estilo). Enter lo guarda y Escape lo deja como
+ * estaba; salir del campo lo guarda si cambió. Si falla, el campo se queda y dice por qué. Las teclas y el ratón no salen
+ * de él: las flechas no mueven el carrusel ni un clic elige la card.
+ */
+export function CampoNombre({ actual, etiqueta, maximo, guardar: guardarNombre, onListo }: { actual: string; etiqueta: string; maximo: number; guardar(nombre: string): Promise<unknown>; onListo(): void }) {
+  const [nombre, setNombre] = useState(actual)
+  // El de cuando se abrió el campo: si mientras tanto llega otro (el título corto de un hilo), salir sin tocar nada no lo pisa.
+  const inicial = useRef(actual)
   const [error, setError] = useState('')
   // Enter y salir del campo llegan los dos: se guarda una vez.
   const hecho = useRef(false)
@@ -18,9 +34,9 @@ export function Renombrar({ session, onListo }: { session: SessionMeta; onListo(
     if (hecho.current) return
     hecho.current = true
     const limpio = nombre.trim()
-    if (!limpio || limpio === inicial.current || limpio === session.title) return onListo()
+    if (!limpio || limpio === inicial.current || limpio === actual) return onListo()
     try {
-      await api(`/api/sessions/${session.id}/rename`, { title: limpio })
+      await guardarNombre(limpio)
       onListo()
     } catch (e) {
       hecho.current = false
@@ -30,18 +46,21 @@ export function Renombrar({ session, onListo }: { session: SessionMeta; onListo(
   return (
     <input
       className={`renombrar ${error ? 'mal' : ''}`}
-      aria-label="Nombre del hilo"
+      aria-label={etiqueta}
       title={error || 'Enter lo guarda · Esc lo deja como estaba'}
       autoFocus
       onFocus={(e) => e.currentTarget.select()}
       value={nombre}
-      maxLength={80}
+      maxLength={maximo}
       onChange={(e) => (setNombre(e.target.value), setError(''))}
       onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
+      onPointerUp={(e) => e.stopPropagation()}
       onKeyDown={(e) => {
+        e.stopPropagation()
         if (e.key === 'Enter') guardar()
         // El Escape es solo del campo: no cierra una selección ni vacía la búsqueda.
-        if (e.key === 'Escape') e.stopPropagation(), (hecho.current = true), onListo()
+        if (e.key === 'Escape') (hecho.current = true), onListo()
       }}
       onBlur={guardar}
     />
