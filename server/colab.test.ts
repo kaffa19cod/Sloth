@@ -51,12 +51,18 @@ async function colabDeMentira(t: TestContext) {
   const wss = new WebSocketServer({ server: servidor, path: '/rt/api/kernels/k1/channels' })
   wss.on('connection', (s, req) => {
     tokens.push(req.headers['x-colab-runtime-proxy-token'] as string)
+    const sesion = new URL(req.url!, 'http://x').searchParams.get('session_id')
     s.on('message', (d) => {
       const m = JSON.parse(String(d))
       const madre = { msg_id: m.header.msg_id }
+      if (m.header.msg_type === 'kernel_info_request') {
+        return s.send(JSON.stringify({ header: { msg_type: 'kernel_info_reply' }, parent_header: madre, content: { status: 'ok' }, channel: 'shell' }))
+      }
       // Como Colab, a veces en binario.
       const binario = m.content.code.includes('hola')
       const enviar = (msg_type: string, content: object, channel = 'iopub') => {
+        // Como el proxy de Colab: si la sesión de la dirección no es la del mensaje, corta al mandar el `execute_reply`.
+        if (msg_type === 'execute_reply' && sesion !== m.header.session) return s.terminate()
         const texto = JSON.stringify({ header: { msg_type }, parent_header: madre, content, channel })
         s.send(binario ? Buffer.from(texto) : texto)
       }

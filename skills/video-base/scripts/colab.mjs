@@ -110,6 +110,10 @@ async function encender(spec) {
   }
   if (op.error) {
     const razon = op.error.details?.find((d) => d.reason)?.reason
+    // Colab limita cuántas máquinas con GPU se piden seguidas: tras varias en pocos minutos dice «assign quota exhausted».
+    if (/quota exhausted|NO_RUNTIMES/.test(`${op.error.message} ${razon}`)) {
+      throw new Error(`Colab no tiene ahora una máquina ${spec.accelerator} para tu cuenta (${op.error.message}). Espera un rato y vuelve a probar, o pide otra GPU.`)
+    }
     throw new Error(`Colab no dio la máquina: ${op.error.message}${razon ? ` (${razon})` : ''}`)
   }
   const nombre = op.response?.name ?? `runtimes/${id}`
@@ -188,11 +192,23 @@ export class Maquina {
     const ws = this.url(`api/kernels/${kernel.id}/channels`)
     ws.protocol = ws.protocol === 'http:' ? 'ws:' : 'wss:'
     const cabeceras = await this.cabeceras()
-    // Como el cliente de Google (jupyter-kernel-client): la sesión y el token también en la dirección.
-    ws.searchParams.set('session_id', randomUUID())
-    ws.searchParams.set('token', cabeceras['X-Colab-Runtime-Proxy-Token'])
+    // Como el cliente de Google (jupyter-kernel-client): la sesión y el token también en la dirección. La sesión de la
+    // dirección tiene que ser la misma que va en cada mensaje: si no, el proxy de Colab corta el WebSocket (1006) al
+    // mandar el `execute_reply`, a veces antes del último `status`.
     const sesion = randomUUID()
+    ws.searchParams.set('session_id', sesion)
+    ws.searchParams.set('token', cabeceras['X-Colab-Runtime-Proxy-Token'])
     const id = randomUUID()
+    const listoId = randomUUID()
+    const mensaje = (msg_id, msg_type, content) =>
+      JSON.stringify({
+        header: { msg_id, msg_type, session: sesion, username: 'username', version: '5.3', date: new Date().toISOString() },
+        parent_header: {},
+        metadata: {},
+        content,
+        channel: 'shell',
+        buffers: []
+      })
     try {
       await new Promise((listo, mal) => {
         const s = new WebSocket(ws, { headers: cabeceras })
@@ -213,25 +229,26 @@ export class Maquina {
           try { s.close() } catch {}
           e ? mal(e) : listo()
         }
+        // Se acaba con el `status: idle` de iopub, que llega al final; el error del código llega antes por iopub (`error`).
         const acabar = () => {
-          if (!respuesta || !quieto) return
-          terminar(respuesta.status === 'ok' ? null : new Error(fallo ?? `El kernel terminó con ${respuesta.status}.`))
+          if (!quieto) return
+          const mal = fallo ?? (respuesta && respuesta.status !== 'ok' ? `El kernel terminó con ${respuesta.status}.` : null)
+          terminar(mal ? new Error(mal) : null)
         }
         s.onerror = (e) => terminar(new Error(`Se cortó la conexión con el kernel: ${e.message ?? e.error?.message ?? e.type}`))
         s.onclose = (e) => terminar(new Error(`El kernel cerró la conexión antes de acabar (${e.code}${e.reason ? ` ${e.reason}` : ''}).`))
+        // Primero un `kernel_info_request`: su respuesta dice que el kernel ya arrancó (al crearlo está en `starting`).
         s.onopen = () => {
-          rastro('WebSocket abierto; mando el código')
+          rastro('WebSocket abierto; espero a que el kernel esté listo')
           vigilar()
-          s.send(
-            JSON.stringify({
-              header: { msg_id: id, msg_type: 'execute_request', session: sesion, username: 'fabrica', version: '5.3', date: new Date().toISOString() },
-              parent_header: {},
-              metadata: {},
-              content: { code: codigo, silent: false, store_history: false, user_expressions: {}, allow_stdin: false, stop_on_error: true },
-              channel: 'shell',
-              buffers: []
-            })
-          )
+          s.send(mensaje(listoId, 'kernel_info_request', {}))
+        }
+        let enviado = false
+        const mandarCodigo = () => {
+          if (enviado) return
+          enviado = true
+          rastro('kernel listo; mando el código')
+          s.send(mensaje(id, 'execute_request', { code: codigo, silent: false, store_history: false, user_expressions: {}, allow_stdin: false, stop_on_error: true }))
         }
         s.onmessage = (ev) => {
           vigilar()
@@ -243,6 +260,7 @@ export class Maquina {
           }
           const t = m.header?.msg_type ?? m.msg_type
           rastro(`← ${m.channel ?? '?'} ${t}${m.parent_header?.msg_id === id ? '' : ' (de otro pedido)'}`)
+          if (t === 'kernel_info_reply' && m.parent_header?.msg_id === listoId) return mandarCodigo()
           if (m.parent_header?.msg_id !== id) return
           if (t === 'stream') alSalir(m.content.text)
           else if (t === 'error') fallo = `${m.content.ename}: ${m.content.evalue}`
