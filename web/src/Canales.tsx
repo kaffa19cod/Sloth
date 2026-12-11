@@ -16,15 +16,42 @@ function poner(c: CanalesApi) {
   for (const o of oyentes) o(c)
 }
 
-/** Tus canales (Opciones → Canales). `undefined` mientras se leen. */
+/** Lo que falló al leerlos (un servidor de antes, sin `/api/canales`, hasta «Reiniciar backend»). */
+let fallo = ''
+const oyentesFallo = new Set<(f: string) => void>()
+function leer() {
+  leyendo ??= api<CanalesApi>('/api/canales').then(
+    (c) => {
+      fallo = ''
+      for (const o of oyentesFallo) o('')
+      poner(c)
+    },
+    (e) => {
+      leyendo = undefined
+      fallo = e instanceof Error ? e.message : String(e)
+      for (const o of oyentesFallo) o(fallo)
+    }
+  )
+}
+
+/** Tus canales (Opciones → Canales). `undefined` mientras se leen o si no se pudieron leer. */
 export function useCanales(): CanalesApi | undefined {
   const [c, setC] = useState(ultima)
   useEffect(() => {
     oyentes.add(setC)
-    leyendo ??= api<CanalesApi>('/api/canales').then(poner, () => { leyendo = undefined })
+    leer()
     return () => void oyentes.delete(setC)
   }, [])
   return c
+}
+
+function useFallo(): string {
+  const [f, setF] = useState(fallo)
+  useEffect(() => {
+    oyentesFallo.add(setF)
+    return () => void oyentesFallo.delete(setF)
+  }, [])
+  return f
 }
 
 const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5)
@@ -35,6 +62,7 @@ const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice
  */
 export function CanalesOpciones() {
   const guardado = useCanales()
+  const noSeLeyo = useFallo()
   const [conf, setConf] = useState<CanalesApi>()
   const [estado, setEstado] = useState<'' | 'guardando' | 'guardado' | 'error'>('')
   const espera = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -56,6 +84,15 @@ export function CanalesOpciones() {
     }, 600)
   }
 
+  if (!conf && noSeLeyo)
+    return (
+      <div className="canal-fila canal-pie">
+        <span className="bad small">No se pudieron leer tus canales. Si acabas de actualizar, pulsa «Reiniciar backend» y vuelve a intentarlo.</span>
+        <button className="ghost" onClick={leer}>
+          <Icono de="recargar" /> Reintentar
+        </button>
+      </div>
+    )
   if (!conf) return <p className="muted small canales-cargando">Leyendo tus canales…</p>
   const canal = (id: string, cambio: Partial<Canal>) => cambiar({ ...conf, canales: conf.canales.map((c) => (c.id === id ? { ...c, ...cambio } : c)) })
   const raiz = conf.carpeta || conf.porDefecto
