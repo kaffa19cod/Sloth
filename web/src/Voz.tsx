@@ -332,6 +332,9 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
   const [pegando, setPegando] = useState(false)
   const [llave, setLlave] = useState('')
   const [clonando, setClonando] = useState(false)
+  const [porId, setPorId] = useState(false)
+  const [idVoz, setIdVoz] = useState('')
+  const [nombreId, setNombreId] = useState('')
   const [nombre, setNombre] = useState('Mi voz')
   const [ocupado, setOcupado] = useState('')
   const [error, setError] = useState('')
@@ -377,6 +380,7 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
                 label: MOTORES[p],
                 options: [
                   ...(p === 'zaib' || p === 'fish' || p === 'elevenlabs' ? [{ value: 'clonar', label: 'Clonar tu voz…' }] : []),
+                  ...(p === 'zaib' ? [{ value: 'id', label: 'Añadir una voz por su id…' }] : []),
                   { value: 'releer', label: 'Volver a leer sus voces' },
                   { value: 'cambiar', label: 'Cambiar de llave' },
                   { value: 'ver', label: 'Ver tus llaves ↗' },
@@ -386,6 +390,7 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
             ]}
             onChange={(q) => {
               if (q === 'clonar') setClonando(true)
+              if (q === 'id') setPorId(true)
               if (q === 'releer') void hacer('Leyendo…', voz.releer(p))
               if (q === 'cambiar') setPegando(true)
               if (q === 'ver') window.open(de.llaves, '_blank', 'noreferrer')
@@ -424,6 +429,26 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
             </a>{' '}
             Se guarda en tu usuario de esta computadora, no en la app.
           </p>
+        </form>
+      )}
+      {porId && (
+        <form
+          className="fila-extra"
+          onSubmit={(ev) => {
+            ev.preventDefault()
+            const id = idVoz.trim()
+            if (!id) return
+            const de = /^([a-z]+)_/.exec(id)?.[1] ?? ''
+            void hacer('Añadiendo…', voz.elegirDeBiblioteca(p, { id, nombre: nombreId.trim() || id, descripcion: de, propia: false, ...(de ? { de } : {}) })).then((ok) => ok && (setPorId(false), setIdVoz(''), setNombreId('')))
+          }}
+        >
+          <div className="opcion-fila">
+            <input autoFocus placeholder="elevenlabs_…, minimax_…, clone_…" value={idVoz} onChange={(ev) => setIdVoz(ev.target.value)} spellCheck={false} />
+            <input placeholder="Cómo se llama (opcional)" value={nombreId} onChange={(ev) => setNombreId(ev.target.value)} />
+            <button className="primary" disabled={!!ocupado || !idVoz.trim()}>{ocupado || 'Añadir'}</button>
+            <button type="button" className="ghost" onClick={() => setPorId(false)}>Cancelar</button>
+          </div>
+          <p className="muted small">El voice_id de una voz que usas en ZaibTTS. Las que generaste ahí hace poco ya salen solas en el menú Voz, en «Las que usas en ZaibTTS».</p>
         </form>
       )}
       {clonando && (

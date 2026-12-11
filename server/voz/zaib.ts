@@ -31,7 +31,7 @@ export function lista(r: unknown): Obj[] {
   if (Array.isArray(r)) return r.filter((x): x is Obj => !!x && typeof x === 'object')
   if (!r || typeof r !== 'object') return []
   const o = r as Obj
-  for (const k of ['voices', 'clones', 'data', 'items', 'results']) if (o[k]) return lista(o[k])
+  for (const k of ['voices', 'clones', 'history', 'data', 'items', 'results']) if (o[k]) return lista(o[k])
   return []
 }
 
@@ -59,12 +59,30 @@ export async function vocesZaib(pedir: Pedir): Promise<VozApi[]> {
   const json = (r: Response) => r.json() as Promise<unknown>
   // La primera prueba la llave: si no sirve, falla aquí. Las demás, si un proveedor no responde, se saltan.
   const tuyas = await pedir('/clones').then(json)
-  const listas = await Promise.all(PROVEEDORES.map((p) => pedir(`/voices?provider=${p}`).then(json, () => [])))
+  const [historial, ...listas] = await Promise.all([
+    pedir('/history?limit=100&source=all').then(json, () => []),
+    // Con `limit` por si deja pedir más; si no lo acepta, sin él.
+    ...PROVEEDORES.map((p) => pedir(`/voices?provider=${p}&limit=1000`).catch(() => pedir(`/voices?provider=${p}`)).then(json, () => []))
+  ])
   const propias = lista(tuyas).map((v) => vozZaib(v, true)).filter((v): v is VozApi => !!v)
   const ya = new Set(propias.map((v) => v.id))
+  // Su catálogo por API trae unas 30 por proveedor: las que usas en ZaibTTS salen de tu historial.
+  const usadas = usadasDe(historial).filter((v) => !ya.has(v.id) && (ya.add(v.id), true))
   const demas = listas.flatMap((l, i) => lista(l).map((v) => vozZaib({ provider: PROVEEDORES[i], ...v }, false))).filter((v): v is VozApi => !!v && !ya.has(v.id) && (ya.add(v.id), true))
   // Primero las tuyas y las de español; el menú busca entre todas.
-  return [...propias, ...demas.filter(enEspanol), ...demas.filter((v) => !enEspanol(v))].slice(0, 600)
+  return [...propias, ...usadas, ...demas.filter(enEspanol), ...demas.filter((v) => !enEspanol(v))].slice(0, 700)
+}
+
+/** Las voces de tus generaciones recientes (`GET /history`), con el nombre que traigan. */
+export function usadasDe(historial: unknown): VozApi[] {
+  const voces: VozApi[] = []
+  for (const h of lista(historial)) {
+    const id = texto(h.voice_id, (h.voice as Obj | undefined)?.voice_id, typeof h.voice === 'string' ? h.voice : undefined)
+    if (!id || voces.some((v) => v.id === id)) continue
+    const nombre = texto(h.voice_name, (h.voice as Obj | undefined)?.name, h.voice_label) || id
+    voces.push({ id, nombre, descripcion: /^([a-z]+)_/.exec(id)?.[1] ?? '', propia: false, de: 'usadas' })
+  }
+  return voces
 }
 
 /** El audio de un trozo: el MP3 de una vez o el de su tarea, como PCM de 16 bits mono. */

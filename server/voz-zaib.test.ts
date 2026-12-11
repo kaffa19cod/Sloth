@@ -20,14 +20,16 @@ test('las tuyas primero, luego las de español, sin repetir', async () => {
   const voces = await vocesZaib(async (ruta) => {
     pedidas.push(ruta)
     if (ruta === '/clones') return json({ clones: [{ voice_id: 'clone_1', voice_name: 'Mi voz' }] })
-    if (ruta === '/voices?provider=elevenlabs') return json([{ voice_id: 'elevenlabs_x', name: 'Jack', language: 'English', gender: 'Male', preview_url: 'https://x/m.mp3' }, { voice_id: 'clone_1', name: 'Mi voz' }])
-    if (ruta === '/voices?provider=minimax') return json({ voices: [{ id: 'minimax_y', name: 'Lucía', language: 'Spanish' }] })
+    if (ruta.startsWith('/history')) return json({ history: [{ voice_id: 'elevenlabs_z', voice_name: 'Narrador' }, { voice_id: 'elevenlabs_z' }, { voice_id: 'clone_1' }] })
+    if (ruta === '/voices?provider=elevenlabs&limit=1000') return json([{ voice_id: 'elevenlabs_x', name: 'Jack', language: 'English', gender: 'Male', preview_url: 'https://x/m.mp3' }, { voice_id: 'clone_1', name: 'Mi voz' }])
+    if (ruta === '/voices?provider=minimax&limit=1000') return json({ voices: [{ id: 'minimax_y', name: 'Lucía', language: 'Spanish' }] })
     throw new Error('sin ese proveedor')
   })
   assert.equal(pedidas[0], '/clones')
-  assert.deepEqual(voces.map((v) => [v.id, v.propia]), [['clone_1', true], ['minimax_y', false], ['elevenlabs_x', false]])
-  assert.equal(voces[2].muestra, 'https://x/m.mp3')
-  assert.match(voces[2].descripcion, /Male, English, elevenlabs/)
+  assert.deepEqual(voces.map((v) => [v.id, v.propia]), [['clone_1', true], ['elevenlabs_z', false], ['minimax_y', false], ['elevenlabs_x', false]])
+  assert.deepEqual([voces[1].nombre, voces[1].de], ['Narrador', 'usadas'])
+  assert.equal(voces[3].muestra, 'https://x/m.mp3')
+  assert.match(voces[3].descripcion, /Male, English, elevenlabs/)
 })
 
 test('una llave mala falla al leer tus voces', async () => {

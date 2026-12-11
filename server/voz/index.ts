@@ -622,11 +622,11 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
       const q = new URL(req.url ?? '', 'http://x').searchParams.get('q')?.trim() ?? ''
       return enviar(200, q.length < 2 ? [] : await apis.buscar(q)), true
     }
-    const elegir = /^\/api\/voz\/(fish|elevenlabs)\/elegir$/.exec(path)
+    const elegir = /^\/api\/voz\/(zaib|fish|elevenlabs)\/elegir$/.exec(path)
     if (elegir && metodo === 'POST') {
       const { voz: v } = await cuerpo<{ voz?: VozApi }>(req)
       if (!v?.id || !v.nombre) return enviar(400, { error: 'Falta la voz.' }), true
-      apis.elegir(elegir[1] as ProveedorVoz, { id: v.id, nombre: v.nombre, descripcion: v.descripcion ?? '', propia: false, ...(v.muestra ? { muestra: v.muestra } : {}), ...(v.usos ? { usos: v.usos } : {}) })
+      apis.elegir(elegir[1] as ProveedorVoz, { id: v.id, nombre: v.nombre, descripcion: v.descripcion ?? '', propia: false, ...(v.muestra ? { muestra: v.muestra } : {}), ...(v.usos ? { usos: v.usos } : {}), ...(v.de ? { de: v.de } : {}) })
       return enviar(200, estado()), true
     }
     // Quitar una voz tuya guardada en esta computadora (las que Fish no dejó crear sin saldo).
