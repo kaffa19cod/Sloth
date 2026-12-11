@@ -152,7 +152,7 @@ export class Maquina {
     return r
   }
 
-  /** Sube un archivo local a `remoto` (relativo a la carpeta de Jupyter, /content), en pedazos. */
+  /** Sube un archivo local a `remoto` (relativo a la carpeta de Jupyter, que en Colab es `/`: `content/x` es /content/x), en pedazos. */
   async subir(local, remoto) {
     const tam = statSync(local).size
     const ruta = `api/contents/${remoto.split('/').map(encodeURIComponent).join('/')}`

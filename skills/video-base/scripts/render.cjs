@@ -65,7 +65,9 @@ async function enColab(gpu, serveUrl, inputProps, temporal) {
   const version = desde("@remotion/renderer/package.json").version;
   const tgz = path.join(os.tmpdir(), `paquete-colab-${process.pid}.tgz`);
   let t = Date.now();
-  const tar = require("node:child_process").spawnSync("tar", ["-czf", tgz, "-C", serveUrl, "."], { stdio: "inherit" });
+  // En Windows, el tar de Windows (bsdtar): el de Git Bash, si va antes en el PATH, toma «C:» por una máquina remota.
+  const tarWin = process.platform === "win32" && path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+  const tar = require("node:child_process").spawnSync(tarWin && fs.existsSync(tarWin) ? tarWin : "tar", ["-czf", tgz, "-C", serveUrl, "."], { stdio: "inherit" });
   if (tar.status !== 0) throw new Error("No pude comprimir el paquete con tar.");
   const mb = fs.statSync(tgz).size / 1048576;
   console.log(`Paquete comprimido: ${mb.toFixed(0)} MB en ${((Date.now() - t) / 1000).toFixed(0)} s.`);
@@ -105,16 +107,17 @@ async function enColab(gpu, serveUrl, inputProps, temporal) {
       t = Date.now();
       // Preparar la máquina y subir el paquete van a la vez.
       const subir = (async () => {
-        await m.subir(tgz, "paquete.tgz");
-        await m.subir(path.join(__dirname, "colab-render.mjs"), "r/colab-render.mjs");
+        // La carpeta de Jupyter en Colab es `/`: las rutas de subir y bajar van con `content/`.
+        await m.subir(tgz, "content/paquete.tgz");
+        await m.subir(path.join(__dirname, "colab-render.mjs"), "content/colab-render.mjs");
         console.log(`Subido en ${((Date.now() - t) / 1000).toFixed(0)} s (${(mb / ((Date.now() - t) / 1000)).toFixed(1)} MB/s).`);
       })();
       await Promise.all([m.comando(preparar, () => {}).then(() => console.log(`Máquina preparada en ${((Date.now() - t) / 1000).toFixed(0)} s.`)), subir]);
       await m.comando("mkdir -p /content/paquete && tar -xzf /content/paquete.tgz -C /content/paquete");
       t = Date.now();
-      await m.comando(`cd /content/r && node colab-render.mjs ${shell(JSON.stringify(op2))}`);
+      await m.comando(`cd /content/r && node /content/colab-render.mjs ${shell(JSON.stringify(op2))}`);
       t = Date.now();
-      await m.bajar("salida.mp4", temporal);
+      await m.bajar("content/salida.mp4", temporal);
       console.log(`MP4 bajado en ${((Date.now() - t) / 1000).toFixed(0)} s.`);
     });
   } finally {
