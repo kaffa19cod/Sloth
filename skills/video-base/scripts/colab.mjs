@@ -187,8 +187,10 @@ export class Maquina {
     rastro(`kernel ${kernel.id} (${kernel.execution_state ?? '?'})`)
     const ws = this.url(`api/kernels/${kernel.id}/channels`)
     ws.protocol = ws.protocol === 'http:' ? 'ws:' : 'wss:'
-    ws.searchParams.set('session_id', randomUUID())
     const cabeceras = await this.cabeceras()
+    // Como el cliente de Google (jupyter-kernel-client): la sesión y el token también en la dirección.
+    ws.searchParams.set('session_id', randomUUID())
+    ws.searchParams.set('token', cabeceras['X-Colab-Runtime-Proxy-Token'])
     const sesion = randomUUID()
     const id = randomUUID()
     try {
