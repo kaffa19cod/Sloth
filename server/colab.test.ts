@@ -54,7 +54,12 @@ async function colabDeMentira(t: TestContext) {
     s.on('message', (d) => {
       const m = JSON.parse(String(d))
       const madre = { msg_id: m.header.msg_id }
-      const enviar = (msg_type: string, content: object, channel = 'iopub') => s.send(JSON.stringify({ header: { msg_type }, parent_header: madre, content, channel }))
+      // Como Colab, a veces en binario.
+      const binario = m.content.code.includes('hola')
+      const enviar = (msg_type: string, content: object, channel = 'iopub') => {
+        const texto = JSON.stringify({ header: { msg_type }, parent_header: madre, content, channel })
+        s.send(binario ? Buffer.from(texto) : texto)
+      }
       // Ruido de otro pedido: no cuenta.
       s.send(JSON.stringify({ header: { msg_type: 'stream' }, parent_header: { msg_id: 'otro' }, content: { name: 'stdout', text: 'ajeno' } }))
       if (m.content.code.includes('falla')) {

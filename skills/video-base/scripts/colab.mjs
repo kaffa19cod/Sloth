@@ -82,6 +82,8 @@ export async function colab(ruta, init = {}, base = process.env.SLOTH_COLAB_API 
 }
 
 const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+/** Con `SLOTH_COLAB_RASTRO=1`, cada paso con la máquina, para ver dónde se atora. */
+const rastro = (t) => process.env.SLOTH_COLAB_RASTRO && console.error(`[colab] ${t}`)
 
 /** El primer spec que pide `gpu` («L4», «T4», «A100», o «ninguna» para solo CPU) y que tu plan deja usar. */
 export async function elegirSpec(gpu = 'L4') {
@@ -140,6 +142,7 @@ export class Maquina {
   }
 
   async pedir(ruta, init = {}) {
+    rastro(`${init.method ?? 'GET'} ${ruta}`)
     const r = await fetch(this.url(ruta), { ...init, headers: { ...(await this.cabeceras()), ...init.headers } })
     if (!r.ok) throw new Error(`La máquina respondió ${r.status} en ${ruta}: ${(await r.text()).slice(0, 300)}`)
     return r
@@ -181,26 +184,42 @@ export class Maquina {
    */
   async correr(codigo, alSalir = (t) => process.stdout.write(t)) {
     const kernel = await (await this.pedir('api/kernels', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"python3"}' })).json()
+    rastro(`kernel ${kernel.id} (${kernel.execution_state ?? '?'})`)
     const ws = this.url(`api/kernels/${kernel.id}/channels`)
     ws.protocol = ws.protocol === 'http:' ? 'ws:' : 'wss:'
+    ws.searchParams.set('session_id', randomUUID())
     const cabeceras = await this.cabeceras()
     const sesion = randomUUID()
     const id = randomUUID()
     try {
       await new Promise((listo, mal) => {
         const s = new WebSocket(ws, { headers: cabeceras })
+        // Colab puede mandar los mensajes como binario: sin esto llegan como Blob y no se leen.
+        s.binaryType = 'arraybuffer'
         let respuesta = null
         let quieto = false
         let fallo = null
+        let reloj
+        // Si en 2 minutos no llega nada del kernel (ni una línea), se da por atorado.
+        const vigilar = () => {
+          clearTimeout(reloj)
+          reloj = setTimeout(() => terminar(new Error('El kernel no respondió en 2 minutos.')), Number(process.env.SLOTH_COLAB_ESPERA || 120_000))
+        }
+        const terminar = (e) => {
+          clearTimeout(reloj)
+          s.onclose = null
+          try { s.close() } catch {}
+          e ? mal(e) : listo()
+        }
         const acabar = () => {
           if (!respuesta || !quieto) return
-          s.close()
-          if (respuesta.status === 'ok') listo()
-          else mal(new Error(fallo ?? `El kernel terminó con ${respuesta.status}.`))
+          terminar(respuesta.status === 'ok' ? null : new Error(fallo ?? `El kernel terminó con ${respuesta.status}.`))
         }
-        s.onerror = (e) => mal(new Error(`Se cortó la conexión con el kernel: ${e.message ?? e.type}`))
-        s.onclose = () => (!respuesta || !quieto) && mal(new Error('El kernel cerró la conexión antes de acabar.'))
-        s.onopen = () =>
+        s.onerror = (e) => terminar(new Error(`Se cortó la conexión con el kernel: ${e.message ?? e.error?.message ?? e.type}`))
+        s.onclose = (e) => terminar(new Error(`El kernel cerró la conexión antes de acabar (${e.code}${e.reason ? ` ${e.reason}` : ''}).`))
+        s.onopen = () => {
+          rastro('WebSocket abierto; mando el código')
+          vigilar()
           s.send(
             JSON.stringify({
               header: { msg_id: id, msg_type: 'execute_request', session: sesion, username: 'fabrica', version: '5.3', date: new Date().toISOString() },
@@ -211,10 +230,18 @@ export class Maquina {
               buffers: []
             })
           )
+        }
         s.onmessage = (ev) => {
-          const m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'))
-          if (m.parent_header?.msg_id !== id) return
+          vigilar()
+          let m
+          try {
+            m = JSON.parse(typeof ev.data === 'string' ? ev.data : Buffer.from(ev.data).toString('utf8'))
+          } catch (e) {
+            return rastro(`mensaje que no es JSON (${typeof ev.data}): ${String(ev.data).slice(0, 200)}`)
+          }
           const t = m.header?.msg_type ?? m.msg_type
+          rastro(`← ${m.channel ?? '?'} ${t}${m.parent_header?.msg_id === id ? '' : ' (de otro pedido)'}`)
+          if (m.parent_header?.msg_id !== id) return
           if (t === 'stream') alSalir(m.content.text)
           else if (t === 'error') fallo = `${m.content.ename}: ${m.content.evalue}`
           else if (t === 'execute_reply') respuesta = m.content
