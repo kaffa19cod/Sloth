@@ -50,7 +50,7 @@ const conOrigen = (m: Motor) => `${NOMBRE_MOTOR[m]} · ${ORIGEN[m]}`
 /** La sección de las de ElevenLabs que tu plan gratis no deja usar (las de su biblioteca). */
 const PIDEN_PAGO = (n: number) => `ElevenLabs · ${n} ${n === 1 ? 'pide' : 'piden'} plan de pago · se oye su muestra`
 /** Los proveedores que Voices Cloning tiene dentro, como los nombra. */
-const DE_VC: Record<string, string> = { elevenlabs: 'ElevenLabs', edge: 'Edge', minimax: 'MiniMax', capcut: 'CapCut', vbee: 'Vbee', fishaudio: 'Fish Audio', clone: 'Clonada', kokoro: 'Kokoro', local_edge: 'Estándar' }
+const DE_VC: Record<string, string> = { elevenlabs: 'ElevenLabs', edge: 'Edge', minimax: 'MiniMax', capcut: 'CapCut', vbee: 'Vbee', fishaudio: 'Fish Audio', clone: 'Clonada', kokoro: 'Kokoro', local_edge: 'Estándar', usadas: 'Las que usas en ZaibTTS' }
 /** De dónde sale una fila: su uso en AI Studio; en Voices Cloning, también de cuál de los suyos. */
 const origenDe = (it: { motor: Motor; uso?: string; de?: string }) => it.uso ?? ((it.motor === 'vc' || it.motor === 'vibi' || it.motor === 'zaib') && it.de ? `${NOMBRE_MOTOR[it.motor]} · ${DE_VC[it.de] ?? it.de}` : conOrigen(it.motor))
 const LOGO: Record<Motor, string> = { 'ai-studio': 'gemini', zaib: 'lafabrica', fish: 'fish', elevenlabs: 'elevenlabs', vibi: 'vibi', groq: 'groq', vc: 'lafabrica' }
@@ -524,7 +524,7 @@ function Panel(props: { voz: UsoVoz; valor: string; propia?: string; ancho?: num
     // Las de ZaibTTS, una sección por cada proveedor que tiene dentro (ElevenLabs, MiniMax…), en el orden en que llegan.
     const deZaib = new Map<string, Item[]>()
     for (const i of todas.filter((x) => x.motor === 'zaib' && !x.propia)) deZaib.set(i.de ?? '', [...(deZaib.get(i.de ?? '') ?? []), i])
-    for (const [de, items] of deZaib) s.push({ titulo: `${NOMBRE_MOTOR.zaib}${de ? ` · ${DE_VC[de] ?? de}` : ''} · tu llave`, items })
+    for (const [de, items] of deZaib) s.push({ titulo: de === 'usadas' ? DE_VC.usadas : `${NOMBRE_MOTOR.zaib}${de ? ` · ${DE_VC[de] ?? de}` : ''} · tu llave`, items })
     for (const m of ['fish', 'elevenlabs', 'vibi', 'groq'] as const) {
       const items = todas.filter((i) => i.motor === m && !i.propia)
       const usables = items.filter((i) => !i.bloqueo)
