@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { EstadoVoz, FuenteVoz, ProveedorVoz, VozApi } from '../../shared/types'
 import { comoSuena, encaja, grupoEnEspanol, MOTORES, motorDe, muestraDeStudio, type Tono, TONOS } from '../../shared/voz'
+import { nombreVozCanal, vozDeCanal } from '../../shared/canales'
 import { api } from './api'
+import { useCanales } from './Canales'
 import { Icono } from './Iconos'
 import { Logo } from './Logos'
 import type { UsoVoz } from './Voz'
@@ -390,7 +392,21 @@ function Panel(props: { voz: UsoVoz; valor: string; propia?: string; ancho?: num
   const lista = useRef<HTMLDivElement>(null)
   const oir = useOir(frase, (it) => it.motor === 'vc' && void voz.releerVc().catch(() => {}))
 
-  const todas = useMemo(() => itemsDeVoz(e), [e])
+  // La voz de cada canal (Opciones → Canales) sale entre las tuyas, aunque su id no esté en el catálogo de ZaibTTS.
+  const canales = useCanales()?.canales
+  const todas = useMemo(() => {
+    const items = itemsDeVoz(e)
+    if (!e?.motores?.zaib?.llave) return items
+    const ya = new Set(items.map((i) => i.valor))
+    for (const c of canales ?? []) {
+      const valor = vozDeCanal(c)
+      if (!valor || ya.has(valor)) continue
+      ya.add(valor)
+      const nombre = c.nombre || 'Canal sin nombre'
+      items.push({ valor, nombre, como: `Voz del canal · ${nombreVozCanal(c)}`, motor: 'zaib', propia: true, textos: [nombre, 'canal', nombreVozCanal(c), NOMBRE_MOTOR.zaib] })
+    }
+    return items
+  }, [e, canales])
   // Voices Cloning sale aunque aún no hayas elegido ninguna: su pestaña trae su catálogo.
   const conVc = !!e?.vc?.disponible
   const motores = useMemo(() => [...new Set([...todas.map((i) => i.motor), ...(conVc ? (['vc'] as const) : [])])], [todas, conVc])
