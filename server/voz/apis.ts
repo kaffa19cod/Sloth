@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { EstadoProveedorVoz, PlanVoz, ProveedorVoz, VozApi } from '../../shared/types.ts'
 import { MOTORES, motorDe, pcmDeWav, trozosParaVoz, wavDePcm } from '../../shared/voz.ts'
 import { VIBI, vocesVibi, hablarVibi } from './vibi.ts'
+import { ZAIB, clonarZaib, hablarZaib, planZaib, vocesZaib } from './zaib.ts'
 import { guardar } from '../disco.ts'
 import { escribir, leer } from '../opciones.ts'
 
@@ -95,6 +96,16 @@ const vozFish = (m: ModeloFish, propia: boolean): VozApi => ({
 })
 
 const MOTOR: Record<ProveedorVoz, Motor> = {
+  zaib: {
+    base: ZAIB,
+    variable: 'ZAIBTTS_API_KEY',
+    maximo: 3000,
+    cabeceras: (llave) => ({ 'X-API-Key': llave }),
+    plan: planZaib,
+    voces: vocesZaib,
+    hablar: (pedir, id, texto) => hablarZaib(pedir, id, texto),
+    clonar: clonarZaib
+  },
   groq: {
     base: 'https://api.groq.com',
     variable: 'GROQ_TTS_API_KEY',

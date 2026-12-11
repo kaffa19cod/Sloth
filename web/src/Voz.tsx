@@ -153,7 +153,7 @@ export function useVoz() {
 
 export type UsoVoz = ReturnType<typeof useVoz>
 
-const PROVEEDORES: ProveedorVoz[] = ['fish', 'elevenlabs', 'vibi', 'groq']
+const PROVEEDORES: ProveedorVoz[] = ['zaib', 'fish', 'elevenlabs', 'vibi', 'groq']
 
 /**
  * ¿Se puede generar con esta voz? La de AI Studio, con la cuenta; la de Fish Audio o ElevenLabs, con su llave; la de
@@ -249,8 +249,8 @@ export function GenerarVoz({ onGenerar }: { onGenerar(texto: string): Promise<vo
  */
 export function VozOpciones({ voz, vista }: { voz: UsoVoz; vista: 'google' | 'lafabrica' | 'externos' }) {
   const e = voz.estado
-  if (vista === 'lafabrica') return <VoicesCloningOpciones voz={voz} />
-  if (vista === 'externos') return <>{PROVEEDORES.map(p => <ProveedorOpciones key={p} p={p} voz={voz} />)}</>
+  if (vista === 'lafabrica') return <ProveedorOpciones p="zaib" voz={voz} />
+  if (vista === 'externos') return <>{PROVEEDORES.filter((p) => p !== 'zaib').map(p => <ProveedorOpciones key={p} p={p} voz={voz} />)}</>
   return (
       <div className="item">
         <div className="fila">
@@ -296,96 +296,13 @@ export function VozOpciones({ voz, vista }: { voz: UsoVoz; vista: 'google' | 'la
   )
 }
 
-/**
- * Voices Cloning en Opciones → Voz, si La Fábrica te la ofrece: tus créditos, abrir su ventana entera (voces, clonar tu voz,
- * diálogo, texto largo, transcribir) y quitar del menú una voz que ya no usas.
- */
-function VoicesCloningOpciones({ voz }: { voz: UsoVoz }) {
-  const vc = voz.estado?.vc
-  const [ocupado, setOcupado] = useState('')
-  const [error, setError] = useState('')
-  const [pegando, setPegando] = useState(false)
-  const [clave, setClave] = useState('')
-  const hacer = (que: string, p: Promise<unknown>) => {
-    setOcupado(que)
-    setError('')
-    return p.then(() => true, (x: Error) => (setError(x.message), false)).finally(() => setOcupado(''))
-  }
-  const disponibles = typeof vc?.creditos === 'number' ? Math.max(0, vc.creditos) : undefined
-  const usados = typeof vc?.usados === 'number' ? Math.max(0, vc.usados) : undefined
-  const total = disponibles !== undefined && usados !== undefined ? disponibles + usados : undefined
-  const consumo = total ? (usados! / total) * 100 : 0
-  return (
-    <div className="item" id="voces-de-lafabrica">
-      <div className="fila">
-        <Logo de="lafabrica" nombre="La Fábrica" />
-        <div className="fila-nombre">
-          <strong>Voces de La Fábrica</strong>
-          <span>
-            {vc?.estado === 'suspended' ? 'Tu usuario está suspendido. ' : ''}
-            {vc?.disponible ? `${vc.voces.length} ${vc.voces.length === 1 ? 'voz' : 'voces'} en el menú Voz` : 'Voces listas y la tuya clonada, con créditos de La Fábrica.'}
-          </span>
-        </div>
-        {vc?.disponible ? (
-          <Picker
-            className="acciones"
-            label={<span className="estado">{ocupado || 'La Fábrica'}</span>}
-            value=""
-            disabled={!!ocupado}
-            groups={[
-              { label: 'Voces de La Fábrica', options: [{ value: 'abrir', label: 'Abrir sus funciones (diálogo, texto largo, transcribir)…' }, { value: 'releer', label: 'Volver a leer tus créditos' }, { value: 'clave', label: 'Cambiar clave de La Fábrica' }] },
-              ...(vc.voces.length ? [{ label: 'Quitar del menú', options: vc.voces.map((v) => ({ value: `quitar:${v.id}`, label: v.nombre })) }] : [])
-            ]}
-            onChange={(q) => {
-              if (q === 'abrir') void voz.abrirVc('menu')
-              if (q === 'releer') hacer('Leyendo…', voz.releerVc())
-              if (q === 'clave') setPegando(true)
-              if (q.startsWith('quitar:')) hacer('Quitando…', voz.quitarVc(q.slice(7)))
-            }}
-          />
-        ) : <button className="primary" disabled={!voz.estado || !!ocupado} onClick={() => setPegando(true)}>Añadir clave de La Fábrica</button>}
-      </div>
-      {disponibles !== undefined && (
-        <div className="fila-extra creditos-lafabrica">
-          <div className="limite-nombre">
-            <span>Créditos disponibles</span>
-            <strong>{disponibles.toLocaleString('es-MX')}</strong>
-          </div>
-          {total !== undefined && (
-            <>
-              <div className={`limite-barra${consumo >= 90 || total === 0 ? ' lleno' : consumo >= 70 ? ' alto' : ''}`} role="meter" aria-label="Créditos de La Fábrica usados" aria-valuenow={usados} aria-valuemin={0} aria-valuemax={total || 1} aria-valuetext={`${usados!.toLocaleString('es-MX')} usados; ${disponibles.toLocaleString('es-MX')} disponibles`}>
-                <span style={{ width: `${consumo}%` }} />
-              </div>
-              <div className="limite-nombre muted">
-                <span>{usados!.toLocaleString('es-MX')} créditos usados</span>
-                {total > 0 && <span>{Math.round(consumo)} % usado</span>}
-              </div>
-            </>
-          )}
-          {typeof vc?.hoy === 'number' && vc.hoy > 0 && <span className="muted">{vc.hoy.toLocaleString('es-MX')} usados hoy</span>}        </div>
-      )}
-      <p className="muted small fila-extra">Las eliges en el menú Voz, en su pestaña, o clonas la tuya grabándola ahí. Usa tu clave personal de La Fábrica, la que te llegó por correo. Si ya la pusiste en Apoyo, se conecta sola. Los créditos se ganan en la rifa de la comunidad o te los da el creador de La Fábrica; ya no se dan cada mes.</p>
-      {pegando && (
-        <form className="fila-extra" onSubmit={(ev) => {
-          ev.preventDefault()
-          if (clave.trim()) void hacer('Conectando…', voz.claveFabrica(clave)).then((ok) => ok && (setPegando(false), setClave('')))
-        }}>
-          <div className="opcion-fila">
-            <input type="password" autoFocus aria-label="Clave personal de La Fábrica" placeholder="FABRICA-…" value={clave} onChange={(ev) => setClave(ev.target.value)} autoComplete="off" />
-            <button className="primary" disabled={!!ocupado || !clave.trim()}>{ocupado || 'Conectar La Fábrica'}</button>
-            <button type="button" className="ghost" disabled={!!ocupado} onClick={() => (setPegando(false), setClave(''))}>Cancelar</button>
-          </div>
-          <p className="muted small">Es la misma clave de tu cuenta y apoyo en La Fábrica. Al conectarla, también se usará en Apoyo y Comunidad.</p>
-        </form>
-      )}
-      {!vc?.disponible && !pegando && <button className="ghost small fila-extra" disabled={!!ocupado} onClick={() => void hacer('Leyendo…', voz.releerVc())}>{ocupado || 'Volver a leer tus créditos'}</button>}
-      {(error || voz.errorVc || vc?.error) && <p className="bad small fila-extra">{error || voz.errorVc || vc?.error}</p>}
-    </div>
-  )
-}
-
 /** Lo que dice cada proveedor en Opciones: para qué, qué cuesta y dónde se saca la llave. */
 const DE: Record<ProveedorVoz, { para: string; llaves: string; ayuda: string }> = {
+  zaib: {
+    para: 'Voces de ElevenLabs, MiniMax, Fish Audio y más, y la tuya clonada gratis, con los créditos de tu cuenta de ZaibTTS (desde 5 dólares el millón).',
+    llaves: 'https://zaibtts.com/developer-api',
+    ayuda: 'Crea tu cuenta en zaibtts.com (trae 500 créditos gratis) y una llave en Developer API → API Keys. Empieza por ztts_.'
+  },
   fish: {
     para: 'Voces naturales en español y la tuya clonada. Gratis hasta el 30 de noviembre de 2026; después, unos 10 centavos de dólar por 6 minutos de voz.',
     llaves: 'https://fish.audio/app/api-keys/',
@@ -438,12 +355,12 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
         dePago && `${dePago} piden plan de pago`,
         !m.plan.clonar && 'clonar pide plan de pago'
       ].filter(Boolean)
-    : []
+    : p === 'zaib' && m?.plan?.nombre ? [m.plan.nombre] : []
 
   return (
     <div className="item">
       <div className="fila">
-        <Logo de={p} nombre={MOTORES[p]} />
+        <Logo de={p === 'zaib' ? 'lafabrica' : p} nombre={MOTORES[p]} />
         <div className="fila-nombre">
           <strong>{MOTORES[p]}</strong>
           <span>{m?.llave ? `${m.voces.length} voces en el menú Voz${tuyas ? `, ${tuyas === 1 ? 'una tuya' : `${tuyas} tuyas`}` : ''}` : de.para}</span>
@@ -459,7 +376,7 @@ function ProveedorOpciones({ p, voz }: { p: ProveedorVoz; voz: UsoVoz }) {
               {
                 label: MOTORES[p],
                 options: [
-                  ...(p === 'fish' || p === 'elevenlabs' ? [{ value: 'clonar', label: 'Clonar tu voz…' }] : []),
+                  ...(p === 'zaib' || p === 'fish' || p === 'elevenlabs' ? [{ value: 'clonar', label: 'Clonar tu voz…' }] : []),
                   { value: 'releer', label: 'Volver a leer sus voces' },
                   { value: 'cambiar', label: 'Cambiar de llave' },
                   { value: 'ver', label: 'Ver tus llaves ↗' },

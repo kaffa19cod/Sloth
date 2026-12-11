@@ -25,11 +25,11 @@ const HERRAMIENTAS = [
   {
     name: 'generar_voz',
     description:
-      'Genera la narración con la voz pedida y deja el WAV (mono) en `salida`: en Google AI Studio con la cuenta de Google del usuario, o en Fish Audio o ElevenLabs con su llave si la voz es fish:… o elevenlabs:…, o en Voices Cloning con los créditos que da La Fábrica si es vc:…. Pasa el texto tal como se narra, o `archivo`: un guion en Markdown se narra sin títulos ni encabezados. Las etiquetas van dentro del texto: en AI Studio como <laugh> o <short pause>; en Fish Audio y ElevenLabs entre corchetes, como [laughs] o [whispers]. En AI Studio una frase tarda unos 5 s y 6 minutos de guion unos 100 s; si no acaba en 40 s, devuelve un id para esperarla con estado_voz. Si el texto y la voz no cambiaron desde el último WAV de esa ruta, sale al momento.',
+      'Genera la narración con la voz pedida y deja el WAV (mono) en `salida`: en Google AI Studio con la cuenta de Google del usuario, o en ZaibTTS, Fish Audio o ElevenLabs con su llave si la voz es zaib:…, fish:… o elevenlabs:…, o en Voices Cloning con los créditos que da La Fábrica si es vc:…. Pasa el texto tal como se narra, o `archivo`: un guion en Markdown se narra sin títulos ni encabezados. Las etiquetas van dentro del texto: en AI Studio como <laugh> o <short pause>; en Fish Audio y ElevenLabs entre corchetes, como [laughs] o [whispers]. En AI Studio una frase tarda unos 5 s y 6 minutos de guion unos 100 s; si no acaba en 40 s, devuelve un id para esperarla con estado_voz. Si el texto y la voz no cambiaron desde el último WAV de esa ruta, sale al momento.',
     inputSchema: {
       type: 'object',
       properties: {
-        voz: { type: 'string', description: 'El nombre de la voz de AI Studio o el identificador completo que devuelve voces (fish:…, elevenlabs:…, vibi:…, groq:… o vc:…).' },
+        voz: { type: 'string', description: 'El nombre de la voz de AI Studio o el identificador completo que devuelve voces (zaib:…, fish:…, elevenlabs:…, vibi:…, groq:… o vc:…).' },
         texto: { type: 'string', description: 'Lo que se narra' },
         archivo: { type: 'string', description: 'O la ruta absoluta de un .md o .txt con lo que se narra' },
         salida: { type: 'string', description: 'La ruta absoluta del .wav que deja, como <carpeta del video>/fuentes/voz/ai-studio.wav' }
@@ -68,7 +68,7 @@ const LLAMADAS = {
       const grupos = Map.groupBy(voces, (v) => v.grupo)
       renglones.push(`AI Studio, cuenta ${e.cuenta}. ${voces.length} voces${b ? ` con «${buscar}»` : ''}:`, ...[...grupos].map(([g, vs]) => `${g}: ${vs.map((v) => `${v.nombre} (${v.descripcion})`).join('; ')}`))
     } else renglones.push('AI Studio: sin cuenta de Google conectada.')
-    for (const [motor, nombre] of [['fish', 'Fish Audio'], ['elevenlabs', 'ElevenLabs'], ['vibi', 'Vibi'], ['groq', 'Groq Orpheus']]) {
+    for (const [motor, nombre] of [['zaib', 'ZaibTTS'], ['fish', 'Fish Audio'], ['elevenlabs', 'ElevenLabs'], ['vibi', 'Vibi'], ['groq', 'Groq Orpheus']]) {
       const m = e.motores?.[motor]
       if (!m?.llave) {
         renglones.push(`${nombre}: sin llave.`)
