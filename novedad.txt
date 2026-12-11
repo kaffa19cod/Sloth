@@ -1,1 +1,1 @@
-Ya puedes cambiar o quitar tu clave de apoyo: en Opciones → Apoyo, junto a tu clave, «Cambiar clave» y «Quitar de esta computadora». Al quitarla, esa computadora deja libre su lugar para otra, y la clave la vuelves a poner cuando quieras con «Ya apoyo».
+Las voces de La Fábrica ahora son de ZaibTTS, con tu propia llave, en Opciones → Voz.

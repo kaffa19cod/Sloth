@@ -16,7 +16,6 @@ import { SuscripcionOpciones, VersionYApoyo } from './Licencia' // apoyo
 import { Logo } from './Logos'
 import { MetaOpciones } from './Meta' // Meta Muse
 import { BotonNavegador } from './Navegador'
-import { abrirNovedades } from './Novedades'
 import { Apariencia, Avisos, Grupo, Interruptor, Llave, NavegadorDeGoogle, VueltaWeb } from './OpcionesBase'
 import { Agentes, AvisoPrimerAgente, CuentaCodex, OTROS_AGENTES, useConAgente, useSinClaude } from './OpcionesCuentas'
 import { CuentaAgente, CuentaClaude, CuentaOpenCode } from './OpcionesOtrosAgentes'
@@ -77,9 +76,6 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
         <div className="opciones-titulo-acciones">
           <button className="ghost small" onClick={abrirBienvenida}>
             Ver la bienvenida
-          </button>
-          <button className="ghost small" onClick={abrirNovedades}>
-            Ver novedades
           </button>
           {activa === 'redes' && iniciando && <BotonNavegador hilo={NAVEGADOR_REDES} trabajando={false} />}
         </div>

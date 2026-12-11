@@ -37,7 +37,7 @@ function nombres(r: RespaldoNube) {
 }
 
 /** Otro aviso a toda la pantalla (la bienvenida, lo nuevo, un estilo que cambió): la oferta espera a que se cierre. */
-const hayOtroAviso = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"], .novedades')].some((d) => !d.closest('.traer-fondo') && d.getClientRects().length > 0)
+const hayOtroAviso = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].some((d) => !d.closest('.traer-fondo') && d.getClientRects().length > 0)
 
 export function TraerFabrica() {
   const [oferta, setOferta] = useState<RespaldoNube | null>(null)

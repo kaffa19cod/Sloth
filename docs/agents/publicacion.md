@@ -83,15 +83,12 @@ los envíos a Apple.
 Toda versión avisa lo que trae, sin excepción: su `novedad.txt` (paso 1) y su anuncio en la comunidad (paso 5). Las que
 salen para todos (`[para todos]`) son de dos clases, y el aviso dice cuál es (pedido del creador, 18 de noviembre de 2026):
 
-- **Normal:** trae cosas nuevas. Lleva su guía animada, la del creador bailando (paso 1), y el anuncio de siempre.
-- **Express:** un arreglo urgente. Sin guía, y `Novedades.tsx` no se toca: solo avisa, claro y corto, qué fallaba y que
+- **Normal:** trae cosas nuevas. Lleva el anuncio de siempre.
+- **Express:** un arreglo urgente. Solo avisa, claro y corto, qué fallaba y que
   ya quedó, en `novedad.txt` y en un anuncio titulado `ACTUALIZACION EXPRESS (…)` ([anuncios.md](anuncios.md)).
 
 1. Actualiza `novedad.txt`: un renglón corto con lo que trae la versión, que se ve al pasar el cursor sobre «Actualizar».
-   Una versión puede llevar además su guía animada (`web/src/Novedades.tsx`, la 0.5.0 en
-   `web/public/novedades/0.5.0.html`, que reemplaza a la de antes), que sale una vez al abrirla a quien actualizó. Su
-   número en `Novedades.tsx` debe ser el que saldrá: `version-venta.mjs` sube solo la última cifra de la publicada, y un
-   salto (0.5.0) se pone a mano en `package.json`.
+   `version-venta.mjs` sube solo la última cifra de la publicada; un salto (0.6.0) se pone a mano en `package.json`.
 2. Comprueba el diff completo entre `origin/venta` y `main`: se publicará todo lo que haya entrado a `main`. Mira
    también las PR abiertas y `node scripts/mejoras.mjs`: lo que en la comunidad ya se contestó con «sale en la
    siguiente actualización» debe estar en `main` antes del push (la 0.5.2 iba a salir sin la #48, que traía 17). Guarda la

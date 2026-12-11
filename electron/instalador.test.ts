@@ -23,7 +23,7 @@ test('el instalador escribe en La Fábrica aunque Nsis7z no se pueda cargar, y a
   const formato = compresionInstalador.useZip ? 'zip' : '7z'
   const [nsis, plugins] = await Promise.all([getMakeNsisPath(undefined), getNsisPluginsPath(undefined)])
   copyFileSync(nsis.path, join(payload, 'LaFabrica.exe'))
-  const videos = ['app/web/novedades/baile.webm', 'app/web/cambios/antes.mp4']
+  const videos = ['app/web/estudio/clip.webm', 'app/web/cambios/antes.mp4']
   for (const video of videos) {
     mkdirSync(dirname(join(payload, video)), { recursive: true })
     writeFileSync(join(payload, video), `Contenido de ${video}`)
