@@ -47,13 +47,13 @@ Nunca van en la app, en el navegador, en los errores, en los registros ni en est
 ## Encenderlo o poner otra llave
 
 ```
-npm run licencias -- d1 migrations apply sloth-licencias --remote   # una vez
+npm run licencias -- d1 migrations apply lafabrica-licencias --remote   # una vez
 npm run licencias -- secret put DEEPGRAM_API_KEY                    # la siguiente: DEEPGRAM_API_KEY_2, _3…
 npm run licencias -- deploy                                         # solo la primera vez: un secreto nuevo no lo pide
 ```
 
 La app tiene que ser de una versión con este dictado: las de antes no saben ir al cobro. Para probar contra otro cobro:
-`SLOTH_COBRO`.
+`FABRICA_COBRO`.
 
 Pendiente: apagar en cada proyecto de Deepgram el Model Improvement Program, para que no guarde el audio; medir latencia
 y costo sin guardar contenido; probar sin red, con el micrófono negado, en silencio, al cerrar la vista y al volver tras

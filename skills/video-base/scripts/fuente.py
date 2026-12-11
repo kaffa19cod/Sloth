@@ -22,7 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from sloth import MODELOS, PROCESOS, proceso, sloth, turno_youtube, wav16k
+from lafabrica import MODELOS, PROCESOS, proceso, lafabrica, turno_youtube, wav16k
 
 YOUTUBE = re.compile(r"(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|live/|embed/)|youtu\.be/)([\w-]{11})")
 # Donde dejan sus fuentes los vídeos: los de las cards de La Fábrica y los vecinos de la carpeta actual.
@@ -88,7 +88,7 @@ def bajar(url: str, carpeta: Path, yt: bool) -> None:
                 print(f"\n-- reintento con el cliente {cliente} de YouTube --")
                 extra = ("--extractor-args", f"youtube:player_client={cliente}")
             # yt-dlp como módulo: el .exe de uv del Python de La Fábrica no arranca.
-            sloth("-m", "yt_dlp", *extra, "-f", fmt, "--merge-output-format", "mp4",
+            lafabrica("-m", "yt_dlp", *extra, "-f", fmt, "--merge-output-format", "mp4",
                   "-o", "video.mp4", "--write-info-json", "--no-progress", url, cwd=tmp)
             if (tmp / "video.mp4").exists() and (not yt or altura(tmp) >= MINIMO):
                 break

@@ -11,7 +11,7 @@ import { conexion } from './conexion'
 import { modoActual } from './modo'
 
 type Credencial = { clave: string; equipo: string } | { llave: string }
-const CLAVE = 'sloth.comunidad'
+const CLAVE = 'lafabrica.comunidad'
 let credencial: Credencial | null | undefined
 
 const guardado = {
@@ -48,7 +48,7 @@ const porComputadora = () => modoActual() === 'computadora' && !!conexion()
 export async function comunidad<T = any>(ruta: string, body?: unknown): Promise<T> {
   if (porComputadora()) return api<T>(`/api${ruta}`, body)
   if (!credencial) throw new ErrorApi('Para ver la comunidad sin tu computadora, conéctate a ella una vez: el celular guarda tu cuenta de la comunidad.', 401)
-  const quien: Record<string, string> = 'llave' in credencial ? { authorization: `Bearer ${credencial.llave}` } : { 'x-sloth-clave': credencial.clave, 'x-sloth-equipo': credencial.equipo }
+  const quien: Record<string, string> = 'llave' in credencial ? { authorization: `Bearer ${credencial.llave}` } : { 'x-lafabrica-clave': credencial.clave, 'x-lafabrica-equipo': credencial.equipo }
   let r: Response
   try {
     r = await fetch(`${COBRO}${ruta}`, body === undefined ? { headers: quien } : { method: 'POST', headers: { ...quien, 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -67,7 +67,7 @@ export async function subirFotoComunidad(uri: string, tipo: string): Promise<{ l
   if (porComputadora()) r = await fetch(`${conexion()!.base}/api/comunidad/archivo?tipo=${encodeURIComponent(tipo)}`, { method: 'POST', headers: cabeceras(), body: cuerpo })
   else {
     if (!credencial) throw new ErrorApi('Conéctate una vez a tu computadora para publicar desde el celular.', 401)
-    const quien: Record<string, string> = 'llave' in credencial ? { authorization: `Bearer ${credencial.llave}` } : { 'x-sloth-clave': credencial.clave, 'x-sloth-equipo': credencial.equipo }
+    const quien: Record<string, string> = 'llave' in credencial ? { authorization: `Bearer ${credencial.llave}` } : { 'x-lafabrica-clave': credencial.clave, 'x-lafabrica-equipo': credencial.equipo }
     r = await fetch(`${COBRO}/comunidad/archivo`, { method: 'PUT', headers: { ...quien, 'content-type': tipo }, body: cuerpo })
   }
   const j = (await r.json().catch(() => ({}))) as { llave?: string; url?: string; error?: string }

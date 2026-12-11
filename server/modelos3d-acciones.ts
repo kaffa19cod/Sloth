@@ -154,7 +154,7 @@ export function modelos3dAcciones(d: Dependencias) {
       )
       const args = ['-B', '-X', 'utf8', join(d.biblioteca, 'scripts', 'modelos.py'), 'importar', archivo, '--nombre', nombre, '--categoria', categoria, '--proyecto', join(tmp, 'proyecto')]
       if (licencia) args.push('--licencia', licencia)
-      const r = await run(d.python(), args, tmp, { SLOTH_SKILLS: dirname(d.biblioteca) })
+      const r = await run(d.python(), args, tmp, { FABRICA_SKILLS: dirname(d.biblioteca) })
       const id = /^importado: (\S+)$/m.exec(r.salida)?.[1]
       if (r.codigo !== 0 || !id) return json(res, 500, { error: cola(r.salida) || 'No se pudo importar el modelo.' })
       return json(res, 200, { id })

@@ -16,7 +16,7 @@ export interface Conexion {
   version: string
 }
 
-const CLAVE = 'sloth.conexion'
+const CLAVE = 'lafabrica.conexion'
 
 const guardado = {
   leer: async (): Promise<string | null> => (Platform.OS === 'web' ? globalThis.localStorage?.getItem(CLAVE) ?? null : SecureStore.getItemAsync(CLAVE)),
@@ -73,8 +73,8 @@ export async function conectar(destino: Destino): Promise<Conexion> {
         mensaje = ((await r.json().catch(() => ({}))) as { error?: string }).error ?? ''
         continue
       }
-      const hola = (await r.json()) as { sloth?: boolean; equipo?: string; version?: string }
-      if (!hola.sloth) continue
+      const hola = (await r.json()) as { lafabrica?: boolean; equipo?: string; version?: string }
+      if (!hola.lafabrica) continue
       const nueva: Conexion = { base, llave: destino.llave, equipo: hola.equipo ?? 'tu computadora', version: hola.version ?? '' }
       await guardado.escribir(JSON.stringify(nueva))
       actual = nueva

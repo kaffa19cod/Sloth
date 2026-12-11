@@ -7,7 +7,7 @@ import type { SessionMeta } from '../shared/types.ts'
 import { carpetasDelHilo, moverProyectos, pendientes, rutaReal } from './borrar-hilo.ts'
 
 test('un chat borra sus versiones y conserva carpetas compartidas, elegidas y enlaces', async (t) => {
-  const cwd = mkdtempSync(join(tmpdir(), 'sloth-borrado-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'lafabrica-borrado-'))
   t.after(() => rmSync(cwd, { recursive: true, force: true }))
   const hilo: SessionMeta = {
     id: 'original', cwd, cardId: 'video', model: 'codex:prueba', title: 'Video',
@@ -29,9 +29,9 @@ test('un chat borra sus versiones y conserva carpetas compartidas, elegidas y en
 })
 
 test('lo que no se pudo borrar se anota y se borra al reintentar; lo que no apartó moverProyectos, nunca', async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-pendientes-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-pendientes-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  const apartada = join(dir, '.sloth-borrando-1234')
+  const apartada = join(dir, '.lafabrica-borrando-1234')
   const ajena = join(dir, 'mis-videos')
   mkdirSync(apartada)
   mkdirSync(ajena)
@@ -39,7 +39,7 @@ test('lo que no se pudo borrar se anota y se borra al reintentar; lo que no apar
   const p = pendientes(lista)
   p.anotar([apartada])
   // Alguien escribió a mano otra carpeta en la lista: no se toca.
-  writeFileSync(lista, JSON.stringify([apartada, ajena, 'relativa/.sloth-borrando-x']))
+  writeFileSync(lista, JSON.stringify([apartada, ajena, 'relativa/.lafabrica-borrando-x']))
   assert.deepEqual(await p.reintentar(), [])
   assert.equal(existsSync(apartada), false)
   assert.equal(existsSync(ajena), true)

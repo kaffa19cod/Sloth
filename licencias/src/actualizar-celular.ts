@@ -47,7 +47,7 @@ async function ultima(req: Request, env: Env): Promise<Response> {
   if (!guardada) return new Response(null, { status: 204, headers: COMUNES })
   const { manifiesto, firma } = await guardada.json<Publicada>()
   if (req.headers.get('expo-current-update-id') === (JSON.parse(manifiesto) as { id: string }).id) return new Response(null, { status: 204, headers: COMUNES })
-  const limite = `sloth-${crypto.randomUUID()}`
+  const limite = `lafabrica-${crypto.randomUUID()}`
   const cuerpo = [`--${limite}`, 'content-disposition: form-data; name="manifest"', 'content-type: application/json; charset=utf-8', `expo-signature: ${firma}`, '', manifiesto, `--${limite}--`, ''].join('\r\n')
   return new Response(cuerpo, { headers: { ...COMUNES, 'content-type': `multipart/mixed; boundary=${limite}` } })
 }

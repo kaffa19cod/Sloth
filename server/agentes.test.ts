@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 // Las piezas van a una carpeta de prueba: `agentes.ts` la lee al importarse.
-const appdata = mkdtempSync(join(tmpdir(), 'sloth-agentes-'))
+const appdata = mkdtempSync(join(tmpdir(), 'lafabrica-agentes-'))
 process.env.APPDATA = appdata
 const { cabe, descartarRoto, masNueva, rutaAgente, versionVisible, entornoInstalacionNpm } = await import('./agentes.ts')
 const { correr } = await import('./version.ts')
@@ -23,10 +23,10 @@ test('npm instala una pieza local sin EALLOWSCRIPTS con la política heredada sa
   const destino = join(appdata, 'instalacion-local')
   mkdirSync(origen, { recursive: true })
   mkdirSync(destino, { recursive: true })
-  writeFileSync(join(origen, 'package.json'), JSON.stringify({ name: 'sloth-pieza-prueba', version: '1.0.0' }))
+  writeFileSync(join(origen, 'package.json'), JSON.stringify({ name: 'lafabrica-pieza-prueba', version: '1.0.0' }))
   const heredado = { ...process.env, npm_config_allow_scripts: 'opencode-ai' }
   await correr(`npm install --prefix "${destino}" --no-save --no-audit --no-fund --ignore-scripts --offline --install-links --package-lock=false "${origen}"`, destino, { ...heredado, ...entornoInstalacionNpm(heredado) })
-  assert.ok(existsSync(join(destino, 'node_modules', 'sloth-pieza-prueba', 'package.json')))
+  assert.ok(existsSync(join(destino, 'node_modules', 'lafabrica-pieza-prueba', 'package.json')))
 })
 test.after(() => rmSync(appdata, { recursive: true, force: true }))
 

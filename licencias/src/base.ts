@@ -248,7 +248,7 @@ export const EQUIPOS = 2
 const VISTO = 30 * DIA
 /** 32 letras y números sin los que se confunden (0, 1, I, O). */
 const ALFABETO = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-export const CLAVE = /^SLOTH(-[2-9A-HJ-NP-Z]{4}){4}$/
+export const CLAVE = /^FABRICA(-[2-9A-HJ-NP-Z]{4}){4}$/
 export const EQUIPO = /^[\w-]{8,64}$/
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 /** Quién vende, al pie de cada correo (art. 76 Bis III de la LFPC): su nombre, domicilio y contacto están en los términos de la página, no aquí. */
@@ -292,13 +292,13 @@ export async function apoyaHoy(env: Env, email: string): Promise<boolean> {
 }
 
 /**
- * Si quien pregunta apoya hoy: la app manda su clave y su computadora (`x-sloth-clave`, `x-sloth-equipo`); la clave vale
+ * Si quien pregunta apoya hoy: la app manda su clave y su computadora (`x-lafabrica-clave`, `x-lafabrica-equipo`); la clave vale
  * en esa computadora y su correo tiene un apoyo vigente (mensual, de 6 o 12 meses o de una vez) o un lugar gratis de por vida.
  */
 export async function apoya(req: Request, env: Env): Promise<boolean> {
   if (gratis(env)) return true
-  const clave = (req.headers.get('x-sloth-clave') ?? '').replace(/\s+/g, '').toUpperCase()
-  const equipo = req.headers.get('x-sloth-equipo') ?? ''
+  const clave = (req.headers.get('x-lafabrica-clave') ?? '').replace(/\s+/g, '').toUpperCase()
+  const equipo = req.headers.get('x-lafabrica-equipo') ?? ''
   if (!CLAVE.test(clave) || !EQUIPO.test(equipo)) return false
   const ahora = Date.now()
   const suya = await env.DB.prepare('SELECT l.email, l.estado, l.pagado_hasta FROM licencias l JOIN equipos e ON e.clave = l.clave WHERE l.clave = ? AND e.equipo = ?')
@@ -356,9 +356,9 @@ export function equipoDe(c: Record<string, unknown>): string {
   return equipo
 }
 
-/** `SLOTH-XXXX-XXXX-XXXX-XXXX`: 80 bits al azar. */
+/** `FABRICA-XXXX-XXXX-XXXX-XXXX`: 80 bits al azar. */
 export function nuevaClave(): string {
-  return `SLOTH-${letras(16).match(/.{4}/g)!.join('-')}`
+  return `FABRICA-${letras(16).match(/.{4}/g)!.join('-')}`
 }
 
 /** `n` letras y números al azar de `ALFABETO` (5 bits cada uno). */
@@ -403,7 +403,7 @@ export async function vigilar(env: Env, email: string, motivo: string, bloqueada
 
 /** La conexión de quien pide, resumida: para su cupo, sin guardar su IP. */
 export async function conexion(req: Request): Promise<string> {
-  return `ip:${await resumen(`sloth:${redDe(req.headers.get('cf-connecting-ip') ?? '')}`)}`
+  return `ip:${await resumen(`lafabrica:${redDe(req.headers.get('cf-connecting-ip') ?? '')}`)}`
 }
 
 /** `texto` resumido (SHA-256, sus primeros 12 bytes en hex): para contar sin guardar la IP ni el correo. */
@@ -509,7 +509,7 @@ export async function correo(env: Env, para: string, asunto: string, parrafos: s
       method: 'POST',
       // Resend pide un User-Agent, y el fetch de un Worker no manda ninguno. La llave de idempotencia, la misma en cada
       // intento de este correo, evita mandarlo dos veces si un intento sí llegó pero su respuesta no.
-      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json', 'user-agent': 'sloth-licencias', 'idempotency-key': llave },
+      headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, 'content-type': 'application/json', 'user-agent': 'lafabrica-licencias', 'idempotency-key': llave },
       body: cuerpo
     })
     if (r.ok) return true

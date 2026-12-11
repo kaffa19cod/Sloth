@@ -19,4 +19,4 @@ arranca: la primera vez tarda unos minutos, porque se baja entera.
 - Lo que GitHub te regala cada mes alcanza para unas 30 horas en este Codespace de 4 núcleos. Cuánto llevas:
   [github.com/settings/billing](https://github.com/settings/billing).
 
-Si algo falla, lo que pasó está en `/workspaces/.sloth-nube/sloth-nube.log`.
+Si algo falla, lo que pasó está en `/workspaces/.lafabrica-nube/lafabrica-nube.log`.

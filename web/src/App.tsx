@@ -201,7 +201,7 @@ export function App() {
         const socket = ws
         socket.send(JSON.stringify({ type: 'subscribe', sessionId: abierto.current }))
         setConnected(true)
-        dispatchEvent(new CustomEvent('sloth-conexion', { detail: true }))
+        dispatchEvent(new CustomEvent('lafabrica-conexion', { detail: true }))
         try {
           const state = await api('/api/state')
           espera = 800
@@ -214,7 +214,7 @@ export function App() {
           eventos.conexion(true)
           setFalloEstado('')
           // Mientras no hubo conexión no llegaron avisos: los paneles de etapas vuelven a leer su avance.
-          dispatchEvent(new CustomEvent('sloth-etapas')) // panel de etapas
+          dispatchEvent(new CustomEvent('lafabrica-etapas')) // panel de etapas
         } catch (e) {
           // Sin el estado la app se queda vacía: se dice abajo en la barra y se vuelve a intentar al reconectar.
           setFalloEstado(`No se pudo leer el estado de La Fábrica: ${e instanceof Error ? e.message : String(e)}`)
@@ -224,7 +224,7 @@ export function App() {
       ws.onclose = (e) => {
         setConnected(false)
         // Desde la web, `ConexionWeb` lo dice si tarda (4001: este dispositivo se quitó en Opciones).
-        dispatchEvent(new CustomEvent('sloth-conexion', { detail: e.code === 4001 ? 'quitado' : false }))
+        dispatchEvent(new CustomEvent('lafabrica-conexion', { detail: e.code === 4001 ? 'quitado' : false }))
         eventos.conexion(false)
         // Si este dispositivo fue revocado (4001), no tiene sentido seguir reintentando.
         if (e.code === 4001) return
@@ -241,14 +241,14 @@ export function App() {
         if (push.type === 'cards') setCards(push.cards)
         if (push.type === 'models') setModels(push.models)
         // La sección Ideas escucha sus avisos (cada paso de la investigación, lo que escribe Claude) donde esté.
-        if (push.type === 'ideas') dispatchEvent(new CustomEvent('sloth-ideas', { detail: push })) // ideas
-        if (push.type === 'comunidad') dispatchEvent(new CustomEvent('sloth-comunidad')) // comunidad
+        if (push.type === 'ideas') dispatchEvent(new CustomEvent('lafabrica-ideas', { detail: push })) // ideas
+        if (push.type === 'comunidad') dispatchEvent(new CustomEvent('lafabrica-comunidad')) // comunidad
         if (push.type === 'redes') {
-          dispatchEvent(new CustomEvent('sloth-redes', { detail: push.aviso }))
+          dispatchEvent(new CustomEvent('lafabrica-redes', { detail: push.aviso }))
           if (push.acabo) avisarTanda(push.acabo)
         } // redes
         // Cambió la carpeta de un hilo: su panel de etapas vuelve a leer su avance.
-        if (push.type === 'etapas') dispatchEvent(new CustomEvent('sloth-etapas', { detail: push.sessionId })) // panel de etapas
+        if (push.type === 'etapas') dispatchEvent(new CustomEvent('lafabrica-etapas', { detail: push.sessionId })) // panel de etapas
         if (push.type === 'avance') setAvances((all) => ({ ...all, [push.sessionId]: push.avance })) // avance
         if (push.type === 'session') {
           eventos.cambio(push.session.id)
@@ -361,9 +361,9 @@ export function App() {
     }
     // El hilo donde tu agente revisó un estilo de la comunidad (`abrirHilo`).
     const hilo = (e: Event) => go({ kind: 'session', id: (e as CustomEvent<string>).detail })
-    addEventListener('sloth-borrador', abrir)
-    addEventListener('sloth-hilo', hilo)
-    return () => (removeEventListener('sloth-borrador', abrir), removeEventListener('sloth-hilo', hilo))
+    addEventListener('lafabrica-borrador', abrir)
+    addEventListener('lafabrica-hilo', hilo)
+    return () => (removeEventListener('lafabrica-borrador', abrir), removeEventListener('lafabrica-hilo', hilo))
   }, []) // estilos compartidos
 
   function dropDraft(id: string) {
@@ -435,8 +435,8 @@ export function App() {
   const [incompletos, setIncompletos] = useState(incompletosGuardados)
   useEffect(() => {
     const oir = (e: Event) => setIncompletos((e as CustomEvent<number>).detail)
-    addEventListener('sloth-estilos-incompletos', oir)
-    return () => removeEventListener('sloth-estilos-incompletos', oir)
+    addEventListener('lafabrica-estilos-incompletos', oir)
+    return () => removeEventListener('lafabrica-estilos-incompletos', oir)
   }, [])
   const esCreador = useEsCreador()
   useEffect(() => {
@@ -468,8 +468,8 @@ export function App() {
     }
     const inicial = setTimeout(pedir, 12_000)
     const t = setInterval(pedir, 120_000)
-    addEventListener('sloth-comunidad-avisos', pedir)
-    return () => (clearTimeout(inicial), clearInterval(t), removeEventListener('sloth-comunidad-avisos', pedir))
+    addEventListener('lafabrica-comunidad-avisos', pedir)
+    return () => (clearTimeout(inicial), clearInterval(t), removeEventListener('lafabrica-comunidad-avisos', pedir))
   }, [])
   const buscar = () => (plegar(false), setTimeout(() => campoBusca.current?.focus()))
   // Un chat nuevo desde cualquier parte, con el cursor ya en su campo: Alt+N en Windows y Linux (también en un navegador,

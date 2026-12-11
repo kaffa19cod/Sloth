@@ -11,7 +11,7 @@ traer y que deje de funcionar con otra versión de La Fábrica.
 
 ## Decisión
 
-- **Un estilo viaja como un archivo `.sloth-estilo`** (`server/estilos.ts`): gzip con un manifiesto y los archivos de su
+- **Un estilo viaja como un archivo `.lafabrica-estilo`** (`server/estilos.ts`): gzip con un manifiesto y los archivos de su
   skill, nada más. Sin lo que cada quien junta (huellas, banco, poses del reel) ni lo que se rehace (`node_modules`,
   `out`), y solo archivos de texto, imágenes, fuentes y audio: ningún programa. Hasta 15 MB. Sin dependencias nuevas
   para La Fábrica: el formato es suyo.

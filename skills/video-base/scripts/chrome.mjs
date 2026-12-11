@@ -133,7 +133,7 @@ process.on('exit', () => {
 
 /** Espera un sitio y devuelve con qué soltarlo. Cada sitio es un archivo con el pid de su dueño en %TEMP%. */
 export async function turnoNavegador({ carpeta = tmpdir(), tope = NAVEGADORES, memoria = freemem, paciencia = PACIENCIA, pausa = 2000 } = {}) {
-  const rutas = Array.from({ length: tope }, (_, i) => join(carpeta, `sloth-navegador-${i}.lock`))
+  const rutas = Array.from({ length: tope }, (_, i) => join(carpeta, `lafabrica-navegador-${i}.lock`))
   for (const limite = Date.now() + paciencia; Date.now() < limite; await new Promise((r) => setTimeout(r, pausa))) {
     const libres = rutas.filter((r) => !ocupado(r))
     if (!libres.length || (libres.length < tope && memoria() < LIBRE)) continue

@@ -202,7 +202,7 @@ export function enVentana(titulo: string, comando: string[], env: Record<string,
 }
 
 function enTerminal(comando: string[], env: Record<string, string> = {}): Promise<void> {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-claude-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-claude-'))
   const fin = join(carpeta, 'fin')
   const guion = join(carpeta, 'Claude Code.command')
   const q = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`

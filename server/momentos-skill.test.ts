@@ -37,7 +37,7 @@ print(json.dumps({"normal": normal("¿Niñez, CAFÉ al 50 %?"), "busca": busca(d
 })
 
 test('Reloj deja los segundos de cada paso en revision/tiempos.json, acabe bien o mal', { skip: !python }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-reloj-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-reloj-'))
   try {
     const r = py(`
 import sys
@@ -61,7 +61,7 @@ sys.exit("✗ falló")
 })
 
 test('la portada con IA de todo estilo: recuerda con qué, y si no llega o falla va la de respaldo', { skip: !python }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-portada-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-portada-'))
   try {
     // Flow sin contestar (nadie escucha en ese puerto): el pedido es de verdad y falla al momento, sin gastar nada.
     const r = spawnSync(
@@ -87,7 +87,7 @@ print(json.dumps({"con": con, "args": args, "recordada": con_imagenes(raiz, None
                   "hecha": hecha is None, "dichos": dichos, "estado": json.loads((raiz / "portada" / "ia.png.json").read_text(encoding="utf-8"))}))
 `,
       ],
-      { encoding: 'utf8', env: { ...process.env, SLOTH_URL: 'http://127.0.0.1:9' } }
+      { encoding: 'utf8', env: { ...process.env, FABRICA_URL: 'http://127.0.0.1:9' } }
     )
     assert.equal(r.status, 0, r.stderr)
     const d = JSON.parse(r.stdout)
@@ -105,7 +105,7 @@ print(json.dumps({"con": con, "args": args, "recordada": con_imagenes(raiz, None
 })
 
 test('el --revisa del documental dice todo lo que falla de una vez, y ✓ cuando está bien', { skip: !conNumpy }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-doc-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-doc-'))
   try {
     mkdirSync(join(dir, 'work', 'tx'), { recursive: true })
     writeFileSync(join(dir, 'remotion.config.ts'), '')
@@ -152,7 +152,7 @@ test('el --revisa del documental dice todo lo que falla de una vez, y ✓ cuando
 })
 
 test('el --revisa de Low-Poly dice todo lo que falla de una vez, y ✓ cuando está bien', { skip: !python }, () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-lowpoly-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-lowpoly-'))
   try {
     writeFileSync(join(dir, 'guion.md'), '# El ciclo del agua\n\nEl sol calienta el mar. El vapor sube y se junta en una nube. Llueve en el monte y un río lo devuelve al mar otra vez.\n')
     const hacer = (m: unknown) => {

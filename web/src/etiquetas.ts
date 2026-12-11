@@ -35,7 +35,7 @@ export const QUOTE_ICON =
   'M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2zM5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'
 
 /** El aviso con el que la conversación le pasa una cita al compositor. */
-export const QUOTE_EVENT = 'sloth:cita'
+export const QUOTE_EVENT = 'lafabrica:cita'
 
 
 /** Lo que enseña la etiqueta de un enlace: el sitio, y el resto en gris. */
@@ -61,5 +61,5 @@ export function invocacion(text: string): { nombre: string; tipo: string; inicio
 }
 
 /** El símbolo del agente de un hilo abre «Pedir una mejora» (`PedirMejora.tsx`) con el hilo y lo que pasó en él. */
-export const MEJORA_EVENT = 'sloth:pedir-mejora'
+export const MEJORA_EVENT = 'lafabrica:pedir-mejora'
 export const pedirMejora = (detalle: { hilo: string; cita?: string }) => dispatchEvent(new CustomEvent(MEJORA_EVENT, { detail: detalle }))

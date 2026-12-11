@@ -103,7 +103,7 @@ test('si Deepgram rechaza una llave al abrir, se anota agotada y se usa la sigui
 test('dicta solo quien apoya hoy: a una cuenta gratis o sin cuenta ni le sale el botón', async () => {
   const pedir = (filas: Parameters<typeof base>[0], ruta: string) =>
     dictado(
-      new Request(`https://cobro.ejemplo${ruta}`, { headers: { 'x-sloth-clave': 'SLOTH-AAAA-BBBB-CCCC-DDDD', 'x-sloth-equipo': '0123456789abcdef0123456789abcdef' } }),
+      new Request(`https://cobro.ejemplo${ruta}`, { headers: { 'x-lafabrica-clave': 'FABRICA-AAAA-BBBB-CCCC-DDDD', 'x-lafabrica-equipo': '0123456789abcdef0123456789abcdef' } }),
       { DB: base(filas), DEEPGRAM_API_KEY: 'llave' } as unknown as Env,
       {} as ExecutionContext,
       new URL(`https://cobro.ejemplo${ruta}`)

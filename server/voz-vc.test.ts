@@ -8,7 +8,7 @@ import { test } from 'node:test'
 import { nombreVc, sinSocio, voicesCloning } from './voz/voices-cloning.ts'
 
 test('una voz clonada con la que no se puede hablar no entra al menú, ni a tu catálogo, y pide otra grabación', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-vc-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-vc-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   // clone_1 es la grabación que no sirve (502 siempre); clone_2, una buena.
   let clonadas = 0

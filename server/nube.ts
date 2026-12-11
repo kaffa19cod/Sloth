@@ -1,6 +1,6 @@
 /**
  * La Fábrica en la nube (ADR 0026): la misma Fábrica de Linux corriendo en un Codespace de GitHub de cada quien
- * (`.devcontainer/`), sin su computadora. `.devcontainer/sloth-nube.sh` la arranca con `SLOTH_NUBE`, la dirección que
+ * (`.devcontainer/`), sin su computadora. `.devcontainer/lafabrica-nube.sh` la arranca con `FABRICA_NUBE`, la dirección que
  * GitHub le da al puerto de La Fábrica (`<codespace>-4848.app.github.dev`). Esa dirección es privada: GitHub solo deja
  * pasar a quien es dueño del Codespace, con su sesión de GitHub. Por eso aquí se atiende como a la propia ventana, con
  * las mismas reglas contra otros sitios (su `Origin` y `Sec-Fetch-Site`).
@@ -12,7 +12,7 @@ import { appendFileSync, statSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage } from 'node:http'
 
 /** La dirección pública de esta Fábrica en la nube, o `null` en una computadora. */
-export const NUBE = nubeDe(process.env.SLOTH_NUBE)
+export const NUBE = nubeDe(process.env.FABRICA_NUBE)
 
 /** Solo un nombre de host (letras, números, guiones y puntos, y si acaso su puerto), sin esquema ni ruta. */
 export function nubeDe(valor: string | undefined): string | null {

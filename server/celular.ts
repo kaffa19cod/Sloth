@@ -23,14 +23,14 @@ import { cuerpo, json } from './http.ts'
 
 type Conf = { activo: boolean; llave: string }
 
-/** El esquema de la app del celular: el QR es un enlace `slothmovil://conectar?…`, que la cámara del celular abre en ella. */
-export const ESQUEMA = 'slothmovil'
+/** El esquema de la app del celular: el QR es un enlace `lafabricamovil://conectar?…`, que la cámara del celular abre en ella. */
+export const ESQUEMA = 'lafabricamovil'
 
 /** Lo que no pasa a La Fábrica: lo que diría que viene de otro sitio, la llave y lo que es solo de esta conexión. */
 const FUERA = new Set(['host', 'origin', 'referer', 'authorization', 'cookie', 'keep-alive', 'proxy-connection', 'transfer-encoding'])
 
 /** Las cabeceras para La Fábrica, como las de un script de esta computadora. Con `subir`, las del WebSocket se quedan. */
-export function cabecerasParaSloth(headers: IncomingHttpHeaders, puerto: number, subir = false): Record<string, string> {
+export function cabecerasParaFabrica(headers: IncomingHttpHeaders, puerto: number, subir = false): Record<string, string> {
   const fuera: Record<string, string> = {}
   for (const [k, v] of Object.entries(headers)) {
     if (v === undefined || FUERA.has(k) || k.startsWith('sec-fetch-')) continue
@@ -121,14 +121,14 @@ export function celular({ app, puerto, version }: { app: string; puerto: number;
     const ok = autorizado(req, url)
     if (ok === 'espera') return void json(res, 429, { error: 'Demasiados intentos con la llave equivocada. Espera unos minutos.' })
     if (!ok) return void json(res, 401, { error: 'La llave no es la de esta Fábrica: vuelve a escanear el QR de Opciones → Tu celular.' })
-    if (url.pathname === '/api/celular/hola') return void json(res, 200, { sloth: true, equipo: hostname(), version })
+    if (url.pathname === '/api/celular/hola') return void json(res, 200, { lafabrica: true, equipo: hostname(), version })
     if (!url.pathname.startsWith('/api/') || url.pathname.startsWith('/api/celular')) return void json(res, 404, { error: 'No existe' })
     url.searchParams.delete('llave')
     reenviar(req, res, url.pathname + url.search)
   })
 
   function reenviar(req: IncomingMessage, res: ServerResponse, ruta: string) {
-    const ida = request({ host: '127.0.0.1', port: puerto, method: req.method, path: ruta, headers: cabecerasParaSloth(req.headers, puerto) }, (vuelta) => {
+    const ida = request({ host: '127.0.0.1', port: puerto, method: req.method, path: ruta, headers: cabecerasParaFabrica(req.headers, puerto) }, (vuelta) => {
       res.writeHead(vuelta.statusCode ?? 502, vuelta.headers)
       vuelta.pipe(res)
     })
@@ -146,15 +146,15 @@ export function celular({ app, puerto, version }: { app: string; puerto: number;
     const url = new URL(req.url ?? '/', 'http://celular')
     const ok = url.pathname === '/ws' && autorizado(req, url) === true
     if (!ok) return void socket.end('HTTP/1.1 401 Unauthorized\r\nconnection: close\r\n\r\n')
-    const sloth = connect(puerto, '127.0.0.1', () => {
-      const cabeceras = Object.entries(cabecerasParaSloth(req.headers, puerto, true)).map(([k, v]) => `${k}: ${v}`)
-      sloth.write(`GET /ws HTTP/1.1\r\n${cabeceras.join('\r\n')}\r\n\r\n`)
-      if (head.length) sloth.write(head)
-      socket.pipe(sloth).pipe(socket)
+    const lafabrica = connect(puerto, '127.0.0.1', () => {
+      const cabeceras = Object.entries(cabecerasParaFabrica(req.headers, puerto, true)).map(([k, v]) => `${k}: ${v}`)
+      lafabrica.write(`GET /ws HTTP/1.1\r\n${cabeceras.join('\r\n')}\r\n\r\n`)
+      if (head.length) lafabrica.write(head)
+      socket.pipe(lafabrica).pipe(socket)
     })
-    const cerrar = () => (socket.destroy(), sloth.destroy(), tuneles.delete(socket))
+    const cerrar = () => (socket.destroy(), lafabrica.destroy(), tuneles.delete(socket))
     tuneles.add(socket)
-    sloth.on('error', cerrar).on('close', cerrar)
+    lafabrica.on('error', cerrar).on('close', cerrar)
     socket.on('error', cerrar).on('close', cerrar)
   })
 

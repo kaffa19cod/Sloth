@@ -5,13 +5,13 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 // skills.ts fija ~/.claude/skills al cargarse: el inicio va a una carpeta de prueba antes de importarlo.
-const casa = mkdtempSync(join(tmpdir(), 'sloth-skills-'))
+const casa = mkdtempSync(join(tmpdir(), 'lafabrica-skills-'))
 process.env.HOME = casa
 process.env.USERPROFILE = casa
 // Y las skills como las trae La Fábrica, que `guardarSkillTuya` no toca.
-const originales = mkdtempSync(join(tmpdir(), 'sloth-originales-'))
+const originales = mkdtempSync(join(tmpdir(), 'lafabrica-originales-'))
 mkdirSync(join(originales, 'video-base'))
-process.env.SLOTH_SKILLS_ORIGINALES = originales
+process.env.FABRICA_SKILLS_ORIGINALES = originales
 const { enlazarSkills, enlazarSkillsCodex, guardarSkillTuya, marcasDe } = await import('./skills.ts')
 
 test('Codex lee las mismas skills que Claude, y una copia vieja sale de sus carpetas', (t) => {
@@ -55,7 +55,7 @@ test('Codex lee las mismas skills que Claude, y una copia vieja sale de sus carp
 })
 
 test('borrar un estilo tuyo guarda su skill en una copia y quita sus enlaces, sin tocar las de La Fábrica', (t) => {
-  const raiz = mkdtempSync(join(tmpdir(), 'sloth-tuya-'))
+  const raiz = mkdtempSync(join(tmpdir(), 'lafabrica-tuya-'))
   t.after(() => rmSync(raiz, { recursive: true, force: true }))
   t.after(() => rmSync(originales, { recursive: true, force: true }))
   const app = join(raiz, 'app')
@@ -79,7 +79,7 @@ test('borrar un estilo tuyo guarda su skill en una copia y quita sus enlaces, si
 })
 
 test('las marcas de una card: la de siempre (marca.json) y una por canal en marcas/', () => {
-  const cwd = mkdtempSync(join(tmpdir(), 'sloth-marcas-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'lafabrica-marcas-'))
   assert.deepEqual(marcasDe(cwd), { base: undefined, otras: [] })
   writeFileSync(join(cwd, 'marca.json'), JSON.stringify({ cierre: { nombre: '@tech' } }))
   assert.deepEqual(marcasDe(cwd), { base: '@tech', otras: [] })
@@ -106,7 +106,7 @@ test('un estilo de la tienda no se enlaza donde lo buscan Claude y Codex, y se l
   assert.ok(existsSync(join(claude, 'de-tienda', 'SKILL.md')) && existsSync(join(codex, 'skills', 'de-tienda', 'SKILL.md')))
 
   mkdirSync(join(app, 'data'), { recursive: true })
-  writeFileSync(join(app, 'data', 'tus-cards.json'), JSON.stringify([{ id: 'de-tienda', skill: 'de-tienda', origen: { publicacion: 'abc', sloth: '0.5.0' } }, { id: 'mio', origen: { sloth: '0.5.0' } }]))
+  writeFileSync(join(app, 'data', 'tus-cards.json'), JSON.stringify([{ id: 'de-tienda', skill: 'de-tienda', origen: { publicacion: 'abc', lafabrica: '0.5.0' } }, { id: 'mio', origen: { lafabrica: '0.5.0' } }]))
   enlazarSkills(app)
   enlazarSkillsCodex(app, [codex])
   assert.ok(!existsSync(join(claude, 'de-tienda')) && !existsSync(join(codex, 'skills', 'de-tienda')))

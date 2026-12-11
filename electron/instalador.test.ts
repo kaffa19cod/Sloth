@@ -13,7 +13,7 @@ import { compresionInstalador } from '../scripts/instalador-config.ts'
 const require = createRequire(import.meta.url)
 
 test('el instalador escribe en La Fábrica aunque Nsis7z no se pueda cargar, y actualizar conserva los datos', { skip: process.platform !== 'win32' }, async (t) => {
-  const base = mkdtempSync(join(tmpdir(), 'sloth-instalador-'))
+  const base = mkdtempSync(join(tmpdir(), 'lafabrica-instalador-'))
   t.after(() => rmSync(base, { recursive: true, force: true }))
   const payload = join(base, 'contenido')
   mkdirSync(payload)
@@ -31,7 +31,7 @@ test('el instalador escribe en La Fábrica aunque Nsis7z no se pueda cargar, y a
   // Usa el empaquetado real de NSIS: sus exclusiones no se aplicaban al ZIP armado a mano de esta prueba.
   const target = Reflect.construct(NsisTarget, [{
     config: { nsis: compresionInstalador }, info: { metadata: {} },
-    appInfo: { sanitizedName: 'sloth', version: '1.0.0' }, compression: 'normal'
+    appInfo: { sanitizedName: 'lafabrica', version: '1.0.0' }, compression: 'normal'
   }, base, 'nsis', { refCount: 0 }])
   const { path: archivo } = await target.buildAppPackage(payload, Arch.x64)
   const plantillas = join(dirname(require.resolve('app-builder-lib/package.json')), 'templates', 'nsis', 'include')

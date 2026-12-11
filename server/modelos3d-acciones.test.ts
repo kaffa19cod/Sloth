@@ -24,7 +24,7 @@ test('el primer mensaje lleva lo pedido y apunta a la skill', () => {
 
 /** Un servidor con las rutas, una biblioteca de mentira y sesiones que apuntan lo que se les manda. */
 async function montar() {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-m3d-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-m3d-'))
   const biblioteca = join(dir, 'skills', 'modelos-3d')
   mkdirSync(join(biblioteca, 'modelos', 'moneda'), { recursive: true })
   writeFileSync(join(biblioteca, 'modelos', 'moneda', 'modelo.json'), '{}')

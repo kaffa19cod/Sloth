@@ -48,7 +48,7 @@ export function Cara({ autor, tam = '' }: { autor?: Autor; tam?: '' | 'chica' | 
   if (autor?.foto) return <img className={clase} src={autor.foto} alt="" />
   if (autor?.creador)
     return (
-      <span className={`${clase} sloth`}>
+      <span className={`${clase} lafabrica`}>
         <img src="/icon.svg" alt="" />
       </span>
     )

@@ -36,36 +36,36 @@ function cobro() {
 
 test('la licencia firmada dice si el correo apoya hoy, también cuando no: quien deja de pagar lo deja de hacer', async () => {
   const c = cobro()
-  c.fila('SLOTH-AAAA-AAAA-AAAA-AAAA', 'mensual@x.com', 'mensual', 'authorized', manana)
-  c.fila('SLOTH-BBBB-BBBB-BBBB-BBBB', 'cancelo@x.com', 'mensual', 'cancelled', manana)
-  c.fila('SLOTH-CCCC-CCCC-CCCC-CCCC', 'vida@x.com', 'gratis', 'gratis', null)
-  c.fila('SLOTH-DDDD-DDDD-DDDD-DDDD', 'vencio@x.com', 'mensual', 'cancelled', ayer)
-  c.fila('SLOTH-EEEE-EEEE-EEEE-EEEE', 'cuenta@x.com', 'cuenta', 'gratis', null)
-  assert.equal((await c.firmado('SLOTH-AAAA-AAAA-AAAA-AAAA')).apoya, true, 'al día')
-  assert.equal((await c.firmado('SLOTH-BBBB-BBBB-BBBB-BBBB')).apoya, true, 'canceló, pero lo pagado no vence')
-  assert.equal((await c.firmado('SLOTH-CCCC-CCCC-CCCC-CCCC')).apoya, true, 'su lugar gratis de por vida')
-  assert.equal((await c.firmado('SLOTH-DDDD-DDDD-DDDD-DDDD')).apoya, false, 'lo pagado ya venció')
+  c.fila('FABRICA-AAAA-AAAA-AAAA-AAAA', 'mensual@x.com', 'mensual', 'authorized', manana)
+  c.fila('FABRICA-BBBB-BBBB-BBBB-BBBB', 'cancelo@x.com', 'mensual', 'cancelled', manana)
+  c.fila('FABRICA-CCCC-CCCC-CCCC-CCCC', 'vida@x.com', 'gratis', 'gratis', null)
+  c.fila('FABRICA-DDDD-DDDD-DDDD-DDDD', 'vencio@x.com', 'mensual', 'cancelled', ayer)
+  c.fila('FABRICA-EEEE-EEEE-EEEE-EEEE', 'cuenta@x.com', 'cuenta', 'gratis', null)
+  assert.equal((await c.firmado('FABRICA-AAAA-AAAA-AAAA-AAAA')).apoya, true, 'al día')
+  assert.equal((await c.firmado('FABRICA-BBBB-BBBB-BBBB-BBBB')).apoya, true, 'canceló, pero lo pagado no vence')
+  assert.equal((await c.firmado('FABRICA-CCCC-CCCC-CCCC-CCCC')).apoya, true, 'su lugar gratis de por vida')
+  assert.equal((await c.firmado('FABRICA-DDDD-DDDD-DDDD-DDDD')).apoya, false, 'lo pagado ya venció')
   // La cuenta gratis sigue abriendo la comunidad (`activa`), pero no apoya.
-  assert.deepEqual(await c.firmado('SLOTH-EEEE-EEEE-EEEE-EEEE').then((d) => [d.activa, d.apoya]), [true, false])
+  assert.deepEqual(await c.firmado('FABRICA-EEEE-EEEE-EEEE-EEEE').then((d) => [d.activa, d.apoya]), [true, false])
 })
 
 test('quien apoyó desde la tienda sigue con la clave de su cuenta gratis: apoya mientras dure el apoyo de su correo', async () => {
   const c = cobro()
-  c.fila('SLOTH-GGGG-GGGG-GGGG-GGGG', 'tienda@x.com', 'cuenta', 'gratis', null)
-  c.fila('SLOTH-HHHH-HHHH-HHHH-HHHH', 'tienda@x.com', 'mensual', 'authorized', manana)
-  assert.equal((await c.firmado('SLOTH-GGGG-GGGG-GGGG-GGGG')).apoya, true)
+  c.fila('FABRICA-GGGG-GGGG-GGGG-GGGG', 'tienda@x.com', 'cuenta', 'gratis', null)
+  c.fila('FABRICA-HHHH-HHHH-HHHH-HHHH', 'tienda@x.com', 'mensual', 'authorized', manana)
+  assert.equal((await c.firmado('FABRICA-GGGG-GGGG-GGGG-GGGG')).apoya, true)
   // Dejó de pagar y lo pagado se acabó.
-  c.db.prepare("UPDATE licencias SET estado = 'cancelled', pagado_hasta = ? WHERE clave = 'SLOTH-HHHH-HHHH-HHHH-HHHH'").run(ayer)
-  assert.equal((await c.firmado('SLOTH-GGGG-GGGG-GGGG-GGGG')).apoya, false)
+  c.db.prepare("UPDATE licencias SET estado = 'cancelled', pagado_hasta = ? WHERE clave = 'FABRICA-HHHH-HHHH-HHHH-HHHH'").run(ayer)
+  assert.equal((await c.firmado('FABRICA-GGGG-GGGG-GGGG-GGGG')).apoya, false)
 })
 
 test('cancelar también respeta el tope de computadoras y no firma para un tercer equipo', async () => {
   const c = cobro()
-  c.fila('SLOTH-KKKK-KKKK-KKKK-KKKK', 'fundador@x.com', 'gratis', 'gratis', null)
+  c.fila('FABRICA-KKKK-KKKK-KKKK-KKKK', 'fundador@x.com', 'gratis', 'gratis', null)
   const eq2 = '1f8fad5bd9cb469fa16570867728950e'
   const eq3 = '2f8fad5bd9cb469fa16570867728950e'
-  await c.firmado('SLOTH-KKKK-KKKK-KKKK-KKKK', EQUIPO)
-  await c.firmado('SLOTH-KKKK-KKKK-KKKK-KKKK', eq2)
-  const r = await worker.fetch(new Request('https://cobro.x/cancelar', { method: 'POST', body: JSON.stringify({ clave: 'SLOTH-KKKK-KKKK-KKKK-KKKK', equipo: eq3 }) }), c.env as never, ctx)
+  await c.firmado('FABRICA-KKKK-KKKK-KKKK-KKKK', EQUIPO)
+  await c.firmado('FABRICA-KKKK-KKKK-KKKK-KKKK', eq2)
+  const r = await worker.fetch(new Request('https://cobro.x/cancelar', { method: 'POST', body: JSON.stringify({ clave: 'FABRICA-KKKK-KKKK-KKKK-KKKK', equipo: eq3 }) }), c.env as never, ctx)
   assert.equal(r.status, 409)
 })

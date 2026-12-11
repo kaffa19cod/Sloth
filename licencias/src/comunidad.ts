@@ -1,7 +1,7 @@
 /**
  * La comunidad de La Fábrica: lo que la gente hace con La Fábrica y cómo lo hace, en un feed como el de Skool
  * (`web/src/Comunidad.tsx`). Entra quien tiene una clave activa (una cuenta gratis o un apoyo) en una computadora que ya la usa (las cabeceras
- * `x-sloth-clave` y `x-sloth-equipo`, que pone `server/comunidad.ts`), y el creador, con su llave (`delCreador`): él fija,
+ * `x-lafabrica-clave` y `x-lafabrica-equipo`, que pone `server/comunidad.ts`), y el creador, con su llave (`delCreador`): él fija,
  * borra lo de cualquiera, publica en Anuncios, dice cómo va cada mejora y revisa lo reportado. De cada miembro se ve su
  * `id`, su nombre y su foto, nunca su clave.
  *
@@ -103,9 +103,9 @@ const PESO = { imagen: 10 * 1024 * 1024, video: 50 * 1024 * 1024, estilo: 15 * 1
 /** Lo que se sube y no es un adjunto por sí solo: el hilo de una prueba y el `.glb` de un modelo 3D, que van dentro del suyo. */
 type Suelto = 'hilo' | 'glb'
 const TIPOS: Record<string, { tipo: AdjuntoComunidad['tipo'] | Suelto; ext: string }> = {
-  'application/x-sloth-estilo': { tipo: 'estilo', ext: 'estilo' },
+  'application/x-lafabrica-estilo': { tipo: 'estilo', ext: 'estilo' },
   // Un modelo 3D de la biblioteca de su autor (`server/modelos3d-comunidad.ts`).
-  'application/x-sloth-modelo': { tipo: 'modelo', ext: 'modelo' },
+  'application/x-lafabrica-modelo': { tipo: 'modelo', ext: 'modelo' },
   // El modelo para girarlo en su publicación: lo exporta el visor de su autor, quieto en su foto. Solo datos, sin código.
   'model/gltf-binary': { tipo: 'glb', ext: 'glb' },
   // La evidencia de la prueba de un estilo: el hilo donde se hizo su video (`server/prueba-estilo.ts`).
@@ -322,8 +322,8 @@ async function quien(req: Request, env: Env): Promise<Miembro> {
   const ahora = Date.now()
   let clave = CREADOR
   if (!delCreador(req, env)) {
-    clave = (req.headers.get('x-sloth-clave') ?? '').replace(/\s+/g, '').toUpperCase()
-    const equipo = req.headers.get('x-sloth-equipo') ?? ''
+    clave = (req.headers.get('x-lafabrica-clave') ?? '').replace(/\s+/g, '').toUpperCase()
+    const equipo = req.headers.get('x-lafabrica-equipo') ?? ''
     const fila =
       CLAVE.test(clave) && EQUIPO.test(equipo)
         ? await env.DB.prepare(

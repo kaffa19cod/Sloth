@@ -3,8 +3,8 @@ El modelo de vectores de La Fábrica (multilingual-e5, `python/procesos/vectores
 `huellas.py` no lo cargue otra vez: con el proceso de siempre, buscar o revisar un texto nuevo tarda ~18 s (importar
 torch y leer el modelo); aquí, menos de un segundo.
 
-Lo arranca `vectorizar()` de sloth.py la primera vez que hace falta (y `nuevo.py`, al crear un video, para que ya esté
-listo). Corre con el Python de La Fábrica, escucha en un puerto local que anota en %TEMP%/sloth-vectores.json y se cierra
+Lo arranca `vectorizar()` de lafabrica.py la primera vez que hace falta (y `nuevo.py`, al crear un video, para que ya esté
+listo). Corre con el Python de La Fábrica, escucha en un puerto local que anota en %TEMP%/lafabrica-vectores.json y se cierra
 solo tras 10 min sin pedidos. Cada pedido es una línea JSON como la entrada de un proceso de La Fábrica
 (`{"files": [...], "options": {...}}`) y contesta otra con la respuesta de `vectores.process`, o `{"error": "..."}`.
 
@@ -20,9 +20,9 @@ import tempfile
 import time
 from pathlib import Path
 
-# Como en sloth.py: los de SLOTH_PROCESOS o, sin ella, los de la app donde vive esta skill.
-PROCESOS = Path(os.environ.get("SLOTH_PROCESOS") or Path(__file__).resolve().parents[3] / "python" / "procesos")
-PUERTO = Path(tempfile.gettempdir()) / "sloth-vectores.json"
+# Como en lafabrica.py: los de FABRICA_PROCESOS o, sin ella, los de la app donde vive esta skill.
+PROCESOS = Path(os.environ.get("FABRICA_PROCESOS") or Path(__file__).resolve().parents[3] / "python" / "procesos")
+PUERTO = Path(tempfile.gettempdir()) / "lafabrica-vectores.json"
 # Ocupa ~1 GB: se va antes de los renders (las búsquedas de un video caen en sus primeros minutos).
 INACTIVO = 10 * 60
 
@@ -56,7 +56,7 @@ def main() -> None:
     servidor.listen(8)
     servidor.settimeout(60)
     # Carga el modelo antes de anunciarse: el primer pedido ya no espera.
-    from sloth import MODELOS as modelos
+    from lafabrica import MODELOS as modelos
     if vectores.E5.installed(modelos):
         vectores.encode(["query: hola"], vectores.E5.folder(modelos), "cpu")
     temporal = PUERTO.with_suffix(".tmp")

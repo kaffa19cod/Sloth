@@ -61,7 +61,7 @@ export default {
 
     // Lo que baja Instagram: sin secreto, pero solo con la ruta exacta.
     if (que === 'v' && (req.method === 'GET' || req.method === 'HEAD')) return servir(env, ref, req)
-    if (!(await esSloth(req, env))) return json({ error: 'No' }, 401)
+    if (!(await esFabrica(req, env))) return json({ error: 'No' }, 401)
 
     try {
       // Con cuándo caduca el token (si Instagram lo dijo al renovarlo) y por qué falló la última renovación: La Fábrica avisa.
@@ -327,7 +327,7 @@ async function ig<T = unknown>(ruta: string, token: string, datos?: Record<strin
   throw res.status >= 500 || json.error?.is_transient ? new Pasajero(texto) : new Error(texto)
 }
 
-async function esSloth(req: Request, env: Env) {
+async function esFabrica(req: Request, env: Env) {
   // Sin el secreto puesto, nadie pasa: si no, `Bearer undefined` abriría la puerta.
   if (!env.SECRETO) return false
   const dado = new TextEncoder().encode(req.headers.get('authorization') ?? '')

@@ -9,7 +9,7 @@ import { conRutas, IMAGE_TYPES, type AgentOptions, type AgentRun, type SkillRef 
 import { comandoAgente } from './agentes.ts'
 import { cuentaConVentana } from './cuenta-ventana.ts'
 import { guardar } from './disco.ts'
-import { conSkill, instrucciones, mcpSloth } from './instrucciones.ts'
+import { conSkill, instrucciones, mcpFabrica } from './instrucciones.ts'
 import { matarArbol } from './rpc-lineas.ts'
 
 /**
@@ -23,15 +23,15 @@ import { matarArbol } from './rpc-lineas.ts'
  */
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const EXTENSION = join(APP, 'data', 'pi', 'sloth-extension.ts')
-const LOGIN = join(APP, 'data', 'pi', 'sloth-login.ts')
+const EXTENSION = join(APP, 'data', 'pi', 'lafabrica-extension.ts')
+const LOGIN = join(APP, 'data', 'pi', 'lafabrica-login.ts')
 /** Pi solo para iniciar sesión: sin sesión ni lo que carga para trabajar. */
 const ARGS_LOGIN = ['--no-session', '--no-skills', '--no-context-files', '--no-prompt-templates', '--no-extensions', '--extension']
 
-/** La extensión: registra los MCP del hilo, que le llegan en `SLOTH_MCP`, con sus herramientas a la vista del modelo. */
+/** La extensión: registra los MCP del hilo, que le llegan en `FABRICA_MCP`, con sus herramientas a la vista del modelo. */
 const FUENTE = `// La escribe La Fábrica (server/pi.ts) cada vez que abre Pi: no la edites.
 export default function (pi: any) {
-  const servidores = JSON.parse(process.env.SLOTH_MCP || '{}')
+  const servidores = JSON.parse(process.env.FABRICA_MCP || '{}')
   for (const [nombre, s] of Object.entries(servidores)) pi.registerMcpServer(nombre, { ...(s as object), exposure: 'direct' })
 }
 `
@@ -53,8 +53,8 @@ export default function (pi: any) {
   pi.on('session_start', (_e: unknown, ctx: any) => {
     const antes = fecha()
     let tui: any
-    ctx.ui.setWidget('sloth', (t: any) => ((tui = t), { render: () => [], invalidate() {} }))
-    ctx.ui.setWidget('sloth', undefined)
+    ctx.ui.setWidget('lafabrica', (t: any) => ((tui = t), { render: () => [], invalidate() {} }))
+    ctx.ui.setWidget('lafabrica', undefined)
     ctx.ui.setEditorText('/login')
     // Mientras Pi arranca, el Enter deja el texto donde está: se repite hasta que lo toma.
     const enter = setInterval(() => {
@@ -155,7 +155,7 @@ class Rpc {
   }
 
   orden(type: string, datos: Record<string, unknown> = {}, espera = 60_000): Promise<any> {
-    const id = `sloth-${++this.n}`
+    const id = `lafabrica-${++this.n}`
     return new Promise((ok, mal) => {
       const reloj = espera ? setTimeout(() => (this.esperas.delete(id), mal(new Error(`Pi no contestó a tiempo (${type}).`))), espera) : undefined
       this.esperas.set(id, (r) => {
@@ -264,7 +264,7 @@ export function startPi(opts: AgentOptions): AgentRun {
 
   const { provider, modelId } = modeloDe(opts.model)
   const args = ['--extension', extension(), '--append-system-prompt', instrucciones(), ...(opts.resume ? ['--session', opts.resume] : [])]
-  const env = { ...entornoAgente('pi'), SLOTH_MCP: JSON.stringify(mcpSloth(opts.lote, opts.hilo)) }
+  const env = { ...entornoAgente('pi'), FABRICA_MCP: JSON.stringify(mcpFabrica(opts.lote, opts.hilo)) }
   rpc = new Rpc(args, opts.cwd, env, oir, (code) => {
     const habia = busy
     if (busy) {
@@ -406,7 +406,7 @@ export const cuentaPi = cuentaConVentana('pi', {
   async estado() {
     // Quién: los proveedores que tiene conectados («deepseek, anthropic»).
     const proveedores = [...new Set((await modelosPi()).map((m) => modeloDe(m.id).provider))]
-    return { conectada: proveedores.length > 0, quien: proveedores.join(', ') || undefined, llavesSloth: llavesPrestables('pi') }
+    return { conectada: proveedores.length > 0, quien: proveedores.join(', ') || undefined, llavesFabrica: llavesPrestables('pi') }
   }
 })
 

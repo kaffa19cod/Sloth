@@ -37,7 +37,7 @@ def huella(*partes) -> str:
 
 
 def pedir(ruta: str, datos: dict | None = None) -> dict:
-    url = os.environ.get("SLOTH_URL", "http://127.0.0.1:4848") + ruta
+    url = os.environ.get("FABRICA_URL", "http://127.0.0.1:4848") + ruta
     pedido = urllib.request.Request(url, data=json.dumps(datos).encode() if datos else None,
                                     headers={"content-type": "application/json"})
     try:
@@ -99,7 +99,7 @@ def palabras(raiz: Path, reloj) -> list[dict]:
         if d.get("clave") == clave:
             return d["palabras"]
     reloj.paso("transcribo la voz…")
-    from sloth import MODELOS, proceso, wav16k  # el Python de La Fábrica y su WhisperX: solo hace falta aquí
+    from lafabrica import MODELOS, proceso, wav16k  # el Python de La Fábrica y su WhisperX: solo hace falta aquí
     v16 = carpeta / "voz.16k.wav"
     wav16k(original, v16)
     t = raiz / "terminos.txt"

@@ -10,7 +10,7 @@ const archivo = () => new File(Paths.document, 'recordado.json')
 
 export async function cargarRecordado() {
   try {
-    const texto = Platform.OS === 'web' ? globalThis.localStorage?.getItem('sloth.recordado') : archivo().exists ? await archivo().text() : null
+    const texto = Platform.OS === 'web' ? globalThis.localStorage?.getItem('lafabrica.recordado') : archivo().exists ? await archivo().text() : null
     datos = texto ? JSON.parse(texto) : {}
   } catch {
     datos = {}
@@ -30,7 +30,7 @@ export function recordar(clave: string, valor: unknown) {
   pendiente = setTimeout(() => {
     const texto = JSON.stringify(datos)
     try {
-      if (Platform.OS === 'web') globalThis.localStorage?.setItem('sloth.recordado', texto)
+      if (Platform.OS === 'web') globalThis.localStorage?.setItem('lafabrica.recordado', texto)
       else void Promise.resolve(archivo().write(texto)).catch(() => {})
     } catch { /* Si no se puede guardar, se elige otra vez la próxima. */ }
   }, 300)

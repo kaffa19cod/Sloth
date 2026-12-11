@@ -9,7 +9,7 @@ import { esIconoValido } from '../iconos'
 import { api, urlDe } from '../api'
 import { useConexion } from '../conexion'
 import { Icono } from '../Icono'
-import { refrescar, useSloth } from '../sloth'
+import { refrescar, useFabrica } from '../lafabrica'
 import { c, radio } from '../tema'
 import { Actualizacion } from '../actualizacion'
 import { Aviso, Cargando, Gamma, Punto } from '../ui'
@@ -19,7 +19,7 @@ export function Estilos() {
   const navigation = useNavigation<NativeStackNavigationProp<Rutas>>()
   // Inicio va sin encabezado: lo de arriba empieza bajo la barra de estado del celular.
   const arriba = useSafeAreaInsets().top
-  const { cards, cargado, enLinea, error } = useSloth()
+  const { cards, cargado, enLinea, error } = useFabrica()
   const conexion = useConexion()
   const [previas, setPrevias] = useState<Record<string, Previa>>({})
   const [tirando, setTirando] = useState(false)

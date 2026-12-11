@@ -5,6 +5,6 @@ import runpy
 import sys
 from pathlib import Path
 
-BASE = (Path(os.environ["SLOTH_SKILLS"]) if os.environ.get("SLOTH_SKILLS") else Path(__file__).resolve().parents[2]) / "video-base" / "scripts"
+BASE = (Path(os.environ["FABRICA_SKILLS"]) if os.environ.get("FABRICA_SKILLS") else Path(__file__).resolve().parents[2]) / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
 runpy.run_path(str(BASE / "fuente.py"), run_name="__main__")

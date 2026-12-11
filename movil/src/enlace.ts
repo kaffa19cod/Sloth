@@ -1,5 +1,5 @@
 /**
- * El enlace del QR de Opciones → Tu celular (`enlaceDe` en `server/celular.ts`): `slothmovil://conectar?d=<ip:puerto>,…&llave=…`.
+ * El enlace del QR de Opciones → Tu celular (`enlaceDe` en `server/celular.ts`): `lafabricamovil://conectar?d=<ip:puerto>,…&llave=…`.
  * Sin dependencias de React Native: lo prueba `enlace.test.ts`.
  */
 
@@ -25,7 +25,7 @@ export function normalizarDireccion(texto: string, puerto = 4849): string {
 
 /** Lo que trae un QR o un enlace pegado; `null` si no es de La Fábrica. */
 export function leerEnlace(texto: string): Destino | null {
-  const m = /^slothmovil:\/\/conectar\?(.*)$/i.exec(texto.trim())
+  const m = /^lafabricamovil:\/\/conectar\?(.*)$/i.exec(texto.trim())
   if (!m) return null
   const params = new URLSearchParams(m[1])
   const llave = params.get('llave') ?? ''

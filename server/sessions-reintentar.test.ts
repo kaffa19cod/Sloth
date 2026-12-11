@@ -9,7 +9,7 @@ import { Sessions } from './sessions.ts'
 
 function preparar(t: test.TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-reintentar-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-reintentar-'))
   const emitir = new Map<string, AgentOptions['onEvent']>()
   const recibido: string[] = []
   const sessions = new Sessions(dir, () => {}, () => {}, () => {}, () => {}, (opts) => {

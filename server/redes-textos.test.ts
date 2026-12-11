@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { textosDelVideo } from './redes/index.ts'
 
 test('el texto de un episodio de El Diff sale de su guion.py, y los package.json no cuentan', (t) => {
-  const d = mkdtempSync(join(tmpdir(), 'sloth-textos-'))
+  const d = mkdtempSync(join(tmpdir(), 'lafabrica-textos-'))
   t.after(() => rmSync(d, { recursive: true, force: true }))
   writeFileSync(join(d, 'guion.py'), 'TITULO = "Sam Altman y la RAM"')
   writeFileSync(join(d, 'package.json'), '{}')
@@ -17,7 +17,7 @@ test('el texto de un episodio de El Diff sale de su guion.py, y los package.json
 })
 
 test('lo que mejor cuenta el video va primero, y sin nada que leer queda vacío', (t) => {
-  const d = mkdtempSync(join(tmpdir(), 'sloth-textos-'))
+  const d = mkdtempSync(join(tmpdir(), 'lafabrica-textos-'))
   t.after(() => rmSync(d, { recursive: true, force: true }))
   assert.equal(textosDelVideo(d), '')
   writeFileSync(join(d, 'notas.txt'), 'n')

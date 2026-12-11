@@ -26,7 +26,7 @@ import { modeloYoutube } from './youtube-modelo.ts'
  * elección explícita de privacidad y subida reanudable. Las credenciales viven en el entorno del usuario, como las
  * llaves de Opciones; el avance y las sesiones de subida, en data/youtube.json. Solo acepta videos terminados de La Fábrica.
  *
- * El canal se conecta con una de dos apps de Google: la de La Fábrica, para quien apoya (`AppSloth`: el cobro guarda su
+ * El canal se conecta con una de dos apps de Google: la de La Fábrica, para quien apoya (`AppFabrica`: el cobro guarda su
  * secreto y canjea cada permiso, `licencias/src/youtube.ts`), o la propia de cada quien, con el JSON que importa.
  */
 const CLIENTE = 'YOUTUBE_CLIENT_ID'
@@ -34,7 +34,7 @@ const SECRETO = 'YOUTUBE_CLIENT_SECRET'
 const REFRESH = 'YOUTUBE_REFRESH_TOKEN'
 const PERMISOS = 'YOUTUBE_SCOPES'
 /** `1` si el canal se conectó con la app de La Fábrica: su permiso se renueva en el cobro, no directo con Google. */
-const CON_SLOTH = 'YOUTUBE_CON_SLOTH'
+const CON_FABRICA = 'YOUTUBE_CON_FABRICA'
 /**
  * El permiso más chico que deja subir (`videos.insert`), poner la miniatura, ver si ya se procesó y programar o mover la
  * fecha (`videos.update`, que no acepta `youtube.upload` ni `youtube.readonly`). Es el único que pide la app de Google de
@@ -43,7 +43,7 @@ const CON_SLOTH = 'YOUTUBE_CON_SLOTH'
  * «Tus videos», que no va en la venta.
  */
 const FORCE_SSL = 'https://www.googleapis.com/auth/youtube.force-ssl'
-const permisosDe = (conLaDeSloth: boolean) => [FORCE_SSL, ...(VENTA || conLaDeSloth ? [] : ['https://www.googleapis.com/auth/youtube.readonly'])].join(' ')
+const permisosDe = (conLaDeFabrica: boolean) => [FORCE_SSL, ...(VENTA || conLaDeFabrica ? [] : ['https://www.googleapis.com/auth/youtube.readonly'])].join(' ')
 const TOKEN = 'https://oauth2.googleapis.com/token'
 type Credenciales = { leer(nombre: string): string; escribir(nombre: string, valor: string | null): void }
 /** `revisado`: cuándo se confirmó con Google que el permiso sigue y se volvió a leer el nombre del canal. */
@@ -51,21 +51,21 @@ type Datos = { cuenta: CuentaYoutube | null; revisado?: number; subidas: Record<
 /** Lo más pronto que «Pasar al ritmo nuevo» pone o mueve una fecha: YouTube pide que falten al menos dos minutos. */
 const MARGEN = 10 * 60_000
 /** Cada cuánto se vuelve a preguntar al cobro si la app de La Fábrica está lista y si esta computadora apoya. */
-const MIRAR_SLOTH = 5 * 60_000
+const MIRAR_FABRICA = 5 * 60_000
 
 /** La app de Google de La Fábrica, en el cobro (`licencias/src/youtube.ts`), con la clave de esta computadora. */
-export interface AppSloth {
+export interface AppFabrica {
   /** Su id y si quien pregunta apoya; `{}` si aún no está lista. */
   info(): Promise<{ cliente?: string; apoya?: boolean }>
   /** Canjea el código de la autorización (`code`, `verifier`, `retorno`) o renueva el permiso (`refresh`). */
   token(cuerpo: Record<string, string>): Promise<Response>
 }
 
-/** `AppSloth` sobre el cobro, con quién eres: la clave de tu apoyo o, en la computadora del creador, su llave. */
-export function appSloth(credencial: () => Credencial | undefined | Promise<Credencial | undefined>, cobro = process.env.SLOTH_COBRO || COBRO): AppSloth {
+/** `AppFabrica` sobre el cobro, con quién eres: la clave de tu apoyo o, en la computadora del creador, su llave. */
+export function appFabrica(credencial: () => Credencial | undefined | Promise<Credencial | undefined>, cobro = process.env.FABRICA_COBRO || COBRO): AppFabrica {
   async function pedir(ruta: string, cuerpo?: Record<string, string>) {
     const c = await credencial()
-    const quien: Record<string, string> = !c ? {} : 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo }
+    const quien: Record<string, string> = !c ? {} : 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo }
     return fetch(`${cobro}${ruta}`, {
       method: cuerpo ? 'POST' : 'GET',
       headers: { ...quien, ...(cuerpo ? { 'content-type': 'application/json' } : {}) },
@@ -84,7 +84,7 @@ export function appSloth(credencial: () => Credencial | undefined | Promise<Cred
 
 export function youtube(app: string, sessions: Sessions, cards: () => Card[], retorno: string, credenciales: Credenciales = {
   leer: (nombre) => process.env[nombre] || leer(nombre), escribir
-}, modelos: () => Model[] = () => [], papelera: typeof aLaPapelera = aLaPapelera, sloth?: AppSloth) {
+}, modelos: () => Model[] = () => [], papelera: typeof aLaPapelera = aLaPapelera, lafabrica?: AppFabrica) {
   const archivo = join(app, 'data', 'youtube.json')
   let datos: Datos = { cuenta: null, subidas: {}, borradores: {} }
   let roto = false
@@ -125,7 +125,7 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
     mkdirSync(join(app, 'data'), { recursive: true })
     guardar(archivo, JSON.stringify(datos, null, 2))
   }
-  let permiso: { state: string; verifier: string; hasta: number; sloth?: boolean } | null = null
+  let permiso: { state: string; verifier: string; hasta: number; lafabrica?: boolean } | null = null
   let error: string | undefined
   let acceso: { token: string; hasta: number } | null = null
   let renovando: Promise<string> | null = null
@@ -136,35 +136,35 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
   let procesando = false
   let eliminando = false
   const conectado = () => !!credenciales.leer(REFRESH)
-  const conSloth = () => credenciales.leer(CON_SLOTH) === '1'
+  const conFabrica = () => credenciales.leer(CON_FABRICA) === '1'
   const puedeProgramar = () => conectado() && credenciales.leer(PERMISOS).split(' ').includes(FORCE_SSL)
   /** Quien guarda algo del canal fuera de aquí (los Shorts de la cola de redes) y lo borra al perder el permiso. */
   const olvidos: ((canal: string) => void)[] = []
-  /** Lo último que dijo el cobro de la app de La Fábrica (`AppSloth.info`). Sin conexión, lo de antes. */
-  let infoSloth: { cliente?: string; apoya?: boolean; leida: number } = { leida: 0 }
-  async function mirarSloth(ya = false) {
-    if (!sloth || (!ya && Date.now() - infoSloth.leida < MIRAR_SLOTH)) return infoSloth
-    try { infoSloth = { ...(await sloth.info()), leida: Date.now() } } catch { infoSloth.leida = Date.now() - MIRAR_SLOTH + 30_000 }
-    return infoSloth
+  /** Lo último que dijo el cobro de la app de La Fábrica (`AppFabrica.info`). Sin conexión, lo de antes. */
+  let infoFabrica: { cliente?: string; apoya?: boolean; leida: number } = { leida: 0 }
+  async function mirarFabrica(ya = false) {
+    if (!lafabrica || (!ya && Date.now() - infoFabrica.leida < MIRAR_FABRICA)) return infoFabrica
+    try { infoFabrica = { ...(await lafabrica.info()), leida: Date.now() } } catch { infoFabrica.leida = Date.now() - MIRAR_FABRICA + 30_000 }
+    return infoFabrica
   }
   function estado(): ConexionYoutube {
     if (permiso && permiso.hasta < Date.now()) { permiso = null; error = 'La conexión con Google venció. Pulsa «Conectar canal» para intentarlo otra vez.' }
     return { cliente: !!credenciales.leer(CLIENTE), cuenta: conectado() ? datos.cuenta : null, conectando: !!permiso || autorizando, error, programar: puedeProgramar(),
-      ...(infoSloth.cliente ? { sloth: { apoya: !!infoSloth.apoya } } : {}), ...(conectado() && conSloth() ? { conSloth: true } : {}) }
+      ...(infoFabrica.cliente ? { lafabrica: { apoya: !!infoFabrica.apoya } } : {}), ...(conectado() && conFabrica() ? { conFabrica: true } : {}) }
   }
   /** Pide el permiso a Google: con la app propia, directo; con la de La Fábrica, por el cobro, que guarda su secreto. */
-  async function canjear(body: Record<string, string>, viaSloth: boolean) {
-    const res = viaSloth
-      ? await sloth!.token(body)
+  async function canjear(body: Record<string, string>, viaFabrica: boolean) {
+    const res = viaFabrica
+      ? await lafabrica!.token(body)
       : await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ client_id: credenciales.leer(CLIENTE), client_secret: credenciales.leer(SECRETO), ...body }), signal: AbortSignal.timeout(30_000) })
     const j = await res.json().catch(() => ({})) as { access_token?: string; refresh_token?: string; expires_in?: number; error?: string; scope?: string }
     if (!res.ok || !j.access_token) {
       // El cobro dice que ya no apoya: el permiso queda, y vuelve a servir al apoyar otra vez.
-      if (viaSloth && res.status === 402) { infoSloth = { ...infoSloth, apoya: false }; throw new Error(j.error ?? 'Conectar YouTube con la app de La Fábrica es para quienes apoyan a La Fábrica.') }
-      if (viaSloth && res.status !== 400) throw new Error(j.error && res.status < 500 ? j.error : 'No hay conexión con el cobro de La Fábrica, que renueva el permiso de YouTube. Reintenta en un momento.')
+      if (viaFabrica && res.status === 402) { infoFabrica = { ...infoFabrica, apoya: false }; throw new Error(j.error ?? 'Conectar YouTube con la app de La Fábrica es para quienes apoyan a La Fábrica.') }
+      if (viaFabrica && res.status !== 400) throw new Error(j.error && res.status < 500 ? j.error : 'No hay conexión con el cobro de La Fábrica, que renueva el permiso de YouTube. Reintenta en un momento.')
       // Retirado en la cuenta de Google: `revisar` lo olvida aquí, con lo leído del canal, en cuanto nada lo usa.
       if (j.error === 'invalid_grant') { retirado = true; error = 'Google retiró el permiso o caducó. Vuelve a conectar el canal.'; setTimeout(() => void revisar(), 0).unref() }
-      throw new Error(error ?? (viaSloth ? 'Google no pudo autorizar el canal. Vuelve a conectarlo.' : 'Google no pudo autorizar el canal. Revisa las credenciales OAuth de escritorio y vuelve a conectarlo.'))
+      throw new Error(error ?? (viaFabrica ? 'Google no pudo autorizar el canal. Vuelve a conectarlo.' : 'Google no pudo autorizar el canal. Revisa las credenciales OAuth de escritorio y vuelve a conectarlo.'))
     }
     acceso = { token: j.access_token, hasta: Date.now() + (j.expires_in ?? 3600) * 1000 }
     return j
@@ -174,7 +174,7 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
     if (renovando) return renovando
     const refresh = credenciales.leer(REFRESH)
     if (!refresh) throw new Error('Conecta tu canal de YouTube en Opciones antes de subir un video.')
-    renovando = (conSloth() ? canjear({ refresh }, true) : canjear({ refresh_token: refresh, grant_type: 'refresh_token' }, false))
+    renovando = (conFabrica() ? canjear({ refresh }, true) : canjear({ refresh_token: refresh, grant_type: 'refresh_token' }, false))
       .then((j) => j.access_token!)
     try { return await renovando } finally { renovando = null }
   }
@@ -186,7 +186,7 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
     const refresh = credenciales.leer(REFRESH)
     credenciales.escribir(REFRESH, null)
     credenciales.escribir(PERMISOS, null)
-    credenciales.escribir(CON_SLOTH, null)
+    credenciales.escribir(CON_FABRICA, null)
     acceso = null
     if (refresh) await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: refresh }), signal: AbortSignal.timeout(10_000) }).catch(() => undefined)
   }
@@ -389,7 +389,7 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
     if (post && eliminando) return json(res, 409, { error: 'Espera a que termine de enviar los videos a la Papelera.' })
     try {
       if (url.pathname === '/api/youtube' && req.method === 'GET') {
-        await mirarSloth()
+        await mirarFabrica()
         return json(res, 200, estado())
       }
       // El calendario sale del registro de YouTube, incluso cuando el MP4 local ya fue enviado a la Papelera.
@@ -524,22 +524,22 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
         credenciales.escribir(CLIENTE, cliente.id)
         credenciales.escribir(SECRETO, cliente.secreto)
         // Conectado con la app de La Fábrica, se queda así: tu app queda lista para cuando la elijas.
-        if (conSloth() && conectado()) return json(res, 200, estado())
+        if (conFabrica() && conectado()) return json(res, 200, estado())
         await olvidarCanal()
         permiso = null
         error = undefined
         return json(res, 200, estado())
       }
-      // `sloth`: con la app de Google de La Fábrica, si apoyas; si no, con la tuya.
+      // `lafabrica`: con la app de Google de La Fábrica, si apoyas; si no, con la tuya.
       if (url.pathname === '/api/youtube/conectar' && post) {
         if (activa || autorizando || recomendar.ocupado()) return json(res, 409, { error: 'Espera a que termine la subida, el análisis o la conexión.' })
-        const conLaDeSloth = (await body(req)).sloth === true
-        const info = conLaDeSloth ? await mirarSloth(true) : undefined
+        const conLaDeFabrica = (await body(req)).lafabrica === true
+        const info = conLaDeFabrica ? await mirarFabrica(true) : undefined
         if (info && !info.cliente) return json(res, 400, { error: 'La app de YouTube de La Fábrica todavía no está lista. Conecta tu propia app de Google.' })
         if (info && !info.apoya) return json(res, 402, { error: 'Conectar YouTube con la app de La Fábrica es para quienes apoyan a La Fábrica. Apoya, o conecta tu propia app de Google.' })
         const id = info ? info.cliente! : credenciales.leer(CLIENTE)
         if (!id) return json(res, 400, { error: 'Importa primero el JSON de las credenciales OAuth de escritorio de Google Cloud.' })
-        permiso = { state: randomBytes(32).toString('base64url'), verifier: randomBytes(32).toString('base64url'), hasta: Date.now() + 10 * 60_000, ...(info ? { sloth: true } : {}) }
+        permiso = { state: randomBytes(32).toString('base64url'), verifier: randomBytes(32).toString('base64url'), hasta: Date.now() + 10 * 60_000, ...(info ? { lafabrica: true } : {}) }
         error = undefined
         const q = new URLSearchParams({ client_id: id, redirect_uri: retorno, response_type: 'code',
           scope: permisosDe(!!info),
@@ -557,7 +557,7 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
           if (url.searchParams.has('error')) throw new Error('No se concedió el permiso a La Fábrica. Puedes conectar el canal de nuevo.')
           const code = url.searchParams.get('code')
           if (!code) throw new Error('Google no devolvió la autorización del canal.')
-          const j = p.sloth
+          const j = p.lafabrica
             ? await canjear({ code, verifier: p.verifier, retorno }, true)
             : await canjear({ code, code_verifier: p.verifier, redirect_uri: retorno, grant_type: 'authorization_code' }, false)
           if (!j.refresh_token) throw new Error('Google no devolvió el permiso para futuras subidas. Vuelve a conectar el canal.')
@@ -565,8 +565,8 @@ export function youtube(app: string, sessions: Sessions, cards: () => Card[], re
           // El permiso de antes no se retira: las variables las comparten La Fábrica instalada y la de desarrollo, y la otra
           // seguiría usándolo. Se retira al pulsar «Desconectar canal».
           credenciales.escribir(REFRESH, j.refresh_token)
-          credenciales.escribir(CON_SLOTH, p.sloth ? '1' : null)
-          credenciales.escribir(PERMISOS, j.scope ?? permisosDe(!!p.sloth))
+          credenciales.escribir(CON_FABRICA, p.lafabrica ? '1' : null)
+          credenciales.escribir(PERMISOS, j.scope ?? permisosDe(!!p.lafabrica))
           datos.cuenta = canal
           datos.revisado = Date.now()
           retirado = false

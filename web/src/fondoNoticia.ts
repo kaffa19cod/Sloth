@@ -66,7 +66,7 @@ export function avanceDe(fondo: FondoComunidad, ahora: number): { desde: string;
   return { desde: new Date(inicio).toISOString(), avance: Math.round(Math.max(0, Math.min(1, (ahora - inicio) / Math.max(1, fin - inicio))) * 1000) / 10 }
 }
 
-const CLAVE = 'sloth-fondo-visto'
+const CLAVE = 'lafabrica-fondo-visto'
 
 export function leerVisto(): Visto | null {
   try {

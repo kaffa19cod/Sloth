@@ -138,7 +138,7 @@ export function olvidarTodo() {
 }
 
 /** Avisa al buscador que una publicación se borró: lo que trajo del Worker ya no vale. */
-export const BORRADA = 'sloth-comunidad-borrada'
+export const BORRADA = 'lafabrica-comunidad-borrada'
 
 /**
  * Lo que el buscador encuentra al instante: el título (o el principio del texto) de cada publicación que puedes ver, sin

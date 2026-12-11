@@ -29,7 +29,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { buscarChrome } = await import(pathToFileURL(join(process.env.SLOTH_SKILLS || join(homedir(), '.claude', 'skills'), 'video-base', 'scripts', 'chrome.mjs')).href);
+const { buscarChrome } = await import(pathToFileURL(join(process.env.FABRICA_SKILLS || join(homedir(), '.claude', 'skills'), 'video-base', 'scripts', 'chrome.mjs')).href);
 
 const [jobsPath, outDir] = process.argv.slice(2);
 if (!jobsPath || !outDir) { console.error('usage: node capture.mjs <jobs.json> <outdir>'); process.exit(1); }

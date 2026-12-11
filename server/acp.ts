@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { extname } from 'node:path'
 import type { AgentEvent, Tokens } from '../shared/types.ts'
 import { conRutas, IMAGE_TYPES, type AgentOptions, type AgentRun, type SkillRef } from './agent.ts'
-import { conSkill, instrucciones, mcpSloth } from './instrucciones.ts'
+import { conSkill, instrucciones, mcpFabrica } from './instrucciones.ts'
 import { RpcLineas } from './rpc-lineas.ts'
 
 /**
@@ -140,7 +140,7 @@ export function conectar(sabor: SaborAcp, opts: AgentOptions, cuenta = sabor.cue
     const ini = await c.rpc.request('initialize', {
       protocolVersion: 1,
       clientCapabilities: { fs: { readTextFile: !!sabor.leeArchivos, writeTextFile: false }, terminal: false },
-      clientInfo: sabor.clientInfo ?? { name: 'sloth', version: '1' }
+      clientInfo: sabor.clientInfo ?? { name: 'lafabrica', version: '1' }
     }, sabor.esperaInicio?.() ?? 180_000)
     if (sabor.autenticar) {
       const sesion = await c.rpc.request('authenticate', { methodId: sabor.autenticar }, 300_000)
@@ -404,7 +404,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
     const r = c.rpc
     const ini = await c.ini
     // Los MCP de La Fábrica, como los pide ACP 1: `env` es una lista.
-    const mcpServers = Object.entries(mcpSloth(opts.lote, opts.hilo)).map(([name, s]) => ({ name, command: s.command, args: s.args ?? [], env: Object.entries(s.env ?? {}).map(([n, value]) => ({ name: n, value })) }))
+    const mcpServers = Object.entries(mcpFabrica(opts.lote, opts.hilo)).map(([name, s]) => ({ name, command: s.command, args: s.args ?? [], env: Object.entries(s.env ?? {}).map(([n, value]) => ({ name: n, value })) }))
     let abierta: { sessionId?: string; configOptions?: OpcionAcp[]; modes?: { currentModeId?: string; availableModes?: { id: string }[] }; models?: { availableModels?: { modelId: string; _meta?: any }[] } } | undefined
     if (opts.resume) {
       const cap = ini?.agentCapabilities ?? {}
@@ -455,7 +455,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
   void ready.catch(() => {})
 
   function bloques(text: string, images: string[]) {
-    const texto = conRutas(primero ? `<sloth>\n${instrucciones()}\n</sloth>\n\n${text}` : text, images)
+    const texto = conRutas(primero ? `<lafabrica>\n${instrucciones()}\n</lafabrica>\n\n${text}` : text, images)
     primero = false
     return [
       { type: 'text', text: texto },

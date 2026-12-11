@@ -2,10 +2,10 @@
  * El HTML de cada correo de La Fábrica: de fiesta y en el tono de Vancci (`docs/agents/anuncios.md`), con la paleta de
  * `web/src/styles.css`. Los correos se escriben como párrafos de texto (`correo` en `index.ts`) y aquí se visten solos:
  *
- * - arriba, papel picado y el perezoso (`/correo/sloth.png`) con una frase que cambia según el correo;
+ * - arriba, papel picado y el perezoso (`/correo/lafabrica.png`) con una frase que cambia según el correo;
  * - el «Hola:» del principio se dice «¡Holaaa!», y al final firma Vancci, con un abrazo;
  * - el asunto es el título (sin la clave, si la lleva);
- * - una clave `SLOTH-…` sale en un boleto ámbar, grande y en monoespaciada, para copiarla sin errores;
+ * - una clave `FABRICA-…` sale en un boleto ámbar, grande y en monoespaciada, para copiarla sin errores;
  * - las fechas y el dinero van resaltados; lo de «comillas» (un botón o un menú de La Fábrica), en negritas;
  * - los enlaces se pueden pulsar, y si el correo da el de `/descargar` o el de `/renovar`, sale su botón;
  * - a soporte (`interno`) va sin firma, sin «respóndeme» y sin boleto: la clave que lleva es de otra persona.
@@ -35,12 +35,12 @@ const C = {
 const LETRA = "ui-rounded,'SF Pro Rounded',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace"
 
-/** La clave de La Fábrica (`nuevaClave`): SLOTH- y cuatro grupos de cuatro. */
-const CLAVE = /SLOTH(?:-[A-Z0-9]{4}){4}/
+/** La clave de La Fábrica (`nuevaClave`): FABRICA- y cuatro grupos de cuatro. */
+const CLAVE = /FABRICA(?:-[A-Z0-9]{4}){4}/
 
 /** Una clave, un enlace (con o sin https), algo entre «comillas», una fecha («21 de noviembre de 2026») o dinero. */
 const MARCAS =
-  /(SLOTH(?:-[A-Z0-9]{4}){4})|(https?:\/\/[^\s<>«»]+|\blafabrica\.invalid(?:\/[^\s<>«»]*)?)|«([^»]+)»|(\b\d{1,2} de [a-záéíóú]+ de \d{4}\b|\$\s?\d[\d,.]*(?:\s(?:USD|MXN)\b)?|\b\d[\d,.]* (?:USD|MXN)\b)/g
+  /(FABRICA(?:-[A-Z0-9]{4}){4})|(https?:\/\/[^\s<>«»]+|\blafabrica\.invalid(?:\/[^\s<>«»]*)?)|«([^»]+)»|(\b\d{1,2} de [a-záéíóú]+ de \d{4}\b|\$\s?\d[\d,.]*(?:\s(?:USD|MXN)\b)?|\b\d[\d,.]* (?:USD|MXN)\b)/g
 
 /** Lo que dice el perezoso bajo su nombre; cada correo saca una, siempre la misma para el mismo asunto. */
 const FRASES = [
@@ -138,7 +138,7 @@ export interface DatosCorreo {
 }
 
 export function htmlDeCorreo(asunto: string, parrafos: string[], datos: DatosCorreo): string {
-  const titulo = asunto.replace(/:?\s*SLOTH(?:-[A-Z0-9]{4}){4}/, '').trim()
+  const titulo = asunto.replace(/:?\s*FABRICA(?:-[A-Z0-9]{4}){4}/, '').trim()
   // Lo que se hace con un enlace del Worker, con su botón: bajar La Fábrica o pagar el año siguiente.
   const acciones: [string, string][] = datos.origen
     ? [[`${datos.origen}/descargar`, '¡Descargar La Fábrica!'], [`${datos.origen}/renovar`, '¡Quiero seguir apoyando!']]
@@ -158,7 +158,7 @@ export function htmlDeCorreo(asunto: string, parrafos: string[], datos: DatosCor
       if (clave) {
         claveVista = true
         html += boleto(clave)
-        // «Tu clave: SLOTH-…» ya lo dice el boleto; si el párrafo dice más, se queda.
+        // «Tu clave: FABRICA-…» ya lo dice el boleto; si el párrafo dice más, se queda.
         const resto = p.replace(clave, '').replace(/^\s*tu clave( es)?:?\s*\.?\s*$/i, '').trim()
         if (resto) html += parrafo(enriquecer(p))
       } else html += parrafo(enriquecer(p))
@@ -176,7 +176,7 @@ export function htmlDeCorreo(asunto: string, parrafos: string[], datos: DatosCor
     ? ''
     : `<p style="margin:8px 0 6px;font-family:${LETRA};font-size:16px;line-height:1.5;color:${C.suave}">Un abrazooo,<br><b style="font-size:19px;color:${C.texto}">Vancci</b> <span style="color:${C.tenue}">· el de La Fábrica</span></p>`
   const logo = datos.origen
-    ? `<td valign="middle" width="56" style="padding-right:12px"><img src="${escapar(datos.origen)}/correo/sloth.png" width="56" height="56" alt="" style="display:block;width:56px;height:56px;border:0"></td>`
+    ? `<td valign="middle" width="56" style="padding-right:12px"><img src="${escapar(datos.origen)}/correo/lafabrica.png" width="56" height="56" alt="" style="display:block;width:56px;height:56px;border:0"></td>`
     : ''
 
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

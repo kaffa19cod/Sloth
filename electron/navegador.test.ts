@@ -41,14 +41,14 @@ const perfil = Object.assign(new EventEmitter(), {
   getUserAgent: () => 'Prueba', setUserAgent() {}, setPermissionRequestHandler() {}, setPermissionCheckHandler() {}
 })
 const servidores: Server[] = []
-;(globalThis as any).__slothNavegadorPrueba = {
+;(globalThis as any).__lafabricaNavegadorPrueba = {
   app: { getName: () => 'La Fábrica' }, ipcMain, Menu: {}, shell: {}, session: { fromPartition: () => perfil }, WebContentsView: Vista,
   createServer: (...args: Parameters<typeof createServer>) => { const s = createServer(...args); servidores.push(s); return s }
 }
 registerHooks({ resolve(specifier, context, next) {
   if (/\/navegador\.ts$/.test(context.parentURL ?? '')) {
-    if (specifier === 'electron') return { url: 'data:text/javascript,export const {app,ipcMain,Menu,session,shell,WebContentsView}=globalThis.__slothNavegadorPrueba', shortCircuit: true }
-    if (specifier === 'node:http') return { url: 'data:text/javascript,export const createServer=(...args)=>globalThis.__slothNavegadorPrueba.createServer(...args)', shortCircuit: true }
+    if (specifier === 'electron') return { url: 'data:text/javascript,export const {app,ipcMain,Menu,session,shell,WebContentsView}=globalThis.__lafabricaNavegadorPrueba', shortCircuit: true }
+    if (specifier === 'node:http') return { url: 'data:text/javascript,export const createServer=(...args)=>globalThis.__lafabricaNavegadorPrueba.createServer(...args)', shortCircuit: true }
   }
   return next(specifier, context)
 } })
@@ -57,7 +57,7 @@ const avanzar = async () => { for (let i = 0; i < 4; i++) await setImmediate() }
 
 test('la página a la vista descansa con La Fábrica minimizada o escondida y despierta al volver', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-navegador-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-navegador-'))
   const ventana = Object.assign(new EventEmitter(), {
     visible: true, minimizada: false, isDestroyed: () => false,
     isVisible() { return this.visible }, isMinimized() { return this.minimizada },

@@ -41,7 +41,7 @@ type Pedido = { prompt: string; cuenta: string; carpeta: string }
 
 /** Flow con la cuenta de la voz y `otras`, y `generar` en lugar de la página de Flow. Empieza el reloj en `INICIO`. */
 async function filaDeLaVoz(t: TestContext, generar: (p: Pedido) => Promise<void>, otras: string[] = []) {
-  const app = await mkdtemp(join(tmpdir(), 'sloth-flow-red-'))
+  const app = await mkdtemp(join(tmpdir(), 'lafabrica-flow-red-'))
   t.after(() => rm(app, { recursive: true, force: true }))
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: INICIO })
   t.mock.method(Math, 'random', () => 0)
@@ -211,7 +211,7 @@ function descarga(t: TestContext) {
   const menu = { filter: () => ({ first: () => ({ click: async () => void cdp.emit('Browser.downloadWillBegin', { guid: 'g1' }) }) }) }
   const page = { getByRole: () => menu, locator: () => ({}) } as unknown as Page
   const tarjeta = { click: async () => {} } as unknown as Locator
-  const carpeta = join(tmpdir(), `sloth-flow-bajada-${process.pid}`)
+  const carpeta = join(tmpdir(), `lafabrica-flow-bajada-${process.pid}`)
   t.after(() => rm(carpeta, { recursive: true, force: true }))
   let fin: { ok?: string; mal?: string } | undefined
   const empezar = async () => {

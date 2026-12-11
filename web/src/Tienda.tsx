@@ -32,7 +32,7 @@ const ORDENES: { id: OrdenTienda; nombre: string }[] = [
   { id: 'nuevos', nombre: 'Nuevos' }
 ]
 
-const ORDEN_GUARDADO = 'sloth-tienda-orden'
+const ORDEN_GUARDADO = 'lafabrica-tienda-orden'
 const leerOrden = (): OrdenTienda => {
   try {
     const o = localStorage.getItem(ORDEN_GUARDADO)
@@ -130,7 +130,7 @@ export function Tienda(props: {
           <span>
             <strong>A tu estilo «{p.adjuntos.find((a) => a.tipo === 'estilo')?.nombre ?? p.titulo}» le falta:</strong> {p.incompleto!.join('; ')}. Mientras tanto no sale en la tienda ni suma en el fondo.
           </span>
-          <button onClick={() => dispatchEvent(new Event('sloth-compartir-tuyo'))}>Completarlo</button>
+          <button onClick={() => dispatchEvent(new Event('lafabrica-compartir-tuyo'))}>Completarlo</button>
         </div>
       ))}
       <div className="tienda-barra">

@@ -4,7 +4,7 @@
  * ofrece traerla. Una copia por clave y computadora: el paquete en R2 (`DESCARGAS`, bajo `respaldos/`) y su ficha en D1
  * (`respaldos`, migración 0031).
  *
- * Entra una clave activa en una computadora que la usa (`x-sloth-clave` y `x-sloth-equipo`, como en la comunidad). Las
+ * Entra una clave activa en una computadora que la usa (`x-lafabrica-clave` y `x-lafabrica-equipo`, como en la comunidad). Las
  * claves de un mismo correo (su cuenta gratis y la de su apoyo) ven las mismas copias.
  * - `GET /respaldo`: las copias de esa persona; `esta` dice cuál es la de quien pregunta.
  * - `PUT /respaldo?nombre=<computadora>&resumen=<json>`, con el paquete de cuerpo: guarda la de esta computadora, encima
@@ -65,8 +65,8 @@ export function listar(fichas: Ficha[], equipo: string): RespaldoNube[] {
 
 /** Quién pide: su clave, activa, en una computadora que la usa. No lo hace miembro de la comunidad. */
 async function quien(req: Request, env: Env, ahora: number): Promise<{ clave: string; equipo: string }> {
-  const clave = (req.headers.get('x-sloth-clave') ?? '').replace(/\s+/g, '').toUpperCase()
-  const equipo = req.headers.get('x-sloth-equipo') ?? ''
+  const clave = (req.headers.get('x-lafabrica-clave') ?? '').replace(/\s+/g, '').toUpperCase()
+  const equipo = req.headers.get('x-lafabrica-equipo') ?? ''
   const fila =
     CLAVE.test(clave) && DE_LA_APP.test(equipo)
       ? await env.DB.prepare(

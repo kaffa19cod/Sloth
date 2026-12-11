@@ -1,6 +1,6 @@
 // Compila La Fábrica para venderla. `npm run compilar` arma en dist/LaFabrica la app que se instala en otra computadora y la
 // mete en su instalador, en dist/instalador: LaFabrica-Setup-<versión>.exe en Windows, LaFabrica-<versión>-mac-x64.dmg (y su
-// .zip, con el que se actualiza; con SLOTH_MAC12=1, la de macOS 12, -mac12-x64) en Mac y La Fábrica-<versión>-linux-x86_64.AppImage en Linux. Cada sistema se compila en el
+// .zip, con el que se actualiza; con FABRICA_MAC12=1, la de macOS 12, -mac12-x64) en Mac y La Fábrica-<versión>-linux-x86_64.AppImage en Linux. Cada sistema se compila en el
 // suyo: lleva su Node y los paquetes de ese sistema (en GitHub, .github/workflows/venta.yml). Es una app de Electron
 // (electron/main.ts) y la empaqueta electron-builder; junto al instalador deja lo que usan las actualizaciones, sus mapas
 // de bloques (.blockmap) y latest.yml (latest-mac.yml, latest-linux.yml), y `npm run publicar` lo sube. Con
@@ -40,11 +40,11 @@ for (const v of ['CSC_LINK', 'CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_APP_SPECIFIC
 /** Con el certificado de Apple (CSC_LINK, ver docs/adr/0006), la de Mac va firmada y notarizada (scripts/notarizar.mjs), y se actualiza sola. */
 const MAC_FIRMADA = MAC && !!process.env.CSC_LINK
 /**
- * La de Mac con macOS 12 (Monterey), aparte, con SLOTH_MAC12=1 (docs/adr/0006): Electron dejó macOS 12 en su 44 y Node
+ * La de Mac con macOS 12 (Monterey), aparte, con FABRICA_MAC12=1 (docs/adr/0006): Electron dejó macOS 12 en su 44 y Node
  * en su 24, así que esta lleva Electron 43 y el Node 22 con que se compila. Solo de Intel: todo Mac con Apple Silicon
  * llega a macOS 13. Al abrirla avisa, en grande, que algunas cosas (Claude) pueden no andar ahí.
  */
-const MAC12 = MAC && process.env.SLOTH_MAC12 === '1'
+const MAC12 = MAC && process.env.FABRICA_MAC12 === '1'
 /** El último Electron que abre en macOS 12. Sin parches de seguridad desde el 5 de enero de 2027. */
 const ELECTRON_MAC12 = '43.8.7'
 if (MAC12 && (process.arch !== 'x64' || process.versions.node.split('.')[0] !== '22')) throw new Error('La de macOS 12 se compila en un Mac con Intel y con Node 22 (su Node viaja dentro de la app).')
@@ -174,10 +174,10 @@ cpSync(join(REPO, 'scripts', 'start.mjs'), join(APP, 'scripts', 'start.mjs'))
 
 // Lo que se vende no lleva nada tuyo ni React en modo desarrollo: antes se buscaba a mano y siempre quedaba algo.
 paso('Revisando lo que se vende')
-// Las palabras que delatan al dueño (su usuario, sus cuentas) no van en el código: son SLOTH_TUYO, una expresión
+// Las palabras que delatan al dueño (su usuario, sus cuentas) no van en el código: son FABRICA_TUYO, una expresión
 // regular en sus variables y en los secretos del repo. Sin ella, esta parte no se revisa.
-const TUYO_EN_TEXTO = process.env.SLOTH_TUYO ? new RegExp(process.env.SLOTH_TUYO, 'i') : null
-if (!TUYO_EN_TEXTO) console.warn('Sin SLOTH_TUYO: no reviso si lo que se vende lleva algo tuyo.')
+const TUYO_EN_TEXTO = process.env.FABRICA_TUYO ? new RegExp(process.env.FABRICA_TUYO, 'i') : null
+if (!TUYO_EN_TEXTO) console.warn('Sin FABRICA_TUYO: no reviso si lo que se vende lleva algo tuyo.')
 const REACT_DEV = /react-dom-client\.development|react\.development/
 const hallazgos = [APP, join(SALIDA, 'skills')].flatMap((raiz) =>
   readdirSync(raiz, { recursive: true, withFileTypes: true })
@@ -262,7 +262,7 @@ if (WINDOWS) {
     { stdio: 'inherit' }
   )
 }
-// Su nombre (`sloth`) es la carpeta donde se instala: %LOCALAPPDATA%\Programs\LaFabrica, la de siempre. La descripción es el
+// Su nombre (`lafabrica`) es la carpeta donde se instala: %LOCALAPPDATA%\Programs\LaFabrica, la de siempre. La descripción es el
 // nombre que enseña Windows (el Administrador de tareas). En Windows lleva koffi, con el que LaFabrica.exe le pide anclarla.
 // Linux pide además una página de la app.
 const ventana = {
@@ -293,8 +293,8 @@ const fuera = WINDOWS
       { from: join(SALIDA, 'node', 'node_modules'), to: 'node/node_modules' }
     ]
   : [
-      { from: APP, to: 'sloth' },
-      { from: join(APP, 'node_modules'), to: 'sloth/node_modules' },
+      { from: APP, to: 'lafabrica' },
+      { from: join(APP, 'node_modules'), to: 'lafabrica/node_modules' },
       { from: join(SALIDA, 'node'), to: 'node' },
       { from: join(SALIDA, 'node', 'lib', 'node_modules'), to: 'node/lib/node_modules' }
     ]
@@ -304,7 +304,7 @@ const FUSIBLES = { runAsNode: false, enableNodeOptionsEnvironmentVariable: false
 /**
  * Ubuntu 24.04 (y los que le siguen) no deja a un programa cualquiera crear el espacio aislado de Chromium, y un AppImage
  * no puede traer el otro (chrome-sandbox con setuid): La Fábrica no abriría. Ahí, y solo ahí, sale sin él: el ejecutable pasa a
- * sloth.bin y en su lugar queda un guion que lo mira antes de abrirlo. Los fusibles se ponen aquí, antes de cambiarle el
+ * lafabrica.bin y en su lugar queda un guion que lo mira antes de abrirlo. Los fusibles se ponen aquí, antes de cambiarle el
  * nombre: electron-builder los pondría después, en el guion.
  */
 async function linuxSinAislamiento(ctx) {

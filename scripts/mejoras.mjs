@@ -17,7 +17,7 @@ const [id, archivo] = process.argv.slice(2).filter((a) => !a.startsWith('--'))
 const LLAVE = llaveDelCreador()
 
 function llaveDelCreador() {
-  const env = (process.env.SLOTH_ADMIN || '').trim()
+  const env = (process.env.FABRICA_ADMIN || '').trim()
   if (env) return env
   try {
     return readFileSync(join(process.env.APPDATA ?? '', 'lafabrica', 'licencias', 'admin.txt'), 'utf8').trim()

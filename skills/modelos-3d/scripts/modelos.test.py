@@ -38,15 +38,15 @@ class ModelosCLI(unittest.TestCase):
         (self.modelo / "modelo.json").write_text(
             json.dumps({"usa": [], "iconos": iconos, "exporta": ["Pieza"]}), encoding="utf-8")
 
-    def ejecutar(self, *args, sloth=""):
-        entorno = {k: v for k, v in os.environ.items() if k != "SLOTH_URL"}
-        if sloth:
-            entorno["SLOTH_URL"] = sloth
+    def ejecutar(self, *args, lafabrica=""):
+        entorno = {k: v for k, v in os.environ.items() if k != "FABRICA_URL"}
+        if lafabrica:
+            entorno["FABRICA_URL"] = lafabrica
         return subprocess.run(
             [sys.executable, "-B", "-X", "utf8", str(self.script), *args],
             cwd=self.proyecto, capture_output=True, text=True, encoding="utf-8", env=entorno)
 
-    def sloth(self, modelos, cerrados=(), dentro=None):
+    def lafabrica(self, modelos, cerrados=(), dentro=None):
         """
         Un La Fábrica de mentira con esos modelos de la comunidad instalados: {id: (ficha, {ruta: texto})}. `dentro`: los que
         vienen en el paquete de otro (no se listan, pero se dan).
@@ -79,20 +79,20 @@ class ModelosCLI(unittest.TestCase):
         self.addCleanup(servidor.shutdown)
         return f"http://127.0.0.1:{servidor.server_address[1]}"
 
-    def test_los_de_la_comunidad_llegan_de_sloth_y_no_se_guardan_en_la_biblioteca(self):
+    def test_los_de_la_comunidad_llegan_de_lafabrica_y_no_se_guardan_en_la_biblioteca(self):
         ficha = {"nombre": "Caja de Ana", "descripcion": "Una caja que se abre.", "etiquetas": ["caja"], "exporta": ["CajaAna"], "usa": ["bisagra"], "iconos": []}
         bisagra = {"nombre": "Bisagra", "descripcion": "La de la caja.", "etiquetas": [], "exporta": ["Bisagra"], "usa": [], "iconos": []}
-        url = self.sloth(
+        url = self.lafabrica(
             {"caja-ana": (ficha, {"caja-ana.tsx": "// Una caja.\nexport const CajaAna = () => null;\n", "archivos/tapa.png": "png"})},
             ["cerrada"],
             {"bisagra": (bisagra, {"bisagra.tsx": "export const Bisagra = () => null;\n"})},
         )
         (self.modelo / "modelo.json").write_text(json.dumps({**ficha, "nombre": "Pieza", "etiquetas": ["pieza"], "exporta": ["Pieza"]}), encoding="utf-8")
-        r = self.ejecutar("buscar", "caja", sloth=url)
+        r = self.ejecutar("buscar", "caja", lafabrica=url)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("caja-ana · Caja de Ana", r.stdout)
         self.assertIn("de la comunidad (lo compartió Ana)", r.stdout)
-        r = self.ejecutar("usar", "caja-ana", sloth=url)
+        r = self.ejecutar("usar", "caja-ana", lafabrica=url)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn('caja-ana: import { CajaAna } from "../modelos/caja-ana";', r.stdout)
         self.assertEqual((self.proyecto / "src/modelos/caja-ana.tsx").read_text(encoding="utf-8"), "// Una caja.\nexport const CajaAna = () => null;\n")
@@ -101,11 +101,11 @@ class ModelosCLI(unittest.TestCase):
         self.assertEqual((self.proyecto / "src/modelos/bisagra.tsx").read_text(encoding="utf-8"), "export const Bisagra = () => null;\n")
         # Lo que se le cambie en el video no pasa a la biblioteca, ni siendo uno que se cerró.
         for id_ in ("caja-ana", "cerrada"):
-            r = self.ejecutar("guardar", id_, "--sin-vista", sloth=url)
+            r = self.ejecutar("guardar", id_, "--sin-vista", lafabrica=url)
             self.assertEqual(r.returncode, 1)
             self.assertIn("es un modelo de la comunidad", r.stderr)
         self.assertFalse((self.biblioteca / "modelos" / "caja-ana").exists())
-        r = self.ejecutar("usar", "cerrada", sloth=url)
+        r = self.ejecutar("usar", "cerrada", lafabrica=url)
         self.assertEqual(r.returncode, 1)
         self.assertIn("se cerró al acabarse el apoyo", r.stderr)
         # Sin La Fábrica, no hay comunidad: solo la biblioteca.

@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
-import { COOKIE, cookies, slothWeb, type SlothWeb } from './web.ts'
+import { COOKIE, cookies, lafabricaWeb, type FabricaWeb } from './web.ts'
 import { generateKeyPairSync, sign, type KeyObject } from 'node:crypto'
 import { aFirmar, CODIGO_CORTO, ID_EQUIPO } from '../shared/web.ts'
 
@@ -13,12 +13,12 @@ import { aFirmar, CODIGO_CORTO, ID_EQUIPO } from '../shared/web.ts'
  * La Fábrica en la web con un túnel de prueba: el «túnel» es este mismo servidor, y su host es el que traería Cloudflare.
  * El cobro es otro servidor de prueba que anota lo que le llega.
  */
-const HOST = 'prueba-de-sloth.trycloudflare.com'
+const HOST = 'prueba-de-lafabrica.trycloudflare.com'
 let app: string
 let servidor: Server
 let cobro: Server
 let puerto = 0
-let web: SlothWeb
+let web: FabricaWeb
 const alCobro: { metodo: string; ruta: string; cuerpo: Record<string, unknown> }[] = []
 const quitados: string[] = []
 
@@ -80,7 +80,7 @@ async function entrarCon(o: { codigo?: string; dispositivo: string; llave: { pub
 }
 
 before(async () => {
-  app = mkdtempSync(join(tmpdir(), 'sloth-web-'))
+  app = mkdtempSync(join(tmpdir(), 'lafabrica-web-'))
   cobro = createServer((req, res) => {
     let t = ''
     req.on('data', (d) => (t += d))
@@ -105,7 +105,7 @@ before(async () => {
   })
   await new Promise<void>((ok) => servidor.listen(0, '127.0.0.1', ok))
   puerto = (servidor.address() as AddressInfo).port
-  web = slothWeb({
+  web = lafabricaWeb({
     app,
     puerto,
     cobro: `http://127.0.0.1:${(cobro.address() as AddressInfo).port}`,
@@ -209,9 +209,9 @@ test('un dispositivo entra con un código de un solo uso; después, con su llave
 test('lo que guarda el navegador del dispositivo sube a la computadora y vuelve al entrar', async () => {
   const r = await entrarCon({ dispositivo: DISPOSITIVO, llave: LLAVE })
   const cookie = sesion(r)
-  assert.equal((await porElTunel('/api/web/guardado', { metodo: 'PUT', cuerpo: { 'sloth-bienvenida-vista': '1', raro: 3 }, cookie })).status, 200)
+  assert.equal((await porElTunel('/api/web/guardado', { metodo: 'PUT', cuerpo: { 'lafabrica-bienvenida-vista': '1', raro: 3 }, cookie })).status, 200)
   const otra = await entrarCon({ dispositivo: DISPOSITIVO, llave: LLAVE })
-  assert.deepEqual(otra.json.guardado, { 'sloth-bienvenida-vista': '1' })
+  assert.deepEqual(otra.json.guardado, { 'lafabrica-bienvenida-vista': '1' })
 })
 
 test('quitar un dispositivo lo saca al momento: su sesión ya no vale y se cierran sus WebSockets', async () => {
@@ -284,5 +284,5 @@ test('quitar con un id que no es de un dispositivo no toca nada', async () => {
 })
 
 test('las cookies se leen aunque vengan varias', () => {
-  assert.deepEqual(cookies({ headers: { cookie: 'a=1; sloth_web=xyz ;b=2' } }), { a: '1', sloth_web: 'xyz', b: '2' })
+  assert.deepEqual(cookies({ headers: { cookie: 'a=1; lafabrica_web=xyz ;b=2' } }), { a: '1', lafabrica_web: 'xyz', b: '2' })
 })

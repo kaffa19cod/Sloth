@@ -5,7 +5,7 @@ Fecha: 2026-11-15
 ## Contexto
 
 En la comunidad preguntaron cómo pasar a su computadora de escritorio los estilos que hicieron en su portátil. Ya se
-podía, uno por uno, con «Compartir» → archivo `.sloth-estilo` e «Importar» (ADR 0017), pero no se encontraba y deja fuera
+podía, uno por uno, con «Compartir» → archivo `.lafabrica-estilo` e «Importar» (ADR 0017), pero no se encontraba y deja fuera
 lo personal y los chats. El creador pidió otra cosa: que al poner la misma clave en la otra computadora, La Fábrica pregunte
 si se trae todo (estilos, chats, su información), que a él no le cueste nada y que para ellos sea lo más sencillo
 posible, para todos los que tienen cuenta.

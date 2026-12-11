@@ -17,7 +17,7 @@ import './Piloto.css'
 const ESTADO: Record<TurnoPiloto['estado'], string> = { haciendo: 'Haciéndose', por_revisar: 'Por revisar', programado: 'En la cola de redes', error: 'Falló' }
 const lineas = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
 /** Avisa a la barra lateral de que el automático cambió. */
-const avisar = () => dispatchEvent(new Event('sloth-piloto'))
+const avisar = () => dispatchEvent(new Event('lafabrica-piloto'))
 const conY = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} y ${xs.at(-1)}` : xs[0] ?? '')
 
 export function Piloto() {
@@ -253,8 +253,8 @@ export function AvisoPiloto({ connected }: { connected: boolean }) {
   useEffect(() => {
     const leer = () => api<{ encendido: boolean }>('/api/piloto/encendido').then((r) => setEncendido(r.encendido), () => {})
     if (connected) leer()
-    addEventListener('sloth-piloto', leer)
-    return () => removeEventListener('sloth-piloto', leer)
+    addEventListener('lafabrica-piloto', leer)
+    return () => removeEventListener('lafabrica-piloto', leer)
   }, [connected])
   if (!encendido) return null
   return (

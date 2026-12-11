@@ -240,7 +240,7 @@ test('a quien le aprueban un estilo y no ha puesto su Binance ID se le dice cóm
   const db = new DatabaseSync(':memory:')
   const carpeta = new URL('../migrations/', import.meta.url)
   for (const m of readdirSync(carpeta).sort()) db.exec(readFileSync(new URL(m, carpeta), 'utf8'))
-  for (const [id, clave, binance] of [['creador', 'admin', null], ['ana', 'SLOTH-ana', null], ['beto', 'SLOTH-beto', '123456789']])
+  for (const [id, clave, binance] of [['creador', 'admin', null], ['ana', 'FABRICA-ana', null], ['beto', 'FABRICA-beto', '123456789']])
     db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto, binance) VALUES (?, ?, ?, '2026-11-01', '2026-11-01', ?)").run(id, clave, id, binance)
   for (const [id, autor] of [['e1', 'ana'], ['e2', 'ana'], ['e3', 'beto']])
     db.prepare("INSERT INTO publicaciones (id, autor, categoria, titulo, texto, adjuntos, creada, actividad, aprobada) VALUES (?, ?, 'estilos', ?, 'Qué hace', '[]', '2026-11-10', '2026-11-10', 1)").run(id, autor, id)

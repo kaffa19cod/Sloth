@@ -24,7 +24,7 @@ export interface Instalado {
   titulo: string
   actualizado: boolean
   adaptar: string[]
-  sloth: string
+  lafabrica: string
   /** Una skill de fuera (zip o .md sueltos): se instaló tal cual y se puede adaptar con «Nuevo estilo». */
   zip?: true
   /** El nombre que traía, si ya lo usaba otro estilo y entró con otro. */
@@ -33,12 +33,12 @@ export interface Instalado {
 
 /** Abre un borrador de esa card con el texto ya escrito, para revisarlo antes de mandarlo (lo atiende `App`). */
 export function abrirBorrador(cardId: string, texto: string) {
-  dispatchEvent(new CustomEvent('sloth-borrador', { detail: { cardId, texto } }))
+  dispatchEvent(new CustomEvent('lafabrica-borrador', { detail: { cardId, texto } }))
 }
 
 /** Abre ese hilo, desde cualquier parte de la app (lo atiende `App`). */
 export function abrirHilo(id: string) {
-  dispatchEvent(new CustomEvent('sloth-hilo', { detail: id }))
+  dispatchEvent(new CustomEvent('lafabrica-hilo', { detail: id }))
 }
 
 const INCOMPLETOS = 'estilos-incompletos'
@@ -55,7 +55,7 @@ export function marcarIncompletos(n: number) {
   } catch {
     // Sin almacenamiento: dura lo que la ventana.
   }
-  dispatchEvent(new CustomEvent('sloth-estilos-incompletos', { detail: n }))
+  dispatchEvent(new CustomEvent('lafabrica-estilos-incompletos', { detail: n }))
 }
 
 export function incompletosGuardados(): number {
@@ -69,7 +69,7 @@ export function incompletosGuardados(): number {
 /** Lo que se le pide a «Nuevo estilo» para que un estilo instalado use lo de esta versión de video-base. */
 const adaptar = (r: Instalado) =>
   [
-    `Adapta mi estilo «${r.titulo}» (la skill ${r.id}) a esta versión de La Fábrica. Se hizo con La Fábrica ${r.sloth} y desde entonces cambiaron en video-base: ${r.adaptar.join(', ')}.`,
+    `Adapta mi estilo «${r.titulo}» (la skill ${r.id}) a esta versión de La Fábrica. Se hizo con La Fábrica ${r.lafabrica} y desde entonces cambiaron en video-base: ${r.adaptar.join(', ')}.`,
     'Sigue «Adaptar un estilo instalado» de tu skill.'
   ].join('\n\n')
 
@@ -149,7 +149,7 @@ export function TrasInstalar({ r, onCerrar }: { r: Instalado; onCerrar(): void }
         </p>
       ) : r.adaptar.length ? (
         <p>
-          Se hizo con La Fábrica {r.sloth} y desde entonces cambió lo que usa de video-base ({r.adaptar.join(', ')}). Puede funcionar igual, pero lo mejor es que
+          Se hizo con La Fábrica {r.lafabrica} y desde entonces cambió lo que usa de video-base ({r.adaptar.join(', ')}). Puede funcionar igual, pero lo mejor es que
           «Nuevo estilo» lo adapte a tu versión antes del primer video.
         </p>
       ) : (
@@ -315,7 +315,7 @@ export function CompartirEstilo({ card, onCerrar }: { card: Card; onCerrar(): vo
         await api(`/api/comunidad/p/${p.id}/comentar`, {
           texto: `La Fábrica pre-aprobó tu estilo: le hizo la prueba, y para que a quien lo instale le salga a la primera le cambió esto:\n\n${cambios.trim()}\n\nYa lo ve toda la comunidad. Si te gusta así, pulsa «Así está bien» en esta publicación. Si no, cámbialo y pulsa «Compartir» en su card: mientras se revisa tu versión, la comunidad sigue viendo esta.`
         }).catch(() => {})
-      dispatchEvent(new Event('sloth-comunidad'))
+      dispatchEvent(new Event('lafabrica-comunidad'))
       setHecha(p)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -648,7 +648,7 @@ interface VistaPrevia {
   id: string
   titulo: string
   descripcion: string
-  sloth: string
+  lafabrica: string
   basadoEn?: string
   archivos: number
   programas: string[]
@@ -737,7 +737,7 @@ export function ImportarEstilo() {
           <p className="small">
             {viendo.v.zip
               ? `${viendo.v.archivos} archivos. Es una skill de fuera: se instala tal cual y luego puedes adaptarla con «Nuevo estilo».`
-              : `${viendo.v.archivos} archivos${viendo.v.basadoEn ? `, parte de ${viendo.v.basadoEn}` : ''}, hecho con La Fábrica ${viendo.v.sloth}.`}
+              : `${viendo.v.archivos} archivos${viendo.v.basadoEn ? `, parte de ${viendo.v.basadoEn}` : ''}, hecho con La Fábrica ${viendo.v.lafabrica}.`}
           </p>
           {viendo.v.programas.length > 0 && (
             <>

@@ -41,9 +41,9 @@ if (orden === 'estado') {
       console.log(`  ${(p.cuando ?? '—').padEnd(16)} ${p.estado.padEnd(10)} ${(p.cardId ?? '').padEnd(17)} ${video(p.ruta)}  ref ${p.ref ?? '—'}${p.error ? `\n      ${p.error.slice(0, 200)}` : ''}`)
   }
 } else if (orden === 'nube') {
-  const url = leer('SLOTH_NUBE')
-  if (!url) fallar('Falta SLOTH_NUBE en las variables del usuario (ver nube/wrangler.jsonc).')
-  const res = await fetch(`${url}/publicaciones`, { headers: { authorization: `Bearer ${leer('SLOTH_NUBE_SECRETO')}` } })
+  const url = leer('FABRICA_NUBE')
+  if (!url) fallar('Falta FABRICA_NUBE en las variables del usuario (ver nube/wrangler.jsonc).')
+  const res = await fetch(`${url}/publicaciones`, { headers: { authorization: `Bearer ${leer('FABRICA_NUBE_SECRETO')}` } })
   if (!res.ok) fallar(`La nube respondió ${res.status}: ${await res.text()}`)
   const items = (await res.json()) as { ref: string; cuando: number; estado: string; error?: string; caption: string }[]
   // Sin `--todo`, solo lo que aún no sale o falló.

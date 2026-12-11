@@ -2,7 +2,7 @@
 El Python de La Fábrica y sus procesos (yt-dlp, WhisperX), para los scripts de Python de cualquier estilo.
 
     import sys; sys.path.insert(0, "<base>/scripts")
-    from sloth import sloth, proceso, wav16k, MODELOS
+    from lafabrica import lafabrica, proceso, wav16k, MODELOS
 
 Siempre con -E -s -B -X utf8, las mismas banderas de la app: sin -B, Python reescribe sus .pyc, la app cree que el
 entorno se dañó y vuelve a bajar 4 GB. Ya pasó dos veces.
@@ -29,25 +29,25 @@ sys.stdout.reconfigure(encoding="utf-8")
 APPDATA = Path(os.environ.get("APPDATA") or (Path.home() / "Library" / "Application Support" if sys.platform == "darwin"
                                              else Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")))
 MODELOS = APPDATA / "youtube" / "modelos"
-# Los pone La Fábrica en SLOTH_PROCESOS (también sirve para probar los de otra copia de la app sin tocar la que se usa); sin
+# Los pone La Fábrica en FABRICA_PROCESOS (también sirve para probar los de otra copia de la app sin tocar la que se usa); sin
 # ella, los de la app donde vive esta skill (`<app>/skills/video-base/scripts`, aunque se llame por ~/.claude/skills).
-PROCESOS = Path(os.environ.get("SLOTH_PROCESOS") or Path(__file__).resolve().parents[3] / "python" / "procesos")
+PROCESOS = Path(os.environ.get("FABRICA_PROCESOS") or Path(__file__).resolve().parents[3] / "python" / "procesos")
 BANDERAS = ["-E", "-s", "-B", "-X", "utf8"]
 
 
-def python_sloth() -> Path:
+def python_lafabrica() -> Path:
     exe = "python/python.exe" if sys.platform == "win32" else "python/bin/python3"
     raiz = APPDATA / "youtube" / "piezas" / "python"
     candidatos = list(raiz.glob(f"*/{exe}"))
     if not candidatos:
         raise SystemExit(f"No encontré el Python de La Fábrica en {raiz}")
-    # Como `elegirPython` de La Fábrica (server/requisitos.ts): el que instaló La Fábrica (`*-sloth`) y, entre iguales, el más nuevo.
+    # Como `elegirPython` de La Fábrica (server/requisitos.ts): el que instaló La Fábrica (`*-lafabrica`) y, entre iguales, el más nuevo.
     # Si cada uno eligiera otro, La Fábrica revisaría uno y las skills usarían el otro.
-    return max(candidatos, key=lambda p: (p.relative_to(raiz).parts[0].endswith("-sloth"), p.stat().st_mtime))
+    return max(candidatos, key=lambda p: (p.relative_to(raiz).parts[0].endswith("-lafabrica"), p.stat().st_mtime))
 
 
-def sloth(*args: str, **kw) -> subprocess.CompletedProcess:
-    return subprocess.run([str(python_sloth()), *BANDERAS, *args], **kw)
+def lafabrica(*args: str, **kw) -> subprocess.CompletedProcess:
+    return subprocess.run([str(python_lafabrica()), *BANDERAS, *args], **kw)
 
 
 def _tomar(f) -> bool:
@@ -75,11 +75,11 @@ class _Fila:
     """
     Quién sigue en un turno: el de menor `prioridad` y, entre iguales, el que llegó antes. Sin ella ganaba el primero en
     mirar, y una voz que llegó a las 14:55 pasó por delante de otra de las 14:49 (ADR 0032). Cada uno que espera es un
-    archivo en %TEMP%/sloth-<nombre>.fila con su candado puesto: si su proceso muere, el siguiente lo ve suelto y lo quita.
+    archivo en %TEMP%/lafabrica-<nombre>.fila con su candado puesto: si su proceso muere, el siguiente lo ve suelto y lo quita.
     """
 
     def __init__(self, nombre: str, prioridad: int):
-        carpeta = Path(tempfile.gettempdir()) / f"sloth-{nombre}.fila"
+        carpeta = Path(tempfile.gettempdir()) / f"lafabrica-{nombre}.fila"
         carpeta.mkdir(exist_ok=True)
         self.ruta = carpeta / f"{prioridad}-{time.time_ns()}-{os.getpid()}"
         self.f = open(self.ruta, "a+b")
@@ -109,10 +109,10 @@ class _Fila:
 def turno(nombre: str, espera: str, prioridad: int | None = None):
     """
     Uno a la vez en toda la máquina: los procesos de un lote, que empiezan juntos, pasan de uno en uno. El candado es
-    del sistema (%TEMP%/sloth-<nombre>.lock): si el proceso muere, se suelta solo. Con `prioridad`, se pasa en orden (`_Fila`).
+    del sistema (%TEMP%/lafabrica-<nombre>.lock): si el proceso muere, se suelta solo. Con `prioridad`, se pasa en orden (`_Fila`).
     """
     fila = _Fila(nombre, prioridad) if prioridad is not None else None
-    with open(Path(tempfile.gettempdir()) / f"sloth-{nombre}.lock", "a+b") as f:
+    with open(Path(tempfile.gettempdir()) / f"lafabrica-{nombre}.lock", "a+b") as f:
         avisado = False
         try:
             while not ((fila is None or fila.me_toca()) and _tomar(f)):
@@ -201,7 +201,7 @@ def _correr(nombre: str, entrada: str, voz: float) -> tuple[int, str, str]:
 
     if voz:
         _anunciar(voz, cargado=False)
-    p = subprocess.Popen([str(python_sloth()), *BANDERAS, nombre], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    p = subprocess.Popen([str(python_lafabrica()), *BANDERAS, nombre], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, encoding="utf8", cwd=PROCESOS)
     errores: list[str] = []
     avisar = _avance(voz)
@@ -233,11 +233,11 @@ def _aparte(script: Path, registro: Path | None = None) -> subprocess.Popen | No
     aparte = dict(close_fds=True, stdin=subprocess.DEVNULL, stdout=salida, stderr=salida)
     try:
         if sys.platform != "win32":
-            return subprocess.Popen([str(python_sloth()), *BANDERAS, str(script)], start_new_session=True, **aparte)
+            return subprocess.Popen([str(python_lafabrica()), *BANDERAS, str(script)], start_new_session=True, **aparte)
         base = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW
         for flags in (base | subprocess.CREATE_BREAKAWAY_FROM_JOB, base):
             try:
-                return subprocess.Popen([str(python_sloth()), *BANDERAS, str(script)], creationflags=flags, **aparte)
+                return subprocess.Popen([str(python_lafabrica()), *BANDERAS, str(script)], creationflags=flags, **aparte)
             except OSError:
                 continue
         return None
@@ -247,8 +247,8 @@ def _aparte(script: Path, registro: Path | None = None) -> subprocess.Popen | No
 
 
 VOZ_VIVA = Path(__file__).resolve().parent / "voz_viva.py"
-PUERTO_VOZ = Path(tempfile.gettempdir()) / "sloth-voz.json"
-REGISTRO_VOZ = Path(tempfile.gettempdir()) / "sloth-voz.log"
+PUERTO_VOZ = Path(tempfile.gettempdir()) / "lafabrica-voz.json"
+REGISTRO_VOZ = Path(tempfile.gettempdir()) / "lafabrica-voz.log"
 # Los procesos que atiende voz_viva.py.
 VOZ_PROCESOS = ("transcribir.py", "transcribir-ajeno.py")
 # Lo más que se espera a que cargue: con la máquina muy ocupada, una carga tardó 10 min.
@@ -260,10 +260,10 @@ def _whisper_en_gpu() -> bool:
     Si aquí transcribe Whisper en una NVIDIA: el Python de La Fábrica es el de CUDA (`-cu128-`, como `motorDe` de
     server/requisitos.ts). Sin ella, Parakeet carga en 4 s y no hace falta tenerlo cargado.
     """
-    if os.environ.get("SLOTH_MOTOR"):
+    if os.environ.get("FABRICA_MOTOR"):
         return False
     try:
-        carpeta = python_sloth().relative_to(APPDATA / "youtube" / "piezas" / "python").parts[0]
+        carpeta = python_lafabrica().relative_to(APPDATA / "youtube" / "piezas" / "python").parts[0]
     except (SystemExit, ValueError):
         return False
     return re.search(r"-cu\d+", carpeta) is not None
@@ -366,7 +366,7 @@ def proceso(nombre: str, archivos: list[str], opciones: dict) -> dict:
 
 
 VECTORES_VIVO = Path(__file__).resolve().parent / "vectores_vivo.py"
-PUERTO_VECTORES = Path(tempfile.gettempdir()) / "sloth-vectores.json"
+PUERTO_VECTORES = Path(tempfile.gettempdir()) / "lafabrica-vectores.json"
 
 
 def _pedir_vectores(pedido: dict) -> dict | None:
@@ -398,7 +398,7 @@ def vectorizar(archivo: str, opciones: dict) -> dict:
     """Como `proceso("vectores.py", [archivo], opciones)`, con el modelo ya cargado si se puede: el primer pedido lo
     arranca y lo espera (hasta 90 s); si no responde, el proceso de siempre."""
     # El Python de La Fábrica sin torch (Mac con Intel) no tiene vectores: que quien llama compare por palabras sin esperar.
-    if "-onnx-" in str(python_sloth()):
+    if "-onnx-" in str(python_lafabrica()):
         raise SystemExit("este equipo no tiene el modelo de vectores (su Python de La Fábrica no lleva torch)")
     pedido = {"files": [archivo], "options": opciones}
     r = _pedir_vectores(pedido)
@@ -420,16 +420,16 @@ def ffmpeg(*args: str) -> None:
 
 
 # El codificador de H.264 que se eligió, compartido con `codificadorH264` de ffmpeg.mjs (mismo archivo, mismo formato).
-CODIFICADOR_H264 = Path(tempfile.gettempdir()) / "sloth-h264.json"
+CODIFICADOR_H264 = Path(tempfile.gettempdir()) / "lafabrica-h264.json"
 
 
 def codificador_h264() -> str:
     """
     `h264_nvenc` (la NVIDIA, varias veces más rápido que x264 en el procesador) si FFmpeg lo trae y de verdad codifica,
     o `libx264`. Lo mismo que `codificadorH264` de ffmpeg.mjs: se prueba con un cuadro, una vez, y se recuerda un día.
-    `SLOTH_SIN_NVENC=1` lo apaga.
+    `FABRICA_SIN_NVENC=1` lo apaga.
     """
-    if os.environ.get("SLOTH_SIN_NVENC"):
+    if os.environ.get("FABRICA_SIN_NVENC"):
         return "libx264"
     try:
         c = json.loads(CODIFICADOR_H264.read_text(encoding="utf-8"))

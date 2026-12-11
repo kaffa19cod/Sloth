@@ -151,7 +151,7 @@ export async function notificar({ titulo, cuerpo, abre, ids }: Nota, abrir?: (id
   const n = new Notification(titulo, { body: cuerpo, icon: await icono(), silent: true })
   n.onclick = () => {
     // Una ventana que no está al frente no puede traerse sola: se lo pide a la ventana de La Fábrica.
-    if (window.sloth) window.sloth.traer()
+    if (window.lafabrica) window.lafabrica.traer()
     else window.focus()
     if (abre) abrir?.(abre)
     n.close()

@@ -34,7 +34,7 @@ import { COBRO } from '../licencia.ts'
 
 type Credencial = { clave: string; equipo: string } | { llave: string }
 
-const NUBE = process.env.SLOTH_COBRO || COBRO
+const NUBE = process.env.FABRICA_COBRO || COBRO
 /** Lo que se pide de una vez: el cobro acepta 5.000 letras; un poco menos deja sitio a las frases enteras. */
 const MAX = 4500
 /** El PCM que se junta: mono, 44,1 kHz. */
@@ -126,7 +126,7 @@ export function voicesCloning(carpeta: string, o: { credencial(): Credencial | u
   async function pedir<T>(ruta: string, init: { metodo?: string; json?: unknown; con?: Credencial; espera?: number } = {}): Promise<Respuesta<T>> {
     const c = init.con ?? (await o.credencial())
     if (!c) throw new Fallo(401, SIN_CUENTA)
-    const quien: Record<string, string> = 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo }
+    const quien: Record<string, string> = 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo }
     let r: Response
     try {
       r = await fetch(`${NUBE}${ruta}`, {
@@ -594,7 +594,7 @@ async function bajar(url: string): Promise<Uint8Array> {
 
 /** Un MP3 como PCM de 16 bits, mono, a `FRECUENCIA`, con ffmpeg. */
 export async function pcmDeMp3(mp3: Uint8Array): Promise<Uint8Array> {
-  const base = join(tmpdir(), `sloth-vc-${randomBytes(6).toString('hex')}`)
+  const base = join(tmpdir(), `lafabrica-vc-${randomBytes(6).toString('hex')}`)
   try {
     writeFileSync(`${base}.mp3`, mp3)
     await correr('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', `${base}.mp3`, '-f', 's16le', '-acodec', 'pcm_s16le', '-ac', '1', '-ar', String(FRECUENCIA), `${base}.pcm`], { timeout: 120_000 })

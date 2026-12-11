@@ -634,7 +634,7 @@ export class Sessions {
 
   /** Donde el agente deja el título corto del hilo (`turno`). */
   private archivoTitulo(meta: SessionMeta) {
-    return join(meta.cwd, `.sloth-titulo-${meta.id}.txt`)
+    return join(meta.cwd, `.lafabrica-titulo-${meta.id}.txt`)
   }
 
   /** Al acabar un turno, el título que dejó el agente; si alguien ya lo renombró, se queda el suyo. */

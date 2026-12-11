@@ -72,8 +72,8 @@ export function RedesOpciones({ onIniciando }: { onIniciando?(si: boolean): void
   useEffect(() => {
     leerAviso()
     const oir = (e: Event) => setAviso((e as CustomEvent<Aviso>).detail)
-    addEventListener('sloth-redes', oir)
-    return () => removeEventListener('sloth-redes', oir)
+    addEventListener('lafabrica-redes', oir)
+    return () => removeEventListener('lafabrica-redes', oir)
   }, [])
 
   // Mientras inicias sesión (en el navegador de la app, o en la ventana de Edge), se mira cada pocos segundos si ya entraste.
@@ -374,8 +374,8 @@ export function usePublicar(card: Card | null, videos: VideoHecho[] | null): { b
   // Cada cambio en lo programado (subir, programar, fallar) llega por el WebSocket: entonces se vuelve a mirar.
   useEffect(() => {
     if (!card) return
-    addEventListener('sloth-redes', leer)
-    return () => removeEventListener('sloth-redes', leer)
+    addEventListener('lafabrica-redes', leer)
+    return () => removeEventListener('lafabrica-redes', leer)
   }, [card?.id])
 
   if (!card || !videos) return { barra: null, insignia: () => null }
@@ -707,7 +707,7 @@ function Insignia({ p, onCambio, onError }: { p: Publicacion; onCambio(): void; 
 
 /**
  * En la barra lateral, junto a Opciones: lo que falló en redes y las redes que cerraron la sesión, cada cosa con un enlace
- * a donde se arregla. Se entera por el WebSocket (`sloth-redes`), y lo vuelve a pedir al reconectar.
+ * a donde se arregla. Se entera por el WebSocket (`lafabrica-redes`), y lo vuelve a pedir al reconectar.
  */
 export function AvisoRedes({ connected }: { connected: boolean }) {
   const [aviso, setAviso] = useState<Aviso | null>(null)
@@ -716,8 +716,8 @@ export function AvisoRedes({ connected }: { connected: boolean }) {
   }, [connected])
   useEffect(() => {
     const oir = (e: Event) => setAviso((e as CustomEvent<Aviso>).detail)
-    addEventListener('sloth-redes', oir)
-    return () => removeEventListener('sloth-redes', oir)
+    addEventListener('lafabrica-redes', oir)
+    return () => removeEventListener('lafabrica-redes', oir)
   }, [])
   if (!aviso) return null
   const opciones = () => (location.hash = '/opciones')

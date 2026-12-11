@@ -33,13 +33,13 @@ function cambiar(parte: Partial<Estado>) {
   oyentesEstado.forEach((f) => f())
 }
 
-export function useSloth(): Estado {
+export function useFabrica(): Estado {
   return useSyncExternalStore(
     (f) => (oyentesEstado.add(f), () => oyentesEstado.delete(f)),
     () => estado
   )
 }
-export const slothAhora = () => estado
+export const lafabricaAhora = () => estado
 
 // ——— Los eventos de los hilos ———
 

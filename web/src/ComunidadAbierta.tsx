@@ -80,7 +80,7 @@ export function Abierta(props: {
     setError('')
     try {
       cambiar(await api<PublicacionComunidad>(`/api/comunidad/p/${p.id}`, c))
-      if (c.fijada !== undefined) dispatchEvent(new Event('sloth-comunidad'))
+      if (c.fijada !== undefined) dispatchEvent(new Event('lafabrica-comunidad'))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     }

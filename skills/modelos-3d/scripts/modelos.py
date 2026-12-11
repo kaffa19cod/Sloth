@@ -23,7 +23,7 @@ los videos ya hechos. La biblioteca de cada quien empieza vacía: los que trae l
 lo que usa) están en plantilla/<id>/, que `usar` encuentra y `buscar` y La Fábrica no enseñan.
 
 Los que el usuario instaló de la comunidad no están en esta carpeta: viven en la memoria de La Fábrica mientras apoya, y se
-le piden por su API (SLOTH_URL). `buscar`, `lista` y `usar` los encuentran como a los tuyos; `guardar` no los mete en la
+le piden por su API (FABRICA_URL). `buscar`, `lista` y `usar` los encuentran como a los tuyos; `guardar` no los mete en la
 biblioteca. Sin La Fábrica abierta, o sin apoyo, no hay.
 """
 
@@ -95,7 +95,7 @@ def todos() -> list[str]:
 
 # ── Los de la comunidad: en la memoria de La Fábrica, no aquí ──────────────────────────────────────────────────────────────
 
-SLOTH = os.environ.get("SLOTH_URL", "").rstrip("/")
+FABRICA = os.environ.get("FABRICA_URL", "").rstrip("/")
 _comunidad: dict[str, dict] | None = None
 _cerrados: list[str] = []
 _archivos: dict[str, dict[str, bytes]] = {}
@@ -109,9 +109,9 @@ def comunidad() -> dict[str, dict]:
     global _comunidad, _cerrados
     if _comunidad is None:
         _comunidad = {}
-        if SLOTH:
+        if FABRICA:
             try:
-                with urllib.request.urlopen(f"{SLOTH}/api/modelos3d/comunidad/fichas", timeout=90) as r:
+                with urllib.request.urlopen(f"{FABRICA}/api/modelos3d/comunidad/fichas", timeout=90) as r:
                     datos = json.load(r)
                 _comunidad = {m["id"]: m for m in datos.get("modelos", [])}
                 _cerrados = datos.get("cerrados", [])
@@ -138,7 +138,7 @@ def archivos_de_comunidad(id_: str) -> dict[str, bytes]:
     """Los archivos de uno de la comunidad, que da La Fábrica: «<id>.tsx» y «archivos/…»."""
     if id_ not in _archivos:
         try:
-            with urllib.request.urlopen(f"{SLOTH}/api/modelos3d/comunidad/modelo/{id_}", timeout=60) as r:
+            with urllib.request.urlopen(f"{FABRICA}/api/modelos3d/comunidad/modelo/{id_}", timeout=60) as r:
                 datos = json.load(r)
         except urllib.error.HTTPError as e:
             sys.exit(json.loads(e.read() or b"{}").get("error") or f"La Fábrica no dio «{id_}».")
@@ -158,7 +158,7 @@ def vista_de(id_: str) -> str:
     url = comunidad()[id_].get("vista")
     if not url:
         return "(sin vista)"
-    destino = Path(tempfile.gettempdir()) / "sloth-vistas-3d" / f"{id_}-{hashlib.sha1(url.encode()).hexdigest()[:8]}.webp"
+    destino = Path(tempfile.gettempdir()) / "lafabrica-vistas-3d" / f"{id_}-{hashlib.sha1(url.encode()).hexdigest()[:8]}.webp"
     if not destino.exists():
         try:
             with urllib.request.urlopen(url, timeout=30) as r:

@@ -23,12 +23,12 @@ versión de Linux (ADR 0006) y todo lo que la web necesita para usarla sin ver s
 - **`.devcontainer/`** pone lo que el sistema debe traer: una pantalla virtual (Xvfb) para su ventana, las bibliotecas
   de Electron, Chrome para entrar con Google y las fuentes. Python, FFmpeg y los agentes los baja La Fábrica sola, como en
   cualquier Linux. Cuatro núcleos y 16 GB: los videos se arman ahí.
-- **`sloth-nube.sh`** corre cada vez que el Codespace se enciende: baja el AppImage del cobro la primera vez, lleva lo
-  tuyo (hilos, videos, estilos, las cuentas de los agentes) a `/workspaces/.sloth-nube`, que GitHub conserva aunque el
+- **`lafabrica-nube.sh`** corre cada vez que el Codespace se enciende: baja el AppImage del cobro la primera vez, lleva lo
+  tuyo (hilos, videos, estilos, las cuentas de los agentes) a `/workspaces/.lafabrica-nube`, que GitHub conserva aunque el
   Codespace se reconstruya, y deja un vigilante que la vuelve a abrir si se cierra. Se actualiza sola con «Actualizar»,
   como en Linux (electron-updater pone el AppImage nuevo).
 - **Se entra por la dirección que GitHub da al puerto 4848** (`<codespace>-4848.app.github.dev`). Es privada: GitHub
-  solo deja pasar al dueño del Codespace, con su sesión. `SLOTH_NUBE` le dice al servidor esa dirección y la atiende
+  solo deja pasar al dueño del Codespace, con su sesión. `FABRICA_NUBE` le dice al servidor esa dirección y la atiende
   como a su propia ventana (`server/nube.ts`), con las mismas reglas contra otros sitios (`Origin`, `Sec-Fetch-Site`).
   No hay túnel ni códigos de dispositivo: cualquier navegador con tu cuenta de GitHub entra, también el celular.
 - **Todo va como desde la web.** La interfaz lo sabe porque no llega por un túnel (`enLaNube`, `web/src/web.ts`): los

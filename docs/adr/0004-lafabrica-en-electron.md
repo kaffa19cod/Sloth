@@ -13,7 +13,7 @@ el dueño quiere vender La Fábrica también en Mac, y nada de eso existe fuera 
 La ventana, el instalador y las actualizaciones pasan a Electron, como T3 Code:
 
 - `electron/main.ts` es LaFabrica.exe: levanta el servidor con su propio Node, enseña la interfaz y deja el icono junto al
-  reloj. En el repo, `npm start` abre la misma ventana (`SLOTH_VENTANA`).
+  reloj. En el repo, `npm start` abre la misma ventana (`FABRICA_VENTANA`).
 - electron-builder arma un instalador NSIS de un clic (`scripts/compilar.mjs`). Instala donde estaba la 0.2
   (`%LOCALAPPDATA%\Programs\LaFabrica`), con el mismo AppUserModelID (`LaFabrica.App`): lo anclado y los avisos siguen.
 - electron-updater baja de cada versión nueva solo los pedazos de su instalador que cambiaron, con su mapa de bloques.

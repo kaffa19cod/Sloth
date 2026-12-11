@@ -60,7 +60,7 @@ const RENOVAR = 30 * 24 * 3600_000
 /** Los estilos que caben en el resumen, que viaja en la dirección. */
 const EN_RESUMEN = 40
 
-const NUBE = process.env.SLOTH_COBRO || COBRO
+const NUBE = process.env.FABRICA_COBRO || COBRO
 const SIN_CONEXION = 'No hay conexión con la nube de La Fábrica. Revisa tu internet e intenta otra vez.'
 const SIN_CUENTA = 'Para traer tu Fábrica de otra computadora, escribe tu clave de La Fábrica.'
 
@@ -87,14 +87,14 @@ export interface Fuentes {
   /** Los hilos, del más nuevo al más viejo. */
   hilos: Pick<SessionMeta, 'id'>[]
   /** La versión de La Fábrica. */
-  sloth: string
+  lafabrica: string
   /** El nombre de esta computadora. */
   nombre: string
 }
 
 export interface ManifiestoRespaldo extends ResumenRespaldo {
   formato: number
-  sloth: string
+  lafabrica: string
   nombre: string
   fecha: string
   archivos: { ruta: string; bytes: number }[]
@@ -134,12 +134,12 @@ function juntar(f: Fuentes, fuera: string[] = []): { fijas: Entrada[]; chats: En
     const datos = Buffer.from(`${JSON.stringify(suyas, null, 2)}\n`)
     fijas.push({ ruta: 'tus-cards.json', datos, bytes: datos.length, mtime: 0 })
   }
-  const deSloth = new Set(f.cards.filter((c) => !c.tuya).map((c) => c.skill ?? c.id))
+  const deFabrica = new Set(f.cards.filter((c) => !c.tuya).map((c) => c.skill ?? c.id))
   // La de un estilo de la comunidad no viaja: solo está donde se apoya, y allá se baja de la tienda (`server/estilos-apoyo.ts`).
   const deLaTienda = new Set(tuyas.filter(deLaComunidad).map((c) => c.skill ?? c.id))
   for (const skill of new Set(tuyas.map((c) => c.skill ?? c.id))) {
     const carpeta = join(f.app, 'skills', skill)
-    if (deSloth.has(skill) || deLaTienda.has(skill) || !ID.test(skill) || !existsSync(join(carpeta, 'SKILL.md'))) continue
+    if (deFabrica.has(skill) || deLaTienda.has(skill) || !ID.test(skill) || !existsSync(join(carpeta, 'SKILL.md'))) continue
     for (const r of archivosDe(carpeta, fuera)) poner(entrada(`skills/${skill}/${r}`, join(carpeta, ...r.split('/'))))
   }
 
@@ -199,7 +199,7 @@ export async function armar(f: Fuentes, tope = PESO_RESPALDO): Promise<{ paquete
       }
       const manifiesto: ManifiestoRespaldo = {
         formato: FORMATO,
-        sloth: f.sloth,
+        lafabrica: f.lafabrica,
         nombre: f.nombre,
         fecha: new Date().toISOString(),
         estilos: resumen.estilos,
@@ -383,7 +383,7 @@ interface Guardado {
 
 export function respaldo(o: Opciones) {
   const archivo = join(o.app, 'data', 'respaldo.json')
-  const sloth = (JSON.parse(readFileSync(join(o.app, 'package.json'), 'utf8')) as { version: string }).version
+  const lafabrica = (JSON.parse(readFileSync(join(o.app, 'package.json'), 'utf8')) as { version: string }).version
   let g: Guardado = {}
   try {
     g = JSON.parse(readFileSync(archivo, 'utf8'))
@@ -395,14 +395,14 @@ export function respaldo(o: Opciones) {
     guardar(archivo, `${JSON.stringify(g, null, 2)}\n`)
   }
 
-  const fuentes = (): Fuentes => ({ app: o.app, cards: o.cards(), hilos: o.sessions.list(), sloth, nombre: hostname() })
+  const fuentes = (): Fuentes => ({ app: o.app, cards: o.cards(), hilos: o.sessions.list(), lafabrica, nombre: hostname() })
 
   async function nube(c: { clave: string; equipo: string }, ruta: string, init: { metodo?: string; cuerpo?: Buffer } = {}): Promise<Response> {
     let r: Response
     try {
       r = await fetch(`${NUBE}${ruta}`, {
         method: init.metodo ?? 'GET',
-        headers: { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo, ...(init.cuerpo ? { 'content-type': 'application/octet-stream' } : {}) },
+        headers: { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo, ...(init.cuerpo ? { 'content-type': 'application/octet-stream' } : {}) },
         body: init.cuerpo ? new Uint8Array(init.cuerpo) : undefined,
         // Una copia tarda en subir y en bajar.
         signal: AbortSignal.timeout(init.cuerpo || /^\/respaldo\/./.test(ruta) ? 300_000 : 30_000)

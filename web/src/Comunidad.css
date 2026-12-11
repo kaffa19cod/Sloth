@@ -57,7 +57,7 @@
 
 /* Las caras: la foto, el logo de La Fábrica (el creador sin foto) o la inicial. */
 .com-cara { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--panel-2); border: 1px solid var(--line); color: var(--amber); font-size: 16px; font-weight: 700; line-height: 1; user-select: none; }
-.com-cara.sloth img { width: 72%; height: 72%; }
+.com-cara.lafabrica img { width: 72%; height: 72%; }
 .com-cara.chica { width: 26px; height: 26px; font-size: 14px; border: 2px solid var(--panel); }
 .com-cara.grande { width: 48px; height: 48px; font-size: 19px; }
 .com-nombre { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; font-weight: 650; color: var(--text); }

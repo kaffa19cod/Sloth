@@ -11,7 +11,7 @@ import './Rifa.css'
  * si ganas. Quien paga $10 USD o más o es Fundador la ve, con por qué no participa.
  * Cerrada, durante unos días, quién ganó qué. Al creador le lleva a Administrador, donde se sortea (`RifaAdmin.tsx`).
  */
-export const RIFA_CAMBIO = 'sloth-rifa'
+export const RIFA_CAMBIO = 'lafabrica-rifa'
 
 export function Rifa({ creador, conNombre }: { creador: boolean; conNombre(accion: () => void): void }) {
   const [rifa, setRifa] = useState<RifaComunidad | null>(null)
@@ -28,7 +28,7 @@ export function Rifa({ creador, conNombre }: { creador: boolean; conNombre(accio
     return () => (clearInterval(t), removeEventListener(RIFA_CAMBIO, cargar))
   }, [cargar])
   // Lo que ganaste sale a toda la pantalla (`GanasteRifa.tsx`): que la app lo pida ya, sin esperar su vuelta.
-  useEffect(() => void (rifa?.gane && dispatchEvent(new Event('sloth-comunidad-avisos'))), [rifa?.gane?.rifa])
+  useEffect(() => void (rifa?.gane && dispatchEvent(new Event('lafabrica-comunidad-avisos'))), [rifa?.gane?.rifa])
 
   function participar() {
     conNombre(() => {

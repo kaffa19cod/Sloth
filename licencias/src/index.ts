@@ -283,7 +283,7 @@ async function atender(req: Request, env: Env, ctx: ExecutionContext, url: URL):
     // Los Fundadores que pidieron salir en los créditos de la página.
     if (req.method === 'GET' && url.pathname === '/creditos') return json({ fundadores: await creditos(env) })
     // El logo de los correos (`plantilla-correo.ts`).
-    if (req.method === 'GET' && url.pathname === '/correo/sloth.png')
+    if (req.method === 'GET' && url.pathname === '/correo/lafabrica.png')
       return new Response(Uint8Array.from(atob(LOGO_PNG), (c) => c.charCodeAt(0)), {
         headers: { 'content-type': 'image/png', 'cache-control': 'public, max-age=31536000, immutable' }
       })
@@ -591,7 +591,7 @@ async function pagoStripe(env: Env, f: Fila): Promise<{ id: string; enlace: stri
 async function preferenciaMp(env: Env, f: Fila): Promise<{ id: string; enlace: string }> {
   const vuelta = `${env.ORIGEN}/gracias?s=${f.id}`
   const p = await mp<{ id: string; init_point: string }>(env, 'POST', '/checkout/preferences', {
-    items: [{ id: { anual: 'sloth-anual', semestral: 'sloth-6-meses' }[f.plan as 'anual'] ?? 'sloth-una-vez', title: nombreDePago(f.plan), quantity: 1, unit_price: f.monto, currency_id: f.moneda }],
+    items: [{ id: { anual: 'lafabrica-anual', semestral: 'lafabrica-6-meses' }[f.plan as 'anual'] ?? 'lafabrica-una-vez', title: nombreDePago(f.plan), quantity: 1, unit_price: f.monto, currency_id: f.moneda }],
     payer: { email: f.email },
     external_reference: f.id,
     back_urls: { success: vuelta, pending: vuelta, failure: vuelta },

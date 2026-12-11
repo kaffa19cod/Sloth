@@ -52,7 +52,7 @@ process.stdin.on('data', (d) => {
       const texto = m.params.prompt[0].text
       const u = (update) => decir({ method: 'session/update', params: { sessionId: 's1', update } })
       u({ sessionUpdate: 'agent_thought_chunk', content: { type: 'text', text: 'pienso' } })
-      u({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: texto.includes('<sloth>') ? 'con instrucciones' : 'sin instrucciones' } })
+      u({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: texto.includes('<lafabrica>') ? 'con instrucciones' : 'sin instrucciones' } })
       u({ sessionUpdate: 'tool_call', toolCallId: 't1', title: 'Run echo', kind: 'execute', status: 'pending', rawInput: { command: 'echo hola' } })
       decir({ id: 900, method: 'session/request_permission', params: { sessionId: 's1', options: [{ optionId: 'always-allow', kind: 'allow_always' }, { optionId: 'allow-once', kind: 'allow_once' }] } })
     }
@@ -60,7 +60,7 @@ process.stdin.on('data', (d) => {
 })
 `
 
-const SCRIPT = join(mkdtempSync(join(tmpdir(), 'sloth-acp-')), 'agente.mjs')
+const SCRIPT = join(mkdtempSync(join(tmpdir(), 'lafabrica-acp-')), 'agente.mjs')
 writeFileSync(SCRIPT, AGENTE)
 
 function correr(env: Record<string, string> = {}) {

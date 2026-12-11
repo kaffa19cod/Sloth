@@ -59,6 +59,6 @@ están en la cabecera de `scripts/redes.ts`: `nube` (lo que espera en el Worker 
   Lo que sube se ve en Mis videos, a la derecha (`enNavegador`); en Opciones, solo mientras inicias sesión.
 - La nube de quien usa la app que se vende está en su cuenta de Cloudflare, y La Fábrica la monta y la pone al día con su
   token (`server/redes/cloudflare.ts`, cambio del 2026-10-24 en el ADR 0003).
-- La nube lee `SLOTH_NUBE` y `SLOTH_NUBE_SECRETO` de las variables del usuario, igual que el servidor
+- La nube lee `FABRICA_NUBE` y `FABRICA_NUBE_SECRETO` de las variables del usuario, igual que el servidor
   (`leer()` de `server/opciones.ts`). Se despliega con `npm run nube -- deploy`. Borra de R2 cada video al publicarlo;
   lo que aún espera puede no tener otra copia, así que «limpiar la nube» nunca toca lo pendiente.

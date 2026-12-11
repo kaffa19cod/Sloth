@@ -11,10 +11,10 @@ import { NUBE, SECRETO } from './instagram.ts'
  */
 
 /** El token de Cloudflare con que se montó, y la versión del Worker que quedó arriba. */
-const TOKEN = 'SLOTH_CLOUDFLARE_TOKEN'
-const VERSION = 'SLOTH_NUBE_VERSION'
+const TOKEN = 'FABRICA_CLOUDFLARE_TOKEN'
+const VERSION = 'FABRICA_NUBE_VERSION'
 /** El Worker y su bucket, en la cuenta de quien la monta. */
-const NOMBRE = 'sloth-redes'
+const NOMBRE = 'lafabrica-redes'
 const API = 'https://api.cloudflare.com/client/v4'
 
 /** El Worker de `nube/` en un solo módulo: el compilador lo deja en `__NUBE__`; aquí, en el repo, se arma al pedirlo. */
@@ -90,7 +90,7 @@ export async function desplegar(token: string, nombre: string, secreto: string):
 
   // La dirección de la cuenta en workers.dev. Una cuenta nueva no la tiene: se le pone una al azar.
   let sub = await cf<{ subdomain?: string }>(token, 'GET', `${cuenta}/workers/subdomain`).then((r) => r.subdomain, () => undefined)
-  if (!sub) sub = (await cf<{ subdomain: string }>(token, 'PUT', `${cuenta}/workers/subdomain`, { subdomain: `sloth-${randomBytes(4).toString('hex')}` })).subdomain
+  if (!sub) sub = (await cf<{ subdomain: string }>(token, 'PUT', `${cuenta}/workers/subdomain`, { subdomain: `lafabrica-${randomBytes(4).toString('hex')}` })).subdomain
   const url = `https://${nombre}.${sub}.workers.dev`
 
   const js = await codigo()

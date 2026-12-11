@@ -12,7 +12,7 @@ import { api, urlDe } from '../api'
 import { Icono } from '../Icono'
 import { Markdown } from '../Markdown'
 import type { Rutas } from '../rutas'
-import { alCambiarEtapas, useSloth } from '../sloth'
+import { alCambiarEtapas, useFabrica } from '../lafabrica'
 import { c, radio } from '../tema'
 import { Aviso, Boton, Cargando, Titulo } from '../ui'
 
@@ -24,7 +24,7 @@ const TEXTO = /\.(md|txt|json|srt)$/i
 
 export function Avance({ route, navigation }: NativeStackScreenProps<Rutas, 'Avance'>) {
   const { id } = route.params
-  const { sessions } = useSloth()
+  const { sessions } = useFabrica()
   const meta = sessions.find((s) => s.id === id)
   const [avance, setAvance] = useState<AvanceT>()
   const [error, setError] = useState('')

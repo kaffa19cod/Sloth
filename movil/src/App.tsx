@@ -3,7 +3,7 @@
  * - En este celular: el agente corre en el teléfono con la llave de Claude de quien la usa (`local/`), con los estilos
  *   que viajan en la app. Hace la idea, la investigación y el guion; el video final lo pasa a la computadora.
  * - Con la computadora: le pide el trabajo a La Fábrica de su computadora por la puerta del celular (`server/celular.ts`).
- * La primera vez pregunta cuál (`Bienvenida`). El enlace del QR (`slothmovil://conectar?…`) conecta con la computadora
+ * La primera vez pregunta cuál (`Bienvenida`). El enlace del QR (`lafabricamovil://conectar?…`) conecta con la computadora
  * aunque llegue con la app abierta. Antes de todo, el candado (`candado.ts`): si el creador la dejó solo para quienes
  * apoyan La Fábrica, pide la clave.
  */
@@ -24,7 +24,7 @@ import { cargarLlave } from './local/llave'
 import { cargarModo, elegirModo, modoActual, tomarAbrir, useModo } from './modo'
 import { cargarRecordado } from './recordar'
 import type { Pestanas, PestanasCelular, Rutas, RutasCelular } from './rutas'
-import { apagar, encender, useSloth } from './sloth'
+import { apagar, encender, useFabrica } from './lafabrica'
 import { c } from './tema'
 import { Cargando } from './ui'
 import { Avance } from './pantallas/Avance'
@@ -91,8 +91,8 @@ const pila: NativeStackNavigationOptions = {
   contentStyle: { backgroundColor: c.bg }
 }
 
-function PestanasSloth() {
-  const { sessions, avances } = useSloth()
+function PestanasFabrica() {
+  const { sessions, avances } = useFabrica()
   // En «Hilos», cuántos esperan algo de ti o trabajan: lo que querrías mirar al abrir la app.
   const pendientes = sessions.filter((s) => !s.archived && (s.running || avances[s.id]?.espera)).length
   return (
@@ -158,7 +158,7 @@ function Computadora({ errorEnlace }: { errorEnlace: string }) {
       }}
     >
       <Pila.Navigator screenOptions={pila}>
-        <Pila.Screen name="Pestanas" component={PestanasSloth} options={{ headerShown: false }} />
+        <Pila.Screen name="Pestanas" component={PestanasFabrica} options={{ headerShown: false }} />
         <Pila.Screen name="Nuevo" component={NuevoHilo} options={{ title: 'Hilo nuevo' }} />
         <Pila.Screen name="Hilo" component={Hilo} />
         <Pila.Screen name="Avance" component={Avance} options={{ title: 'Cómo va el video' }} />

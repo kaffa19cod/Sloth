@@ -62,7 +62,7 @@ function preparar(t: { after(fn: () => void): void }) {
     const id = `lic${++n}`
     db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, moneda, fundador, estado, modo, pagado_hasta, autorizada, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'produccion', ?, ?, ?)").run(
       id,
-      `SLOTH-${id}`,
+      `FABRICA-${id}`,
       email,
       plan,
       monto,
@@ -73,8 +73,8 @@ function preparar(t: { after(fn: () => void): void }) {
       hasta ? '2026-11-01' : null,
       `2026-10-0${n}`
     )
-    db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto) VALUES (?, ?, ?, '2026-11-01', '2026-11-01')").run(`m${n}`, `SLOTH-${id}`, email.startsWith('sin') ? '' : `Persona ${n}`)
-    return { id: `m${n}`, clave: `SLOTH-${id}`, nombre: `Persona ${n}`, creador: false }
+    db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto) VALUES (?, ?, ?, '2026-11-01', '2026-11-01')").run(`m${n}`, `FABRICA-${id}`, email.startsWith('sin') ? '' : `Persona ${n}`)
+    return { id: `m${n}`, clave: `FABRICA-${id}`, nombre: `Persona ${n}`, creador: false }
   }
   const creador: QuienRifa = { id: 'creador', clave: 'admin', nombre: 'Vancci', creador: true }
   const pedir = <T>(yo: QuienRifa, ruta: string, cuerpo?: object) =>
@@ -126,7 +126,7 @@ test('la rifa sigue abierta entre sorteos, nadie gana dos veces y al cerrarla la
   await pedir(a, '/comunidad/rifa/participar', {})
   await pedir(b, '/comunidad/rifa/participar', {})
   // b empieza a apoyar después de entrar: ya no gana.
-  db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, moneda, estado, modo, pagado_hasta, autorizada, creada) VALUES ('apoyo-b', 'SLOTH-B2', 'b@example.com', 'mensual', 15, 'USD', 'authorized', 'produccion', '2099-01-01', '2026-11-05', '2026-11-05')").run()
+  db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, moneda, estado, modo, pagado_hasta, autorizada, creada) VALUES ('apoyo-b', 'FABRICA-B2', 'b@example.com', 'mensual', 15, 'USD', 'authorized', 'produccion', '2099-01-01', '2026-11-05', '2026-11-05')").run()
   assert.match((await pedir<RifaAdmin>(creador, '/comunidad/rifa/admin')).abierta!.lista[1].fuera ?? '', /ya apoyas/)
 
   // Primer sorteo: solo a puede ganar.

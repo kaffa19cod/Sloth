@@ -55,7 +55,7 @@ const PAGINA = 'https://lafabrica.invalid'
 const TERMINOS = '2026-11-28'
 /** Cada cuántos inicios sale el recordatorio a quien no apoya. */
 const CADA = 10
-const INICIOS = 'sloth:inicios'
+const INICIOS = 'lafabrica:inicios'
 
 /** Si la clave quita el recordatorio: un apoyo vigente o un lugar gratis de por vida (de cuando La Fábrica se vendía). */
 const apoya = (l?: Licencia) => !!l?.activa && l.plan !== 'cuenta'
@@ -154,7 +154,7 @@ function Clave({ licencia, aviso, onCambio, onVolver }: { licencia: Licencia; av
       <form onSubmit={usarClave}>
         <label>
           Tu clave
-          <input className="mono" autoFocus placeholder="SLOTH-XXXX-XXXX-XXXX-XXXX" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" spellCheck={false} />
+          <input className="mono" autoFocus placeholder="FABRICA-XXXX-XXXX-XXXX-XXXX" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" spellCheck={false} />
         </label>
         <span className="muted small">Sirve en dos computadoras a la vez. Si ya la usas en otra, también está en sus Opciones.</span>
         {error && <p className="bad small">{error}</p>}

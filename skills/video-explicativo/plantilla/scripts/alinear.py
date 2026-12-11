@@ -34,9 +34,9 @@ from pathlib import Path
 
 import numpy as np
 
-BASE = Path(os.environ.get("SLOTH_SKILLS") or Path.home() / ".claude" / "skills") / "video-base" / "scripts"
+BASE = Path(os.environ.get("FABRICA_SKILLS") or Path.home() / ".claude" / "skills") / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
-from sloth import MODELOS, proceso, wav16k  # noqa: E402
+from lafabrica import MODELOS, proceso, wav16k  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 FPS = 30

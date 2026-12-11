@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-BASE = Path(os.environ.get("SLOTH_SKILLS") or SKILL.parent) / "video-base" / "scripts"
+BASE = Path(os.environ.get("FABRICA_SKILLS") or SKILL.parent) / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
 from espacio import comprobar_disco  # noqa: E402
 

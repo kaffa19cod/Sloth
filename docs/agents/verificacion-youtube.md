@@ -1,6 +1,6 @@
 # Verificación de Google de la app de YouTube de La Fábrica
 
-El proyecto de Google Cloud `sloth-515321` (número 918300411652) pide `youtube.force-ssl`, un permiso sensible: necesita
+El proyecto de Google Cloud `lafabrica-515321` (número 918300411652) pide `youtube.force-ssl`, un permiso sensible: necesita
 la verificación de Google, pero no la auditoría de seguridad de pago (CASA), que es solo para permisos restringidos.
 Cómo se configura está en [publicacion.md](publicacion.md), «YouTube con la app de La Fábrica». Las respuestas a Google van
 por correo, contestando el último que mandó `api-oauth-dev-verification-reply@google.com` a la cuenta del proyecto.
@@ -27,7 +27,7 @@ Prepara antes un video largo horizontal ya terminado en La Fábrica, con su mini
 1. **La app y el aviso.** La Fábrica abierta, y `lafabrica.invalid/privacidad#google-en` en el navegador.
    «La Fábrica, a desktop app. Privacy policy: lafabrica.invalid/privacidad»
 2. **Conectar el canal.** Opciones → YouTube → «Conectar canal». En la pantalla de Google, haz zoom a la barra de
-   direcciones para que se lea el `client_id` del proyecto `sloth-515321`. Si Google junta los permisos, pulsa en la
+   direcciones para que se lea el `client_id` del proyecto `lafabrica-515321`. Si Google junta los permisos, pulsa en la
    flecha para verlos completos: debe salir uno solo, «Ver, editar y borrar de forma permanente tus videos…». Acepta.
    «OAuth consent screen: one scope, youtube.force-ssl»
 3. **Subir y programar un video largo.** Mis videos → «Revisar YouTube» → «Revisar y programar YouTube»: título,
@@ -55,7 +55,7 @@ Contesta en el mismo hilo (no en uno nuevo) con el enlace del video, el aviso y 
 
 > Hello Third-Party Data Safety Team,
 >
-> Thank you for the review of project sloth-515321 (918300411652). We have addressed the three points:
+> Thank you for the review of project lafabrica-515321 (918300411652). We have addressed the three points:
 >
 > 1. Scope discrepancy: the app now requests exactly one scope, https://www.googleapis.com/auth/youtube.force-ssl,
 >    which is the only scope configured in Data Access. La Fábrica 0.5.2 (released November 26) and later no longer request

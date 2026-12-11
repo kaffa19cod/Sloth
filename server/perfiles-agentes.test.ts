@@ -8,7 +8,7 @@ import { Sessions } from './sessions.ts'
 import type { AgentOptions } from './agent.ts'
 
 test('las cuentas agregadas viven cada una en su carpeta; la original no se mueve y un correo distinto bloquea la cuenta', (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-cuentas-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-cuentas-'))
   t.after(() => rmSync(app, { recursive: true, force: true }))
   const claude = perfilesAgente('claude', app)
   assert.deepEqual(claude.leer(), { activa: ORIGINAL, perfiles: [] })
@@ -41,7 +41,7 @@ test('las cuentas agregadas viven cada una en su carpeta; la original no se muev
 })
 
 test('un hilo nuevo usa la cuenta activa y se queda con ella; uno de antes sigue con la original', (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-cuentas-hilo-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-cuentas-hilo-'))
   t.after(() => rmSync(app, { recursive: true, force: true }))
   // Las cuentas de esta prueba, no las de `data/` del repo.
   ponerAppPerfiles(app)

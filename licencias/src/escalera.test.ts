@@ -101,7 +101,7 @@ function preparar(t: { after(fn: () => void): void }) {
     APOYO_MINIMO_MXN: 20,
     APOYO_GRANDE_MXN: 599,
     FUNDADORES: 25,
-    ORIGEN: 'https://sloth.test',
+    ORIGEN: 'https://lafabrica.test',
     MP_MODO: 'produccion',
     MP_MODO: 'produccion',
     NOWPAYMENTS_MODO: 'produccion',
@@ -150,7 +150,7 @@ function preparar(t: { after(fn: () => void): void }) {
   }
   const pedir = async <T>(ruta: string, cuerpo?: unknown) =>
     (await worker.fetch(
-      new Request(`https://sloth.test${ruta}`, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}),
+      new Request(`https://lafabrica.test${ruta}`, cuerpo ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}),
       env,
       { waitUntil() {} } as never
     )).json() as Promise<T>
@@ -259,7 +259,7 @@ test('los 6 y los 12 meses son un solo pago a su precio aunque suba el de cada m
   // Quien ya apoyó una vez con $1 no lo repite: mientras le dure, se le dice hasta cuándo; acabado, va a la página.
   const hasta = new Date(Date.now() + 10 * DIA).toISOString()
   db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, moneda, fundador, estado, autorizada, pagado_hasta, creada, modo, stripe) VALUES ('00000000-0000-4000-8000-000000000001', 'K-UNO', 'uno@example.com', 'unico', 1, 'USD', 0, 'pagado', '2026-11-20', ?, '2026-11-20', 'produccion', 'cs_viejo')").run(hasta)
-  const renovar = () => worker.fetch(new Request('https://sloth.test/renovar?s=00000000-0000-4000-8000-000000000001'), env, { waitUntil() {} } as never)
+  const renovar = () => worker.fetch(new Request('https://lafabrica.test/renovar?s=00000000-0000-4000-8000-000000000001'), env, { waitUntil() {} } as never)
   const antes = pedidos.length
   const vigente = await renovar()
   assert.equal(vigente.status, 409)

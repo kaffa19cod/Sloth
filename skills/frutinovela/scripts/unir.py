@@ -21,7 +21,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 SKILL = Path(__file__).resolve().parent.parent
 BASE = SKILL.parent / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
-from sloth import ffmpeg_h264  # noqa: E402  la NVIDIA si hay, o x264 (video-base)
+from lafabrica import ffmpeg_h264  # noqa: E402  la NVIDIA si hay, o x264 (video-base)
 
 PROYECTO = Path.cwd()
 FORMATOS = {"vertical": (1080, 1920), "horizontal": (1920, 1080)}
@@ -139,7 +139,7 @@ def main() -> None:
     revision = PROYECTO / "revision"
     revision.mkdir(exist_ok=True)
     (PROYECTO / "out").mkdir(exist_ok=True)
-    from sloth import transcribir  # el Python de La Fábrica y Whisper, de video-base
+    from lafabrica import transcribir  # el Python de La Fábrica y Whisper, de video-base
 
     # Clip por clip: de todo junto, Whisper puede dar un solo segmento largo y los subtítulos caerían donde no se habla.
     # Con lo que oye en cada uno se corta su final muerto (`corte`), salvo `--sin-recortar`.

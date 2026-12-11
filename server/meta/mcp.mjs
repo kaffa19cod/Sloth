@@ -1,6 +1,6 @@
 /**
  * El MCP `meta`: las herramientas con que un agente pide a La Fábrica una imagen o un video de Meta Muse, que los genera con las
- * cuentas de Meta del usuario (`index.ts`). Solo habla con la API del servidor (`SLOTH_URL`): la sesión de Meta no pasa por
+ * cuentas de Meta del usuario (`index.ts`). Solo habla con la API del servidor (`FABRICA_URL`): la sesión de Meta no pasa por
  * aquí. Es JavaScript sin paquetes, como el de Flow, para que el Node de La Fábrica lo corra igual en el repo y en la app
  * compilada (`scripts/compilar.mjs` lo copia tal cual). Habla MCP por stdio, un JSON por renglón.
  *
@@ -9,7 +9,7 @@
  */
 import { createInterface } from 'node:readline'
 
-const URL_SLOTH = process.env.SLOTH_URL ?? 'http://127.0.0.1:4848'
+const URL_FABRICA = process.env.FABRICA_URL ?? 'http://127.0.0.1:4848'
 const ESPERA = 40
 const FORMATO = { type: 'string', enum: ['9:16', '16:9', '1:1', '4:3', '3:4'], description: 'La proporción; sin ella, 9:16' }
 const REFERENCIAS = { type: 'array', items: { type: 'string' }, description: 'Las rutas absolutas de imágenes (.png, .jpg o .webp) con los personajes, objetos o lugares que salen; hasta 9 contando el primer cuadro. Solo imágenes del usuario o hechas para él' }
@@ -54,7 +54,7 @@ const HERRAMIENTAS = [
 ]
 
 async function pedir(ruta, datos) {
-  const r = await fetch(`${URL_SLOTH}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
+  const r = await fetch(`${URL_FABRICA}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
   const json = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(json.error ?? `La Fábrica respondió ${r.status}`)
   return json
@@ -91,7 +91,7 @@ const LLAMADAS = {
       const descansa = c.descansa && c.descansa.hasta > ahora ? `; no genera hasta las ${hora(c.descansa.hasta)} (${c.descansa.motivo === 'uso' ? 'gastó su semana' : 'sin sesión'})` : ''
       return `- ${c.correo}: ${uso}${descansa}.`
     })
-    return `${renglones.join('\n')}\nSloth reparte los pedidos entre ellas, primero a la que lleva menos. En el plan gratis, una imagen gasta cerca del 1 % de la semana de una cuenta y un video, cerca del 9 %.${e.enFila ? ` ${e.enFila === 1 ? 'Hay 1 pedido' : `Hay ${e.enFila} pedidos`} en curso.` : ''}`
+    return `${renglones.join('\n')}\nFabrica reparte los pedidos entre ellas, primero a la que lleva menos. En el plan gratis, una imagen gasta cerca del 1 % de la semana de una cuenta y un video, cerca del 9 %.${e.enFila ? ` ${e.enFila === 1 ? 'Hay 1 pedido' : `Hay ${e.enFila} pedidos`} en curso.` : ''}`
   }
 }
 

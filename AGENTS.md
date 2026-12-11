@@ -47,7 +47,7 @@ Ahí están los repos, los comandos y cómo verificar cada despliegue. Si algo v
   marcas (`web/src/Logos.tsx`). El logo es `web/public/icon.svg`. Los iconos son de trazo (`web/src/Iconos.tsx`), nunca emojis.
 - La interfaz y los comentarios van en español.
 - Las skills viven en `skills/`. La Fábrica dev las lee de ahí (su Claude usa `data/claude`); `~/.claude/skills` es de
-  La Fábrica instalada, como en la compu de cualquier cliente. En los scripts, las demás skills se buscan en `SLOTH_SKILLS`.
+  La Fábrica instalada, como en la compu de cualquier cliente. En los scripts, las demás skills se buscan en `FABRICA_SKILLS`.
   Mejorar una skill es editar su carpeta y hacer commit en este repo.
 - Todo estilo de video que crees nace con su card: al terminarlo, añádelo a `cards.json` en el mismo turno, sin
   preguntar, con título, icono y descripción en español, y sus `etapas` con su `fase`. Si ya tenía card, actualízala.

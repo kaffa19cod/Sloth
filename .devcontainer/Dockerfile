@@ -1,4 +1,4 @@
-# La Fábrica en la nube (docs/adr/0026-sloth-en-la-nube.md): lo que La Fábrica de Linux necesita del sistema para correr en un
+# La Fábrica en la nube (docs/adr/0026-lafabrica-en-la-nube.md): lo que La Fábrica de Linux necesita del sistema para correr en un
 # Codespace, sin pantalla. La Fábrica trae su propio Node y baja sola su Python, FFmpeg y los agentes (server/requisitos.ts);
 # aquí va lo demás: una pantalla virtual (Xvfb) para su ventana, las bibliotecas de Electron, Chrome para entrar con
 # Google (server/chromium.ts) y las fuentes de los videos.

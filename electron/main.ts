@@ -3,11 +3,11 @@
  * con su propio Node (`node\node.exe app\scripts\start.mjs`) y lo enseña en su ventana; al cerrarla se cierra todo, sin
  * quedarse de fondo. También pone las versiones nuevas: electron-updater pregunta al cobro de La Fábrica y baja
  * el instalador completo en Windows y solo lo que cambió en Mac y Linux. En el repo, `npm start` levanta el servidor
- * y abre esta misma ventana con `SLOTH_VENTANA`, su dirección: entonces solo se pone la ventana.
+ * y abre esta misma ventana con `FABRICA_VENTANA`, su dirección: entonces solo se pone la ventana.
  *
  * En Windows todo va junto a LaFabrica.exe, como hasta la 0.2: `app\` (el servidor, la interfaz, y tus videos y tus hilos en
  * `app\trabajo` y `app\data`) y `node\`. Al actualizar, el instalador cambia lo demás y deja eso (scripts/instalador.nsh).
- * En Mac y Linux la app no se puede escribir (un .app firmado, un AppImage): el servidor viaja en resources/sloth y pasa a
+ * En Mac y Linux la app no se puede escribir (un .app firmado, un AppImage): el servidor viaja en resources/lafabrica y pasa a
  * `DATOS` al estrenar cada versión, junto a tus videos y tus hilos (`prepararApp`); Node se queda en resources/node.
  * Lo de fuera (enlaces, el pago, autorizar cuentas) se abre en el navegador de cada quien; lo que abre el agente, en el de
  * cada hilo, dentro de esta ventana (navegador.ts). Lo compila scripts/electron.mjs.
@@ -28,16 +28,16 @@ import { guardarAnteriores } from '../server/anteriores.ts'
 import { MODELOS_VIEJOS } from './modelos-viejos.ts'
 import { destinoDe, donde, junto, libre, mudar, pesadas, porCopiar, porQueNo, recuperar } from './mudanza.ts'
 import { iniciarNavegador, ventanaDelNavegador } from './navegador.ts'
-import type { ActualizacionSloth } from '../shared/types.ts'
+import type { ActualizacionFabrica } from '../shared/types.ts'
 
 /** En el repo: la dirección del servidor que ya levantó `npm start`. */
-const SOLO_VENTANA = process.env.SLOTH_VENTANA
+const SOLO_VENTANA = process.env.FABRICA_VENTANA
 /**
- * En la nube (ADR 0026, `.devcontainer/sloth-nube.sh`): la ventana está en una pantalla que nadie ve. Ningún aviso que
+ * En la nube (ADR 0026, `.devcontainer/lafabrica-nube.sh`): la ventana está en una pantalla que nadie ve. Ningún aviso que
  * espere un clic: lo que diría queda en el registro, y si el servidor se cae, La Fábrica sale y la nube la vuelve a abrir.
  */
-const NUBE = !!process.env.SLOTH_NUBE
-const URL_SLOTH = SOLO_VENTANA ?? `http://localhost:${process.env.PORT ?? '4848'}`
+const NUBE = !!process.env.FABRICA_NUBE
+const URL_FABRICA = SOLO_VENTANA ?? `http://localhost:${process.env.PORT ?? '4848'}`
 const WINDOWS = process.platform === 'win32'
 const MAC = process.platform === 'darwin'
 /** La de macOS 12, con Electron 43 y Node 22 (scripts/compilar.mjs). */
@@ -48,7 +48,7 @@ const SO = MAC ? (__MAC12__ ? 'mac12' : process.arch === 'arm64' ? 'mac-arm64' :
 const DATOS = MAC ? join(homedir(), 'Library', 'Application Support', 'LaFabrica') : join(process.env.XDG_DATA_HOME || join(homedir(), '.local', 'share'), 'lafabrica')
 /** La carpeta de LaFabrica.exe. */
 const RAIZ = dirname(process.execPath)
-const APP = SOLO_VENTANA ? (process.env.SLOTH_APP ?? process.cwd()) : WINDOWS ? join(RAIZ, 'app') : DATOS
+const APP = SOLO_VENTANA ? (process.env.FABRICA_APP ?? process.cwd()) : WINDOWS ? join(RAIZ, 'app') : DATOS
 /** El cobro de La Fábrica (`licencias/`): de ahí bajan el instalador y las actualizaciones. */
 const COBRO = 'https://api.lafabrica.invalid'
 /**
@@ -57,7 +57,7 @@ const COBRO = 'https://api.lafabrica.invalid'
  */
 declare const __MAC_FIRMADA__: boolean
 const A_MANO = MAC && !__MAC_FIRMADA__
-const REGISTRO = join(APP, 'data', 'sloth.log')
+const REGISTRO = join(APP, 'data', 'lafabrica.log')
 /** Dónde se dejó la ventana. */
 const LUGAR = join(APP, 'data', 'ventana.json')
 /** Existe si marcaste «No volver a mostrar» en el aviso al cerrar. */
@@ -94,7 +94,7 @@ let listo = !!SOLO_VENTANA
 let cerrando = false
 /** Llevando lo pesado a otro disco (`llevar`): el servidor está parado y La Fábrica no se deja cerrar. */
 let mudando = false
-let actualizacion: ActualizacionSloth = { actual: app.getVersion(), ...(A_MANO && { aMano: true }) }
+let actualizacion: ActualizacionFabrica = { actual: app.getVersion(), ...(A_MANO && { aMano: true }) }
 /** La descarga en curso: cancelarla la da por muerta. */
 let bajada: CancellationToken | undefined
 let avanzo = 0
@@ -224,7 +224,7 @@ function abrir() {
   v.on('closed', () => (ventana = undefined))
   if (maximizada) v.maximize()
   v.show()
-  if (listo) void v.loadURL(URL_SLOTH)
+  if (listo) void v.loadURL(URL_FABRICA)
 }
 
 let avisando = false
@@ -314,7 +314,7 @@ function guardarLugar(v: BrowserWindow) {
   }
 }
 
-const propia = (url: string) => url === URL_SLOTH || url.startsWith(`${URL_SLOTH}/`)
+const propia = (url: string) => url === URL_FABRICA || url.startsWith(`${URL_FABRICA}/`)
 
 /** En el navegador predeterminado. Solo http y https: nada de rutas ni programas. */
 function fuera(url: string) {
@@ -368,14 +368,14 @@ function menu() {
 }
 
 /**
- * Fuera de Windows, el servidor y la interfaz de esta versión (resources/sloth) pasan a `DATOS` al estrenarla: cada cosa
+ * Fuera de Windows, el servidor y la interfaz de esta versión (resources/lafabrica) pasan a `DATOS` al estrenarla: cada cosa
  * reemplaza a la de antes, y lo tuyo (data, trabajo, skills) se queda. Los enlaces de node_modules/.bin van tal cual:
  * resueltos, apuntarían dentro de la app, que en un AppImage cambia de sitio cada vez que se abre.
  */
 async function prepararApp() {
   const marca = join(APP, 'data', 'skills.txt')
   if (existsSync(marca) && readFileSync(marca, 'utf8') === app.getVersion()) return
-  const de = join(process.resourcesPath, 'sloth')
+  const de = join(process.resourcesPath, 'lafabrica')
   for (const cosa of readdirSync(de)) {
     rmSync(join(APP, cosa), { recursive: true, force: true })
     await cp(join(de, cosa), join(APP, cosa), { recursive: true, verbatimSymlinks: true })
@@ -466,12 +466,12 @@ function mudarPerfil() {
   }
 }
 
-/** El servidor, sin consola. Lo que dice queda en app\data\sloth.log. */
+/** El servidor, sin consola. Lo que dice queda en app\data\lafabrica.log. */
 function arrancar() {
   const node = WINDOWS ? join(RAIZ, 'node', 'node.exe') : join(process.resourcesPath, 'node', 'bin', 'node')
   // La ventana la pone este proceso, no start.mjs. Fuera de Windows, en su propio grupo, para cerrarlo con lo que lanzó.
   // Con las skills como las trae esta versión, para «Volver a la original» (server/originales.ts).
-  const env = { ...process.env, SLOTH_SKILLS_ORIGINALES: join(process.resourcesPath, 'skills') }
+  const env = { ...process.env, FABRICA_SKILLS_ORIGINALES: join(process.resourcesPath, 'skills') }
   const s = spawn(node, ['scripts/start.mjs', '--no-open'], { cwd: APP, env, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, detached: process.platform !== 'win32' })
   servidor = s
   s.stdout!.on('data', escribir)
@@ -494,7 +494,7 @@ function escribir(d: Buffer) {
 function marcarListo() {
   listo = true
   avisarListo()
-  void ventana?.loadURL(URL_SLOTH)
+  void ventana?.loadURL(URL_FABRICA)
 }
 
 /**
@@ -611,7 +611,7 @@ async function llevar(): Promise<{ error?: string }> {
   const v = ventana
   if (SOLO_VENTANA || !v || mudando) return { error: 'Solo se puede en la app instalada.' }
   const ocupado = await net
-    .fetch(`${URL_SLOTH}/api/ocupado`)
+    .fetch(`${URL_FABRICA}/api/ocupado`)
     .then((r) => r.json() as Promise<{ ocupado: string | null }>)
     .then((r) => r.ocupado, () => null)
   if (ocupado) return { error: ocupado }
@@ -683,7 +683,7 @@ p{margin:0}.m{color:#9a907f;font-size:13px}</style>
 }
 
 function anotar(texto: unknown) {
-  registro?.write(`[sloth] ${texto}\n`)
+  registro?.write(`[lafabrica] ${texto}\n`)
 }
 
 /**
@@ -732,7 +732,7 @@ function actualizaciones() {
     bajada.cancel()
   }, REINTENTO)
   const credencial = () =>
-    fetch(`${URL_SLOTH}/api/licencia/credencial`)
+    fetch(`${URL_FABRICA}/api/licencia/credencial`)
       .then((r) => r.json() as Promise<{ clave?: string; equipo?: string }>)
       .catch(() => ({}) as { clave?: string; equipo?: string })
   /** La clave con que se preguntó la última vez. */
@@ -744,7 +744,7 @@ function actualizaciones() {
     await Promise.race([servidorListo, new Promise((ok) => setTimeout(ok, 120_000))])
     const c = await credencial()
     conClave = c.clave
-    autoUpdater.requestHeaders = c.clave && c.equipo ? { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo } : null
+    autoUpdater.requestHeaders = c.clave && c.equipo ? { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo } : null
     await autoUpdater.checkForUpdates().catch(() => {})
   }
   primera = revisar()

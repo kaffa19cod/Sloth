@@ -13,8 +13,8 @@ function escribir(archivo: string, texto: string) {
 }
 
 /** Una Fábrica con el explicativo de antes puesto y la versión nueva por poner. */
-function sloth() {
-  const raiz = mkdtempSync(join(tmpdir(), 'sloth-anteriores-'))
+function lafabrica() {
+  const raiz = mkdtempSync(join(tmpdir(), 'lafabrica-anteriores-'))
   const skills = join(raiz, 'skills')
   const nuevas = join(raiz, 'resources', 'skills')
   const datos = join(raiz, 'data')
@@ -40,7 +40,7 @@ function sloth() {
 }
 
 test('al actualizar se guarda el estilo que cambia, sin lo que se rehace ni lo de cada quien, y una sola vez', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     assert.deepEqual(guardarAnteriores({ cards: [s.card], ...s }), ['video-explicativo'])
     const copia = join(s.datos, 'estilos-anteriores', 'video-explicativo')
@@ -62,7 +62,7 @@ test('al actualizar se guarda el estilo que cambia, sin lo que se rehace ni lo d
 })
 
 test('quien instala de cero no tiene estilo de antes', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     rmSync(join(s.skills, 'video-explicativo'), { recursive: true })
     assert.deepEqual(guardarAnteriores({ cards: [s.card], ...s }), [])
@@ -79,7 +79,7 @@ test('quien instala de cero no tiene estilo de antes', () => {
 })
 
 test('guardar el de antes lo pone entre tus estilos con otro nombre, y el aviso se va', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     guardarAnteriores({ cards: [s.card], ...s })
     assert.deepEqual(anteriorDe(s.card, s.datos), { fecha: '2026-11-07', texto: 'Sale en 5 min.', compara: 'https://ejemplo.org/compara', titulo: 'Video explicativo (hasta el 7 nov 2026)', guardado: true })
@@ -102,7 +102,7 @@ test('guardar el de antes lo pone entre tus estilos con otro nombre, y el aviso 
 })
 
 test('usar solo el nuevo borra la copia', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     guardarAnteriores({ cards: [s.card], ...s })
     olvidarAnterior(s.card, s.datos)

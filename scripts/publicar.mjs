@@ -18,8 +18,8 @@ const PARTE = 64 * 1024 * 1024
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 const VERSION = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version
 const ARCH = process.arch === 'arm64' ? 'arm64' : 'x64'
-/** La de macOS 12 (SLOTH_MAC12=1, scripts/compilar.mjs), con su propia última versión. */
-const MAC12 = process.platform === 'darwin' && process.env.SLOTH_MAC12 === '1'
+/** La de macOS 12 (FABRICA_MAC12=1, scripts/compilar.mjs), con su propia última versión. */
+const MAC12 = process.platform === 'darwin' && process.env.FABRICA_MAC12 === '1'
 const MAC = MAC12 ? 'mac12' : 'mac'
 /** Por sistema: el instalador, lo demás que usa al actualizarse, lo que lee electron-updater y su enlace de descarga. */
 const { instalador, otros, ultimo, so } = {

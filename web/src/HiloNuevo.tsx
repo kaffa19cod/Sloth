@@ -575,8 +575,8 @@ function useTerminados(card: Card | null, hilos: SessionMeta[]) {
   const [vuelta, setVuelta] = useState(0)
   useEffect(() => {
     const refrescar = () => setVuelta((n) => n + 1)
-    addEventListener('sloth-videos', refrescar)
-    return () => removeEventListener('sloth-videos', refrescar)
+    addEventListener('lafabrica-videos', refrescar)
+    return () => removeEventListener('lafabrica-videos', refrescar)
   }, [])
   useEffect(() => setVideos(null), [card?.id])
   const clave = hilos.map((s) => s.id + s.updatedAt).join()

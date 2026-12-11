@@ -27,8 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(os.environ.get("SLOTH_SKILLS") or Path.home() / ".claude" / "skills") / "video-base" / "scripts"))
-from sloth import MODELOS, proceso, wav16k  # noqa: E402
+sys.path.insert(0, str(Path(os.environ.get("FABRICA_SKILLS") or Path.home() / ".claude" / "skills") / "video-base" / "scripts"))
+from lafabrica import MODELOS, proceso, wav16k  # noqa: E402
 
 SKILL = Path(__file__).resolve().parent.parent
 

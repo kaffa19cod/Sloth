@@ -134,7 +134,7 @@ export async function olvidarWeb(env: Env, ahora = Date.now()) {
   await env.DB.prepare('DELETE FROM web_equipos WHERE visto < ?').bind(new Date(ahora - CADUCA).toISOString()).run()
 }
 
-/** La página de entrada. Todo lo de cada dispositivo vive en su navegador (`localStorage`, `sloth-web`). */
+/** La página de entrada. Todo lo de cada dispositivo vive en su navegador (`localStorage`, `lafabrica-web`). */
 function pagina(): Response {
   return new Response(PAGINA, {
     headers: {
@@ -203,7 +203,7 @@ a.boton:hover{border-color:var(--amber);color:var(--amber-2)}
 
   // Cada computadora de este navegador: su id, su nombre y la llave de este dispositivo, que no se puede sacar de aquí.
   const base = () => new Promise((ok, falla) => {
-    const r = indexedDB.open('sloth-web', 1)
+    const r = indexedDB.open('lafabrica-web', 1)
     r.onupgradeneeded = () => r.result.createObjectStore('equipos', { keyPath: 'equipo' })
     r.onsuccess = () => ok(r.result)
     r.onerror = () => falla(r.error)
@@ -263,7 +263,7 @@ a.boton:hover{border-color:var(--amber);color:var(--amber-2)}
     }
     // Firma el reto con el host de ese túnel: la firma no sirve en otro ni dos veces.
     const host = new URL(d.url).host
-    const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, e.claves.privateKey, new TextEncoder().encode('sloth-web:' + host + ':' + reto))
+    const firma = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, e.claves.privateKey, new TextEncoder().encode('lafabrica-web:' + host + ':' + reto))
     const p = new URLSearchParams({ d: e.dispositivo, r: reto, f: b64(firma) })
     if (conCodigo) {
       p.set('c', conCodigo)

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { PESO_RESPALDO, resumenLimpio } from '../../shared/respaldo.ts'
 import { cabe, listar, llaveDe, TOTAL } from './respaldo.ts'
 
-const ficha = (equipo: string, guardado: string, clave = 'SLOTH-AAAA-BBBB-CCCC-DDDD', resumen = '{"estilos":[{"id":"receta-rapida","titulo":"Receta rápida"}],"chats":3}') => ({ clave, equipo, nombre: equipo.toUpperCase(), bytes: 1000, resumen, guardado })
+const ficha = (equipo: string, guardado: string, clave = 'FABRICA-AAAA-BBBB-CCCC-DDDD', resumen = '{"estilos":[{"id":"receta-rapida","titulo":"Receta rápida"}],"chats":3}') => ({ clave, equipo, nombre: equipo.toUpperCase(), bytes: 1000, resumen, guardado })
 
 test('una copia cabe si no pasa de su peso ni llena lo de todas: así no sale de lo gratis de R2', () => {
   assert.equal(cabe(0, PESO_RESPALDO), true)
@@ -21,7 +21,7 @@ test('la lista: una copia por computadora, la más nueva primero, y cuál es la 
       ficha('portatil', '2026-11-14T10:00:00.000Z'),
       ficha('escritorio', '2026-11-15T10:00:00.000Z'),
       // La portátil cambió de la clave de su cuenta a la de su apoyo: vale la más nueva.
-      ficha('portatil', '2026-11-15T12:00:00.000Z', 'SLOTH-EEEE-FFFF-GGGG-HHHH', 'esto no es JSON')
+      ficha('portatil', '2026-11-15T12:00:00.000Z', 'FABRICA-EEEE-FFFF-GGGG-HHHH', 'esto no es JSON')
     ],
     'escritorio'
   )
@@ -36,7 +36,7 @@ test('la lista: una copia por computadora, la más nueva primero, y cuál es la 
 })
 
 test('cada copia va en su sitio, por clave y computadora', () => {
-  assert.equal(llaveDe('SLOTH-AAAA-BBBB-CCCC-DDDD', '3f9a0c1e7b2d4a6f8e0c1b3d5f7a9c2e'), 'respaldos/SLOTH-AAAA-BBBB-CCCC-DDDD/3f9a0c1e7b2d4a6f8e0c1b3d5f7a9c2e')
+  assert.equal(llaveDe('FABRICA-AAAA-BBBB-CCCC-DDDD', '3f9a0c1e7b2d4a6f8e0c1b3d5f7a9c2e'), 'respaldos/FABRICA-AAAA-BBBB-CCCC-DDDD/3f9a0c1e7b2d4a6f8e0c1b3d5f7a9c2e')
 })
 
 test('el resumen que manda la app se limpia: solo estilos con nombre válido y un número de chats', () => {

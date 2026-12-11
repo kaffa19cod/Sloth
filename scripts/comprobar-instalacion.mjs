@@ -13,7 +13,7 @@ if (process.platform !== 'win32' || process.env.GITHUB_ACTIONS !== 'true' || pro
 const version = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 const instalador = fileURLToPath(new URL(`../dist/instalador/LaFabrica-Setup-${version}.exe`, import.meta.url))
 const contenido = fileURLToPath(new URL('../dist/instalador/win-unpacked/', import.meta.url))
-const base = mkdtempSync(join(tmpdir(), 'sloth-instalacion-'))
+const base = mkdtempSync(join(tmpdir(), 'lafabrica-instalacion-'))
 const destino = join(base, 'LaFabrica')
 const personales = ['data', 'trabajo', 'skills', 'ia', 'piezas', 'modulos']
 function ejecutar(exe, args) {

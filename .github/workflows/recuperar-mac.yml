@@ -42,8 +42,8 @@ jobs:
           VERSION: ${{ inputs.version }}
       - run: npm run compilar
         env:
-          SLOTH_MAC12: ${{ matrix.mac12 }}
-          SLOTH_TUYO: ${{ secrets.SLOTH_TUYO }}
+          FABRICA_MAC12: ${{ matrix.mac12 }}
+          FABRICA_TUYO: ${{ secrets.FABRICA_TUYO }}
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -51,6 +51,6 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       - run: npm run publicar
         env:
-          SLOTH_MAC12: ${{ matrix.mac12 }}
+          FABRICA_MAC12: ${{ matrix.mac12 }}
           PUBLICAR: ${{ secrets.PUBLICAR }}
           FIRMADA: ${{ secrets.CSC_LINK != '' && '1' || '' }}

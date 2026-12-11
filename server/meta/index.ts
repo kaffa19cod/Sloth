@@ -397,6 +397,6 @@ export function meta(app: string) {
 export function mcpMeta(): Record<string, McpStdioServerConfig> {
   const aqui = dirname(fileURLToPath(import.meta.url))
   const script = VENTA ? join(aqui, 'meta', 'mcp.mjs') : join(aqui, 'mcp.mjs')
-  if (!existsSync(script) || !process.env.SLOTH_URL) return {}
-  return { meta: { type: 'stdio', command: process.execPath, args: [script], env: { SLOTH_URL: process.env.SLOTH_URL } } }
+  if (!existsSync(script) || !process.env.FABRICA_URL) return {}
+  return { meta: { type: 'stdio', command: process.execPath, args: [script], env: { FABRICA_URL: process.env.FABRICA_URL } } }
 }

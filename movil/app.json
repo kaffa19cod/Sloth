@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "La Fábrica",
-    "slug": "sloth",
+    "slug": "lafabrica",
     "version": "0.1.1",
     "runtimeVersion": {
       "policy": "appVersion"
@@ -16,7 +16,7 @@
         "alg": "rsa-v1_5-sha256"
       }
     },
-    "scheme": "slothmovil",
+    "scheme": "lafabricamovil",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

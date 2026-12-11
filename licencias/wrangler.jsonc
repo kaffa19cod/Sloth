@@ -15,9 +15,9 @@
 // FIRMA (la llave privada Ed25519 en PKCS8 y base64; la pública va en server/licencia.ts), PUBLICAR (la llave de
 // `npm run publicar`, solo en los secretos de GitHub: sube versiones) y ADMIN (la del creador, en
 // %APPDATA%\lafabrica\licencias\admin.txt: administra la comunidad, las voces y los apoyos a mano, no publica). La base de datos se crea con
-// `npm run licencias -- d1 migrations apply sloth-licencias --remote`. El instalador vive en el bucket DESCARGAS.
+// `npm run licencias -- d1 migrations apply lafabrica-licencias --remote`. El instalador vive en el bucket DESCARGAS.
 {
-  "name": "sloth-licencias",
+  "name": "lafabrica-licencias",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   // workers.dev sigue para las apps de antes, que llaman ahí; las nuevas, a api.lafabrica.invalid (zona vancci.org de esta cuenta).
@@ -31,8 +31,8 @@
   // Cada mañana (9:00 de la Ciudad de México): el aviso de los cobros que vienen. Cada 10 minutos: las claves que no
   // salieron por correo al confirmarse el pago (`reenviarClaves`) y los premios de la rifa que quedaron a medias.
   "triggers": { "crons": ["0 15 * * *", "*/10 * * * *"] },
-  "d1_databases": [{ "binding": "DB", "database_name": "sloth-licencias", "database_id": "0de2b337-32cc-474e-bcb4-14cac3181a5e" }],
-  "r2_buckets": [{ "binding": "DESCARGAS", "bucket_name": "sloth-descargas" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "lafabrica-licencias", "database_id": "0de2b337-32cc-474e-bcb4-14cac3181a5e" }],
+  "r2_buckets": [{ "binding": "DESCARGAS", "bucket_name": "lafabrica-descargas" }],
   "vars": {
     // Con cuál de los dos tokens se leen y cancelan las suscripciones de Mercado Pago.
     "MP_MODO": "produccion",

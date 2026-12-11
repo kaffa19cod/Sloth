@@ -143,7 +143,7 @@ Necesitas Node 24.
 
 ```bash
 git clone https://github.com/kaffa19cod/Sloth.git
-cd Sloth
+cd La Fábrica
 npm ci
 npm start
 ```
@@ -222,7 +222,7 @@ venía para HyperFrames; en La Fábrica se dibuja con Remotion.
 
 ## Licencia
 
-**Código abierto, con la [licencia MIT](LICENSE).** La Fábrica parte de [Sloth](https://github.com/Vancci-sloth/sloth), de
+**Código abierto, con la [licencia MIT](LICENSE).** La Fábrica parte de [La Fábrica](https://github.com/Vancci-sloth/sloth), de
 [Vancci](https://vancci.org), también MIT: su aviso de copyright se conserva en [LICENSE](LICENSE) y [NOTICE](NOTICE). Puedes
 usar La Fábrica para lo que quieras, modificarla y compartirla; solo conserva esos avisos. Los videos que hagas son tuyos.
 La Fábrica es gratis: todo lo que hace está abierto para la comunidad. Lo que se cobraría más adelante, y cómo, está en

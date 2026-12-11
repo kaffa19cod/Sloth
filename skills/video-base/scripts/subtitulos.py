@@ -13,7 +13,7 @@ import json
 import sys
 from pathlib import Path
 
-from sloth import MODELOS, proceso, wav16k
+from lafabrica import MODELOS, proceso, wav16k
 
 
 def main(video: Path, salida: Path) -> None:

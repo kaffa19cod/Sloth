@@ -1,13 +1,13 @@
-// La Fábrica en la nube (docs/adr/0026-sloth-en-la-nube.md): un Codespace de GitHub con La Fábrica de Linux, que se usa desde
+// La Fábrica en la nube (docs/adr/0026-lafabrica-en-la-nube.md): un Codespace de GitHub con La Fábrica de Linux, que se usa desde
 // el navegador sin computadora. Se crea desde web.lafabrica.invalid («Sin computadora») o con
-// https://codespaces.new/kaffa19cod/Sloth?quickstart=1. Al encenderse, sloth-nube.sh la arranca y la pestaña de La Fábrica
+// https://codespaces.new/kaffa19cod/Sloth?quickstart=1. Al encenderse, lafabrica-nube.sh la arranca y la pestaña de La Fábrica
 // se abre sola (el puerto 4848).
 {
   "name": "La Fábrica en la nube",
   "build": { "dockerfile": "Dockerfile" },
   // Los videos se arman aquí: 4 núcleos y 16 GB.
   "hostRequirements": { "cpus": 4, "memory": "16gb", "storage": "32gb" },
-  "postStartCommand": "bash .devcontainer/sloth-nube.sh",
+  "postStartCommand": "bash .devcontainer/lafabrica-nube.sh",
   // El latido en una terminal de la pestaña: GitHub cuenta como uso lo que escribe, no lo que haces en La Fábrica.
   "postAttachCommand": "bash .devcontainer/latido.sh",
   // Para revisarlo desde una terminal: `gh codespace ssh` y `gh codespace ports` lo necesitan.

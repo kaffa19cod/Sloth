@@ -11,7 +11,7 @@ import { Sessions } from './sessions.ts'
 /** Un hilo con un agente de mentira, el reloj a mano y lo que le falta a su video en `falta`. */
 function preparar(t: test.TestContext, model = 'codex:gpt-prueba') {
   t.mock.timers.enable({ apis: ['setTimeout'] })
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-sin-acabar-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-sin-acabar-'))
   const eventos: AgentEvent[] = []
   const mandados: string[] = []
   const h = { falta: ['Video', 'Portada'] }
@@ -108,7 +108,7 @@ test('se le pide como mucho tres veces seguidas; luego te toca a ti, y un mensaj
 })
 
 test('queFalta lee lo que falta de las etapas de la card, salvo lo que espera al usuario', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-que-falta-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-que-falta-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const card = {
     id: 'estilo',

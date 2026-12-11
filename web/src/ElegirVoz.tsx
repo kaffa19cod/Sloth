@@ -53,7 +53,7 @@ const PIDEN_PAGO = (n: number) => `ElevenLabs · ${n} ${n === 1 ? 'pide' : 'pide
 const DE_VC: Record<string, string> = { elevenlabs: 'ElevenLabs', edge: 'Edge', minimax: 'MiniMax', capcut: 'CapCut', vbee: 'Vbee', fishaudio: 'Fish', clone: 'Clonada' }
 /** De dónde sale una fila: su uso en AI Studio; en Voices Cloning, también de cuál de los suyos. */
 const origenDe = (it: { motor: Motor; uso?: string; de?: string }) => it.uso ?? ((it.motor === 'vc' || it.motor === 'vibi') && it.de ? `${NOMBRE_MOTOR[it.motor]} · ${DE_VC[it.de] ?? it.de}` : conOrigen(it.motor))
-const LOGO: Record<Motor, string> = { 'ai-studio': 'gemini', fish: 'fish', elevenlabs: 'elevenlabs', vibi: 'vibi', groq: 'groq', vc: 'sloth' }
+const LOGO: Record<Motor, string> = { 'ai-studio': 'gemini', fish: 'fish', elevenlabs: 'elevenlabs', vibi: 'vibi', groq: 'groq', vc: 'lafabrica' }
 /** Las voces tuyas guardadas en esta computadora (`server/voz/apis.ts`, `TUYA`): se pueden quitar desde el menú. */
 const TUYA = 'tuya-'
 /** Con qué frase se prueba una voz que no trae muestra, si no escribiste la tuya. */
@@ -61,7 +61,7 @@ const FRASE_BASE = 'Hola, así sonaría tu video con esta voz.'
 const RECIENTES = 'voz-recientes'
 const FAVORITAS = 'voz-favoritas'
 /** Los proveedores de las voces de La Fábrica de la última vez, para contarlas al momento. */
-const PROVEEDORES_VC = 'voz-proveedores-sloth'
+const PROVEEDORES_VC = 'voz-proveedores-lafabrica'
 const FRASE = 'voz-frase'
 /** Las muestras públicas se oyen a través de La Fábrica, que las guarda la primera vez (`server/voz/muestras.ts`). */
 const local = (url: string) => `/api/voz/muestra?u=${encodeURIComponent(url)}`
@@ -840,7 +840,7 @@ function Panel(props: { voz: UsoVoz; valor: string; propia?: string; ancho?: num
             )}
             {e?.vc?.disponible && (
               <button onClick={() => (setFiltro('vc'), campo.current?.focus())}>
-                <Logo de="sloth" nombre="La Fábrica" chico />
+                <Logo de="lafabrica" nombre="La Fábrica" chico />
                 <span className="voz-texto">
                   <strong>Voces de La Fábrica</strong>
                   <small>Cientos de voces con tus créditos: buscas, oyes y eliges</small>

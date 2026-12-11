@@ -94,7 +94,7 @@ def main() -> None:
             sys.exit("La transcripción no trae ninguna palabra: el audio no tiene voz o está casi mudo. Revisa el archivo.")
         sil = silencios(nueva16k)
         hueco, donde = voz_sin_palabras(d["words"], nueva16k, sil)
-        # Si trae dígitos, ese transcribir.py no conoce `cifras_en_letra` (SLOTH_PROCESOS apunta a una copia vieja):
+        # Si trae dígitos, ese transcribir.py no conoce `cifras_en_letra` (FABRICA_PROCESOS apunta a una copia vieja):
         # repetir daría lo mismo.
         if hueco > HUECO and not any(c.isdigit() for p in d["words"] for c in p["text"]):
             print(f"Con las cifras en letra, Whisper se saltó {hueco:.0f} s de voz desde {donde:.1f} s: vuelvo a transcribir con dígitos.")

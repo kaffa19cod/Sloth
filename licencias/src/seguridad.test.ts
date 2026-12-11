@@ -50,21 +50,21 @@ test('/gracias confirma el pago y dice a qué correo va la clave, sin enseñarla
   const { db, DB } = d1()
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
   db.prepare(
-    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES (?, 'SLOTH-AAAA-BBBB-CCCC-DDDD', 'yo@x.com', 'mensual', 15, 0, 'authorized', '2026-11-01', 'prueba')"
+    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES (?, 'FABRICA-AAAA-BBBB-CCCC-DDDD', 'yo@x.com', 'mensual', 15, 0, 'authorized', '2026-11-01', 'prueba')"
   ).run(id)
   const html = await (await pedir({ ...base, DB }, `/gracias?s=${id}`)).text()
   assert.match(html, /Gracias por apoyar/)
   assert.match(html, /yo@x\.com/)
-  assert.doesNotMatch(html, /SLOTH-AAAA/)
+  assert.doesNotMatch(html, /FABRICA-AAAA/)
 })
 
 test('la cuenta gratis de una computadora solo se recupera con su mismo correo', async () => {
   const { db, DB } = d1()
   const equipo = '3f9a0c1e7b2d4a6f8e0c1b3d5f7a9c2e'
   db.prepare(
-    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES ('a', 'SLOTH-AAAA-BBBB-CCCC-DDDD', 'ella@x.com', 'cuenta', 0, 0, 'gratis', '2026-11-01', 'prueba')"
+    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES ('a', 'FABRICA-AAAA-BBBB-CCCC-DDDD', 'ella@x.com', 'cuenta', 0, 0, 'gratis', '2026-11-01', 'prueba')"
   ).run()
-  db.prepare("INSERT INTO equipos (clave, equipo, visto) VALUES ('SLOTH-AAAA-BBBB-CCCC-DDDD', ?, '2026-11-01')").run(equipo)
+  db.prepare("INSERT INTO equipos (clave, equipo, visto) VALUES ('FABRICA-AAAA-BBBB-CCCC-DDDD', ?, '2026-11-01')").run(equipo)
   const antes = globalThis.fetch
   globalThis.fetch = (async () => new Response('{"id":"1"}')) as typeof fetch
   try {
@@ -74,8 +74,8 @@ test('la cuenta gratis de una computadora solo se recupera con su mismo correo',
         headers: { 'content-type': 'application/json', 'cf-connecting-ip': '2001:db8::1' },
         body: JSON.stringify({ email, plan: 'gratis', equipo, acepto: true, terminos: '2026-01-01', porCorreo: true })
       }).then((r) => r.text())
-    assert.doesNotMatch(await unirse('otro@x.com'), /SLOTH-AAAA/)
-    assert.match(await unirse('ella@x.com'), /SLOTH-AAAA/)
+    assert.doesNotMatch(await unirse('otro@x.com'), /FABRICA-AAAA/)
+    assert.match(await unirse('ella@x.com'), /FABRICA-AAAA/)
   } finally {
     globalThis.fetch = antes
   }
@@ -84,7 +84,7 @@ test('la cuenta gratis de una computadora solo se recupera con su mismo correo',
 test('quien ya apoya y pide una cuenta no gasta cupos: siempre lee que use su clave, y su conexión sigue libre', async () => {
   const { db, DB } = d1()
   db.prepare(
-    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES ('a', 'SLOTH-AAAA-BBBB-CCCC-DDDD', 'apoya@x.com', 'mensual', 10, 0, 'authorized', '2026-11-18', 'prueba')"
+    "INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES ('a', 'FABRICA-AAAA-BBBB-CCCC-DDDD', 'apoya@x.com', 'mensual', 10, 0, 'authorized', '2026-11-18', 'prueba')"
   ).run()
   const antes = globalThis.fetch
   globalThis.fetch = (async () => new Response('{"id":"1"}')) as typeof fetch
@@ -101,7 +101,7 @@ test('quien ya apoya y pide una cuenta no gasta cupos: siempre lee que use su cl
       assert.equal(r.status, 409)
       const texto = await r.text()
       assert.match(texto, /apoyo activo/)
-      assert.doesNotMatch(texto, /SLOTH-AAAA/)
+      assert.doesNotMatch(texto, /FABRICA-AAAA/)
     }
     assert.equal((db.prepare('SELECT COUNT(*) AS n FROM cupos').get() as { n: number }).n, 0)
     assert.deepEqual(await (await unirse('nueva@x.com')).json(), { enviada: true })

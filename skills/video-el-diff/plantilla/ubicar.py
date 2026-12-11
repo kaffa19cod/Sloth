@@ -167,7 +167,7 @@ def _ocr_por_trozos(ruta: Path, idioma: str) -> dict:
 
 
 # El nombre del bloque de texto que `pagina.mjs` mete en el PNG.
-CLAVE_PAGINA = "sloth-pagina"
+CLAVE_PAGINA = "lafabrica-pagina"
 
 
 @functools.cache

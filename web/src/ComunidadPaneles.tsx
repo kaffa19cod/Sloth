@@ -192,7 +192,7 @@ export function Avisos({ sinLeer, onAbrir, onLeidos }: { sinLeer: number; onAbri
       (r) => {
         if (!vivo) return
         setLista(r.avisos)
-        if (r.sinLeer) void api('/api/comunidad/avisos/leidos', {}).then(() => (onLeidos(), dispatchEvent(new Event('sloth-comunidad-avisos'))), () => {})
+        if (r.sinLeer) void api('/api/comunidad/avisos/leidos', {}).then(() => (onLeidos(), dispatchEvent(new Event('lafabrica-comunidad-avisos'))), () => {})
       },
       (e: Error) => vivo && setError(e.message)
     )

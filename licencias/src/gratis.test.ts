@@ -12,12 +12,12 @@ test('gratis para todos: cualquiera apoya, sin clave, sin cuenta pagada y sin pr
   assert.equal(gratis(env), true)
   assert.equal(await apoya(new Request('https://cobro.x/'), env), true)
   assert.equal(await apoyaHoy(env, 'quien@x.com'), true)
-  assert.equal(apoyaEnLaComunidad({ id: 'm', clave: 'SLOTH-AAAA-AAAA-AAAA-AAAA' } as never, env), true)
+  assert.equal(apoyaEnLaComunidad({ id: 'm', clave: 'FABRICA-AAAA-AAAA-AAAA-AAAA' } as never, env), true)
 })
 
 test('con TODO_GRATIS apagado, vuelve a cobrar: sin clave no se apoya', async () => {
   const env = { ...(sinBase as object), TODO_GRATIS: '0' } as never
   assert.equal(gratis(env), false)
   assert.equal(await apoya(new Request('https://cobro.x/'), env), false)
-  assert.equal(apoyaEnLaComunidad({ id: 'm', clave: 'SLOTH-AAAA-AAAA-AAAA-AAAA' } as never, env), false)
+  assert.equal(apoyaEnLaComunidad({ id: 'm', clave: 'FABRICA-AAAA-AAAA-AAAA-AAAA' } as never, env), false)
 })

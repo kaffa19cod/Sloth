@@ -9,22 +9,22 @@ import type { Card, SessionMeta } from '../shared/types.ts'
 import { armar, type Destino, type Fuentes, huellaDe, leer, RespaldoMalo, traer } from './respaldo.ts'
 
 /** Una Fábrica de prueba, con un estilo de La Fábrica y su carpeta de trabajo. */
-function sloth(nombre: string) {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-respaldo-'))
+function lafabrica(nombre: string) {
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-respaldo-'))
   const poner = (ruta: string, texto: string | Buffer) => {
     mkdirSync(dirname(join(app, ruta)), { recursive: true })
     writeFileSync(join(app, ruta), texto)
   }
   const leerDe = (ruta: string) => readFileSync(join(app, ruta), 'utf8')
   poner('skills/video-explicativo/SKILL.md', '# Explicativo\n')
-  const deSloth: Card = { id: 'video-explicativo', title: 'Explicativo', description: '', skill: 'video-explicativo', cwd: join(app, 'trabajo', 'video-explicativo'), etapas: [{ nombre: 'Video', listo: 'out/*.mp4' }] }
+  const deFabrica: Card = { id: 'video-explicativo', title: 'Explicativo', description: '', skill: 'video-explicativo', cwd: join(app, 'trabajo', 'video-explicativo'), etapas: [{ nombre: 'Video', listo: 'out/*.mp4' }] }
   /** Las cards como las lee el servidor: las de La Fábrica y las de `data/tus-cards.json`, con su carpeta de trabajo. */
   const cards = (): Card[] => {
     let tuyas: Partial<Card>[] = []
     try {
       tuyas = JSON.parse(leerDe('data/tus-cards.json'))
     } catch {}
-    return [deSloth, ...tuyas.map((c) => ({ ...c, tuya: true, cwd: join(app, 'trabajo', c.id!) }) as Card)]
+    return [deFabrica, ...tuyas.map((c) => ({ ...c, tuya: true, cwd: join(app, 'trabajo', c.id!) }) as Card)]
   }
   const hilos = new Map<string, { meta: SessionMeta; registro: string }>()
   let sobre = ''
@@ -41,13 +41,13 @@ function sloth(nombre: string) {
     poner(`data/sessions/${id}.jsonl`, registro)
     lista.push({ id })
   }
-  const fuentes = (): Fuentes => ({ app, cards: cards(), hilos: lista, sloth: '0.4.1', nombre })
+  const fuentes = (): Fuentes => ({ app, cards: cards(), hilos: lista, lafabrica: '0.4.1', nombre })
   return { app, poner, leerDe, cards, hilos, destino, chat, fuentes, sobre: () => sobre, ponerSobre: (t: string) => void (sobre = t), fin: () => rmSync(app, { recursive: true, force: true }) }
 }
 
 /** La portátil: un estilo tuyo con lo que juntaste, «Sobre ti», una marca y dos chats. */
 function portatil() {
-  const s = sloth('PORTATIL')
+  const s = lafabrica('PORTATIL')
   s.poner('data/tus-cards.json', JSON.stringify([{ id: 'receta-rapida', title: 'Receta rápida', description: 'En 30 s.', skill: 'receta-rapida', cwd: 'C:/de/la/otra', icon: 'claqueta', etapas: [{ nombre: 'Video', listo: 'out/*.mp4' }] }]))
   s.poner('skills/receta-rapida/SKILL.md', '# Receta\n')
   s.poner('skills/receta-rapida/plantilla/src/Video.tsx', 'export {}\n')
@@ -64,7 +64,7 @@ function portatil() {
 
 test('la copia lleva tus estilos con lo que juntaste, tus chats, «Sobre ti» y tus marcas, y entra en otra Fábrica', async () => {
   const a = portatil()
-  const b = sloth('ESCRITORIO')
+  const b = lafabrica('ESCRITORIO')
   try {
     const { paquete, manifiesto } = await armar(a.fuentes())
     const rutas = manifiesto.archivos.map((x) => x.ruta)
@@ -101,7 +101,7 @@ test('la copia lleva tus estilos con lo que juntaste, tus chats, «Sobre ti» y 
 
 test('traer no pisa nada de lo que ya hay aquí, y traer dos veces no duplica', async () => {
   const a = portatil()
-  const b = sloth('ESCRITORIO')
+  const b = lafabrica('ESCRITORIO')
   try {
     const { paquete } = await armar(a.fuentes())
     // Aquí ya hay un estilo con ese nombre, un chat con ese id, «Sobre ti» y la marca.
@@ -127,8 +127,8 @@ test('traer no pisa nada de lo que ya hay aquí, y traer dos veces no duplica', 
 })
 
 test('una card tuya que usa la skill de un estilo de La Fábrica viaja sin la skill, y entra donde esa skill está', async () => {
-  const a = sloth('PORTATIL')
-  const b = sloth('ESCRITORIO')
+  const a = lafabrica('PORTATIL')
+  const b = lafabrica('ESCRITORIO')
   try {
     a.poner('data/tus-cards.json', JSON.stringify([{ id: 'video-explicativo-2', title: 'Explicativo (copia)', skill: 'video-explicativo' }]))
     const { paquete, manifiesto } = await armar(a.fuentes())
@@ -142,10 +142,10 @@ test('una card tuya que usa la skill de un estilo de La Fábrica viaja sin la sk
 })
 
 test('de un estilo instalado de la comunidad viaja solo su card: su skill se baja de la tienda donde se apoya', async () => {
-  const a = sloth('PORTATIL')
-  const b = sloth('ESCRITORIO')
+  const a = lafabrica('PORTATIL')
+  const b = lafabrica('ESCRITORIO')
   try {
-    a.poner('data/tus-cards.json', JSON.stringify([{ id: 'de-tienda', title: 'De la tienda', skill: 'de-tienda', origen: { publicacion: 'abc', llave: 'x.estilo', sloth: '0.4.1' } }]))
+    a.poner('data/tus-cards.json', JSON.stringify([{ id: 'de-tienda', title: 'De la tienda', skill: 'de-tienda', origen: { publicacion: 'abc', llave: 'x.estilo', lafabrica: '0.4.1' } }]))
     a.poner('skills/de-tienda/SKILL.md', '# De la tienda\n')
     const { paquete, manifiesto } = await armar(a.fuentes())
     assert.deepEqual(manifiesto.archivos.map((x) => x.ruta), ['tus-cards.json'])
@@ -184,7 +184,7 @@ test('si no cabe, van menos chats (los más nuevos) y, si aún no, los estilos s
 
 test('la huella dice si hay algo nuevo que guardar, sin leer los archivos', () => {
   const a = portatil()
-  const vacia = sloth('NUEVA')
+  const vacia = lafabrica('NUEVA')
   try {
     assert.equal(huellaDe(vacia.fuentes()), '')
     const antes = huellaDe(a.fuentes())
@@ -200,7 +200,7 @@ test('la huella dice si hay algo nuevo que guardar, sin leer los archivos', () =
 /** Un paquete hecho a mano, con las rutas que se pidan. */
 function paqueteCon(rutas: string[], formato = 1) {
   const datos = Buffer.from('x')
-  const cabeza = Buffer.from(JSON.stringify({ formato, sloth: '0.4.1', nombre: 'OTRA', fecha: '', estilos: [], chats: 0, archivos: rutas.map((ruta) => ({ ruta, bytes: datos.length })) }))
+  const cabeza = Buffer.from(JSON.stringify({ formato, lafabrica: '0.4.1', nombre: 'OTRA', fecha: '', estilos: [], chats: 0, archivos: rutas.map((ruta) => ({ ruta, bytes: datos.length })) }))
   const largo = Buffer.alloc(4)
   largo.writeUInt32BE(cabeza.length)
   return gzipSync(Buffer.concat([largo, cabeza, ...rutas.map(() => datos)]))

@@ -47,7 +47,7 @@ function receptor(raiz: string) {
 
 /** Un paquete hecho a mano, con lo que se quiera dentro (lo que no armaría `empaquetar`). */
 function paqueteCon(modelos: { id: string; ficha: unknown; archivos: Record<string, string> }[]) {
-  const m = { formato: 1, sloth: '0.5.0', id: modelos[0].id, modelos: modelos.map((x) => ({ id: x.id, ficha: x.ficha, archivos: Object.entries(x.archivos).map(([ruta, t]) => ({ ruta, bytes: Buffer.byteLength(t) })) })) }
+  const m = { formato: 1, lafabrica: '0.5.0', id: modelos[0].id, modelos: modelos.map((x) => ({ id: x.id, ficha: x.ficha, archivos: Object.entries(x.archivos).map(([ruta, t]) => ({ ruta, bytes: Buffer.byteLength(t) })) })) }
   const cabeza = Buffer.from(JSON.stringify(m))
   const largo = Buffer.alloc(4)
   largo.writeUInt32BE(cabeza.length)
@@ -161,7 +161,7 @@ test('instalar no baja nada; usarlo baja su código a la memoria, en una petici�
     const { estado, nube } = comunidadDePrueba(paqueteDeOtro(), [publicacion('pub1', 'caja', {}, ['engranaje', 'icono-3d'])])
     let sinApoyo = false
     const app = join(raiz, 'app')
-    const c = modelos3dComunidad({ app, biblioteca: b, sloth: '0.5.0', sinApoyo: () => sinApoyo, nube })
+    const c = modelos3dComunidad({ app, biblioteca: b, lafabrica: '0.5.0', sinApoyo: () => sinApoyo, nube })
 
     assert.deepEqual(await c.instalar({ publicacion: 'pub1' }), { instalados: ['Caja'], saltados: [] })
     assert.equal(estado.paquetesPedidos, 0, 'instalar no baja su paquete')
@@ -196,7 +196,7 @@ test('instalar no baja nada; usarlo baja su código a la memoria, en una petici�
     assert.deepEqual((await c.seccion()).cerrados, 1)
 
     // Si su Fábrica no se entera (otra computadora con la lista), el cobro tampoco le da el paquete.
-    const otra = modelos3dComunidad({ app, biblioteca: b, sloth: '0.5.0', sinApoyo: () => false, nube })
+    const otra = modelos3dComunidad({ app, biblioteca: b, lafabrica: '0.5.0', sinApoyo: () => false, nube })
     await assert.rejects(otra.archivos('caja'), /para quienes apoyan/)
     assert.equal(otra.enMemoria(), 0)
     // Al volver a apoyar, regresa sola al usarlo.
@@ -216,7 +216,7 @@ test('con muchos instalados, se bajan de 40 en 40 por petición, y solo cuando s
   try {
     const pubs = Array.from({ length: 45 }, (_, n) => publicacion(`p${n}`, `modelo-${n}`))
     const { estado, nube } = comunidadDePrueba(paqueteDeOtro(), pubs)
-    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: receptor(raiz), sloth: '0.5.0', sinApoyo: () => false, nube })
+    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: receptor(raiz), lafabrica: '0.5.0', sinApoyo: () => false, nube })
     assert.equal((await c.instalar({ todos: true })).instalados.length, 45)
     const antes = estado.peticiones
     await c.archivos('caja')
@@ -237,7 +237,7 @@ test('«Instalar todos» salta lo que ya tienes, lo que choca y lo que aún no s
     writeFileSync(join(b, 'modelos', 'engranaje', 'modelo.json'), ficha('Engranaje'))
     const pubs = [publicacion('pub1', 'caja', {}, ['engranaje', 'icono-3d']), publicacion('pub2', 'engranaje'), publicacion('pub3', 'otra', { porAprobar: true })]
     const { estado, nube } = comunidadDePrueba(paqueteDeOtro(), pubs)
-    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: b, sloth: '0.5.0', sinApoyo: () => false, nube })
+    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: b, lafabrica: '0.5.0', sinApoyo: () => false, nube })
     const r = await c.instalar({ todos: true })
     assert.deepEqual(r.instalados, [])
     assert.deepEqual(
@@ -264,13 +264,13 @@ test('compartir sube su paquete, su foto y su vuelta, y publica en Modelos 3D co
     const b = biblioteca(raiz)
     const { estado, nube } = comunidadDePrueba(Buffer.alloc(0), [publicacion('pub1', 'caja')])
     const app = join(raiz, 'app')
-    const c = modelos3dComunidad({ app, biblioteca: b, sloth: '0.5.0', sinApoyo: () => false, nube })
+    const c = modelos3dComunidad({ app, biblioteca: b, lafabrica: '0.5.0', sinApoyo: () => false, nube })
     await c.compartir('caja')
     const [p] = estado.publicadas as { categoria: string; titulo: string; texto: string; adjuntos: { tipo: string; llave: string; modelo?: { id: string; usa?: string[]; vuelta?: boolean } }[] }[]
     assert.equal(p.categoria, 'modelos')
     assert.equal(p.titulo, 'Caja')
     assert.equal(p.texto, 'Caja de prueba.\n\nQué puede hacer: se abre.')
-    assert.deepEqual(p.adjuntos.map((a) => [a.tipo, a.llave.split('.')[1]]), [['modelo', 'x-sloth-modelo'], ['imagen', 'webp'], ['video', 'webm']])
+    assert.deepEqual(p.adjuntos.map((a) => [a.tipo, a.llave.split('.')[1]]), [['modelo', 'x-lafabrica-modelo'], ['imagen', 'webp'], ['video', 'webm']])
     assert.deepEqual([p.adjuntos[0].modelo?.id, p.adjuntos[0].modelo?.usa, p.adjuntos[0].modelo?.vuelta], ['caja', ['engranaje', 'icono-3d'], true])
     // Se apunta dónde, para poner al día esa misma publicación la próxima vez.
     assert.deepEqual(JSON.parse(readFileSync(join(app, 'data', 'modelos3d-compartidos.json'), 'utf8')), { caja: 'nueva' })
@@ -286,7 +286,7 @@ test('con el modelo para girarlo (.glb) no sube video; la sección dice cuáles 
     const deOtro = publicacion('pub2', 'cofre')
     deOtro.adjuntos = [{ ...deOtro.adjuntos[0], glb: 'g.glb', glbUrl: 'https://cobro/cofre.glb' }, deOtro.adjuntos[1]]
     const { estado, nube } = comunidadDePrueba(Buffer.alloc(0), [publicacion('nueva', 'caja', { autor: { id: 'yo', nombre: 'Yo' } }), deOtro])
-    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: b, sloth: '0.5.0', sinApoyo: () => false, nube })
+    const c = modelos3dComunidad({ app: join(raiz, 'app'), biblioteca: b, lafabrica: '0.5.0', sinApoyo: () => false, nube })
     type Publicada = { adjuntos: { tipo: string; llave: string; glb?: string; modelo?: { vuelta?: boolean } }[] }
     await c.compartir('caja', undefined, 'gggggggggggggggggggg.glb')
     const [con] = estado.publicadas as Publicada[]

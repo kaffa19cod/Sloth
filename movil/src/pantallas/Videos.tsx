@@ -6,7 +6,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import type { VideoHecho, VideosDeTodos } from '../../../shared/types'
 import { api, urlDe } from '../api'
 import type { Rutas } from '../rutas'
-import { useSloth } from '../sloth'
+import { useFabrica } from '../lafabrica'
 import { c } from '../tema'
 import { Aviso, Cargando, Segmento, Vacio } from '../ui'
 
@@ -14,7 +14,7 @@ const duracion = (s?: number) => (s === undefined ? '' : `${Math.floor(s / 60)}:
 
 export function Videos() {
   const navigation = useNavigation<NativeStackNavigationProp<Rutas>>()
-  const { cards } = useSloth()
+  const { cards } = useFabrica()
   const [videos, setVideos] = useState<VideoHecho[]>()
   const [error, setError] = useState('')
   const [tirando, setTirando] = useState(false)

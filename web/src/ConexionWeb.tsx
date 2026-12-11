@@ -25,8 +25,8 @@ export function ConexionWeb() {
       // Cada reintento vuelve a avisar que no hay conexión: la espera cuenta desde la primera caída.
       reloj ??= setTimeout(() => setCaida((c) => (c === 'quitado' ? c : 'caida')), ESPERA)
     }
-    addEventListener('sloth-conexion', oir)
-    return () => (clearTimeout(reloj), removeEventListener('sloth-conexion', oir))
+    addEventListener('lafabrica-conexion', oir)
+    return () => (clearTimeout(reloj), removeEventListener('lafabrica-conexion', oir))
   }, [])
   if (caida === 'no') return null
   return createPortal(

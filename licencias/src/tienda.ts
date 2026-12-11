@@ -300,7 +300,7 @@ export async function tienda(env: Env, yo: Miembro, url: URL): Promise<TiendaEst
 /** `POST /comunidad/estilos/uso`: lo que se hizo con estilos de la comunidad en la computadora de `yo`. */
 export async function usos(req: Request, env: Env, yo: Miembro): Promise<{ ok: true; contados: number }> {
   // El creador entra con su llave, sin computadora: lo suyo no cuenta.
-  const equipo = req.headers.get('x-sloth-equipo') ?? ''
+  const equipo = req.headers.get('x-lafabrica-equipo') ?? ''
   if (esCreador(yo) || !equipo) return { ok: true, contados: 0 }
   const c = await cuerpo(req)
   const ahora = new Date()

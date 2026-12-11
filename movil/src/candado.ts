@@ -26,7 +26,7 @@ export interface Candado extends Sabido {
 
 /** Para probarlo contra `wrangler dev` (`EXPO_PUBLIC_COBRO=http://10.0.2.2:8787` en el emulador). */
 const BASE = process.env.EXPO_PUBLIC_COBRO || COBRO
-const LLAVE = 'sloth.candado'
+const LLAVE = 'lafabrica.candado'
 const CADA = 6 * 3600_000
 let candado: Candado = { equipo: '' }
 const oyentes = new Set<() => void>()
@@ -78,7 +78,7 @@ export async function revisarCandado() {
 /** Desde el candado: prueba la clave y, si el cobro la encontró, la guarda aunque hoy no apoye (abrirá cuando apoye). */
 export async function entrarConClave(texto: string) {
   const clave = texto.replace(/\s+/g, '').toUpperCase()
-  if (!/^SLOTH(-[2-9A-HJ-NP-Z]{4}){4}$/.test(clave)) throw new Error('Eso no parece una clave de La Fábrica: es como SLOTH-XXXX-XXXX-XXXX-XXXX.')
+  if (!/^FABRICA(-[2-9A-HJ-NP-Z]{4}){4}$/.test(clave)) throw new Error('Eso no parece una clave de La Fábrica: es como FABRICA-XXXX-XXXX-XXXX-XXXX.')
   const nuevo = await preguntar(clave)
   if (nuevo.error) throw new Error(nuevo.error)
   poner({ ...nuevo, clave })

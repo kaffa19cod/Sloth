@@ -70,10 +70,10 @@ function cloudflare() {
             accounts: [
               {
                 workersInvocationsAdaptive: [
-                  { sum: { requests: 70_000 }, dimensions: { date: '2026-11-16', scriptName: 'sloth-licencias' } },
-                  { sum: { requests: 5_000 }, dimensions: { date: '2026-11-16', scriptName: 'sloth-nube' } },
-                  { sum: { requests: 40_000 }, dimensions: { date: '2026-11-02', scriptName: 'sloth-licencias' } },
-                  { sum: { requests: 1_000 }, dimensions: { date: '2026-10-30', scriptName: 'sloth-licencias' } }
+                  { sum: { requests: 70_000 }, dimensions: { date: '2026-11-16', scriptName: 'lafabrica-licencias' } },
+                  { sum: { requests: 5_000 }, dimensions: { date: '2026-11-16', scriptName: 'lafabrica-nube' } },
+                  { sum: { requests: 40_000 }, dimensions: { date: '2026-11-02', scriptName: 'lafabrica-licencias' } },
+                  { sum: { requests: 1_000 }, dimensions: { date: '2026-10-30', scriptName: 'lafabrica-licencias' } }
                 ]
               }
             ]
@@ -111,8 +111,8 @@ function cloudflare() {
                 { sum: { requests: 50 }, dimensions: { actionType: 'DeleteObject' } }
               ],
               tamano: [
-                { max: { objectCount: 900, payloadSize: 2e9, metadataSize: 1e6 }, dimensions: { bucketName: 'sloth-descargas', datetime: '2026-11-16T00:00:00Z' } },
-                { max: { objectCount: 880, payloadSize: 1.9e9, metadataSize: 1e6 }, dimensions: { bucketName: 'sloth-descargas', datetime: '2026-11-15T23:00:00Z' } }
+                { max: { objectCount: 900, payloadSize: 2e9, metadataSize: 1e6 }, dimensions: { bucketName: 'lafabrica-descargas', datetime: '2026-11-16T00:00:00Z' } },
+                { max: { objectCount: 880, payloadSize: 1.9e9, metadataSize: 1e6 }, dimensions: { bucketName: 'lafabrica-descargas', datetime: '2026-11-15T23:00:00Z' } }
               ]
             }
           ]
@@ -136,8 +136,8 @@ async function llamar(api: ReturnType<typeof nubeCostos>['api'], ruta: string, c
 
 test('con el token guardado, el panel lee la analítica de la cuenta y lo que ocupa R2; sin él, pide configurarlo', async () => {
   const carpeta = mkdtempSync(join(tmpdir(), 'nube-costos-'))
-  const antes = process.env.SLOTH_CLOUDFLARE_CUENTA
-  delete process.env.SLOTH_CLOUDFLARE_CUENTA
+  const antes = process.env.FABRICA_CLOUDFLARE_CUENTA
+  delete process.env.FABRICA_CLOUDFLARE_CUENTA
   try {
     const archivo = join(carpeta, 'cloudflare.json')
     const { pedir } = cloudflare()
@@ -158,7 +158,7 @@ test('con el token guardado, el panel lee la analítica de la cuenta y lo que oc
     assert.equal(u.peticiones!.porDia.length, 30)
     assert.deepEqual(u.peticiones!.porWorker.length, 2)
     assert.deepEqual(u.d1, { leidasHoy: u.d1!.leidasHoy, escritasHoy: u.d1!.escritasHoy, leidasMes: 6_000_000, escritasMes: 1_500, bytes: 31e6 })
-    assert.deepEqual(u.r2, { bytes: 2.001e9, objetos: 900, claseA: 300, claseB: 9_700, porBucket: [{ nombre: 'sloth-descargas', bytes: 2.001e9, objetos: 900 }] })
+    assert.deepEqual(u.r2, { bytes: 2.001e9, objetos: 900, claseA: 300, claseB: 9_700, porBucket: [{ nombre: 'lafabrica-descargas', bytes: 2.001e9, objetos: 900 }] })
     assert.deepEqual(r.datos.almacen, almacen)
     assert.deepEqual(r.datos.errores, [])
     assert.equal(r.datos.mes, 0)
@@ -174,7 +174,7 @@ test('con el token guardado, el panel lee la analítica de la cuenta y lo que oc
     await llamar(api, '/api/admin/nube/olvidar', {})
     assert.equal(existsSync(archivo), false)
   } finally {
-    if (antes !== undefined) process.env.SLOTH_CLOUDFLARE_CUENTA = antes
+    if (antes !== undefined) process.env.FABRICA_CLOUDFLARE_CUENTA = antes
     rmSync(carpeta, { recursive: true, force: true })
   }
 })

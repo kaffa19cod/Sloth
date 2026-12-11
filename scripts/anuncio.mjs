@@ -23,7 +23,7 @@ const LLAVE = llaveDelCreador()
 
 /** La de `admin.txt` (administra, no publica); sin ella, la de `publicar.txt`. */
 function llaveDelCreador() {
-  const env = (process.env.SLOTH_ADMIN || process.env.PUBLICAR || '').trim()
+  const env = (process.env.FABRICA_ADMIN || process.env.PUBLICAR || '').trim()
   if (env) return env
   for (const a of ['admin.txt', 'publicar.txt'])
     try {

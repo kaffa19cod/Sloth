@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { Platform } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 
-const CLAVE = 'sloth.anthropic'
+const CLAVE = 'lafabrica.anthropic'
 let llave: string | null | undefined
 const oyentes = new Set<() => void>()
 

@@ -363,7 +363,7 @@ async function subir(page: Page, hueco: Locator, ruta: string): Promise<boolean>
   const envios = mirarEnvios(page)
   const panel = page.locator('.cdk-overlay-pane').filter({ has: page.locator('mat-icon:text-is("upload")') }).last()
   const ext = extname(ruta).toLowerCase()
-  const nombre = `sloth-${randomBytes(4).toString('hex')}${ext}`
+  const nombre = `lafabrica-${randomBytes(4).toString('hex')}${ext}`
   const item = panel.locator('button[role=option]').filter({ hasText: nombre })
   try {
     await hueco.click({ timeout: 10_000 })

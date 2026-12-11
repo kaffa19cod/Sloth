@@ -66,7 +66,7 @@ const juntas = (rutas: string[]) => (rutas.length > 4 ? `${rutas.slice(0, 4).joi
 
 /**
  * Comprueba un estilo: su card, sus archivos (por su ruta dentro de su carpeta) y esta Fábrica (`base` es su video-base;
- * `deSloth`, sus estilos). `npm`: los paquetes que pide y La Fábrica no trae (`ajenos` de `server/estilos.ts`).
+ * `deFabrica`, sus estilos). `npm`: los paquetes que pide y La Fábrica no trae (`ajenos` de `server/estilos.ts`).
  */
 export function comprobar(o: {
   id: string
@@ -74,7 +74,7 @@ export function comprobar(o: {
   basadoEn?: string
   archivos: Map<string, Buffer>
   base: string
-  deSloth: { skill: string; carpeta: string }[]
+  deFabrica: { skill: string; carpeta: string }[]
   npm?: string[]
 }): Comprobado {
   const { card, archivos } = o
@@ -83,7 +83,7 @@ export function comprobar(o: {
   const textos = [...archivos].filter(([r]) => TEXTO.test(r)).map(([r, b]) => [r, b.toString('utf8')] as const)
 
   // El estilo de La Fábrica del que partió: lo que sigue igual que allá es de La Fábrica, no de su autor.
-  const origen = o.deSloth.find((s) => s.skill === o.basadoEn)
+  const origen = o.deFabrica.find((s) => s.skill === o.basadoEn)
   const original = (ruta: string): Buffer | undefined => {
     const p = origen && join(origen.carpeta, ...ruta.split('/'))
     return p && existsSync(p) && statSync(p).isFile() ? readFileSync(p) : undefined
@@ -104,7 +104,7 @@ export function comprobar(o: {
   const nombre = /^name:\s*(.+)$/m.exec(cabeza)?.[1].trim()
   if (nombre !== o.id) falla(1, `Su SKILL.md tiene que empezar con \`name: ${o.id}\`, el nombre de su carpeta${nombre ? ` (dice \`${nombre}\`)` : ''}.`)
   else if (!/^description:\s*\S/m.test(cabeza)) falla(1, 'Su SKILL.md no lleva `description`: sin ella el agente no sabe cuándo usarlo.')
-  const otras = o.deSloth.map((s) => s.skill).concat('crear-estilo').filter((s) => s !== o.id)
+  const otras = o.deFabrica.map((s) => s.skill).concat('crear-estilo').filter((s) => s !== o.id)
   const deOtra = otras.flatMap((s) => {
     const en = donde(new RegExp(`[\\\\/]${s}\\b|\\b${s}[\\\\/]`))
     return en ? [`${s} (en ${en})`] : []

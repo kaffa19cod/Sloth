@@ -1,7 +1,7 @@
 // Notariza la de Mac firmada con el certificado de Apple (scripts/compilar.mjs, `afterSign`), sin quedarse esperando a
 // Apple. electron-builder espera sin límite (`notarytool --wait`), y los primeros envíos de un equipo nuevo pasan días
 // «In Progress»: el 8 de noviembre de 2026 la 0.4.0 se quedó así más de media hora y salió sin firma. Aquí se manda la
-// app y se espera SLOTH_NOTARIZAR_MINUTOS (10 si no se dice):
+// app y se espera FABRICA_NOTARIZAR_MINUTOS (10 si no se dice):
 // - Si Apple la acepta, se le pega el ticket (`stapler`) y abre a la primera aunque no haya internet.
 // - Si no contesta a tiempo, sigue firmada sin ticket: al abrirla, macOS le pregunta a Apple, y en cuanto Apple acepta
 //   ese envío abre a la primera. Hasta entonces pide «Abrir de todos modos», como la de firma local, y por eso deja
@@ -13,7 +13,7 @@ import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const MINUTOS = Number(process.env.SLOTH_NOTARIZAR_MINUTOS) || 10
+const MINUTOS = Number(process.env.FABRICA_NOTARIZAR_MINUTOS) || 10
 
 /** Corre un programa y devuelve lo que escribió; falla con su salida si sale mal y no se pidió aguantarlo. */
 function correr(programa, args, aguantar = false) {

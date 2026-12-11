@@ -7,14 +7,14 @@ import './Respaldo.css'
 
 /**
  * Tu Fábrica en otra computadora (`server/respaldo.ts`, ADR 0020). Con tu clave, cada Fábrica guarda sola una copia de tus
- * estilos, tus chats, «Sobre ti» y tus marcas. `TraerSloth` la ofrece a toda la pantalla al escribir la clave en otra
+ * estilos, tus chats, «Sobre ti» y tus marcas. `TraerFabrica` la ofrece a toda la pantalla al escribir la clave en otra
  * computadora (`claveEscrita`) o al abrir una que ya la tenía y a la que le faltan estilos de la otra; «Ahora no» no
  * vuelve a preguntar sola. `RespaldoOpciones` dice cómo va la copia de esta computadora, la apaga y deja traer la de las
  * otras cuando quieras.
  */
 
-const CLAVE = 'sloth-clave'
-const OFRECER = 'sloth-traer'
+const CLAVE = 'lafabrica-clave'
+const OFRECER = 'lafabrica-traer'
 
 /** Se acaba de escribir una clave: es el momento de ofrecer lo de la otra computadora. */
 export const claveEscrita = () => void dispatchEvent(new Event(CLAVE))
@@ -39,7 +39,7 @@ function nombres(r: RespaldoNube) {
 /** Otro aviso a toda la pantalla (la bienvenida, lo nuevo, un estilo que cambió): la oferta espera a que se cierre. */
 const hayOtroAviso = () => [...document.querySelectorAll<HTMLElement>('[role="dialog"], .novedades')].some((d) => !d.closest('.traer-fondo') && d.getClientRects().length > 0)
 
-export function TraerSloth() {
+export function TraerFabrica() {
   const [oferta, setOferta] = useState<RespaldoNube | null>(null)
   // Al abrir La Fábrica la oferta espera su turno; con la clave recién escrita o pedida en Opciones, sale ya.
   const [espera, setEspera] = useState(false)
@@ -79,7 +79,7 @@ export function TraerSloth() {
     setError('')
     try {
       setTraido(await api<Traido>('/api/respaldo/traer', { equipo: oferta.equipo }))
-      dispatchEvent(new Event('sloth-traido'))
+      dispatchEvent(new Event('lafabrica-traido'))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
     } finally {
@@ -165,8 +165,8 @@ export function RespaldoOpciones() {
   useEffect(() => {
     void leer()
     // Tras traer una copia, lo de aquí cambió.
-    addEventListener('sloth-traido', leer)
-    return () => removeEventListener('sloth-traido', leer)
+    addEventListener('lafabrica-traido', leer)
+    return () => removeEventListener('lafabrica-traido', leer)
   }, [])
 
   if (!e) return <div className="fila"><span className="muted small">{error || 'Mirando…'}</span></div>

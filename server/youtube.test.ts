@@ -255,7 +255,7 @@ test('OAuth comprueba el estado y el canal; solo sube finales y evita repetir un
 test('con la app de La Fábrica, quien apoya conecta su canal sin JSON propio; el permiso se renueva en el cobro y se retira al desconectar', async (t) => {
   const base = resolve('data')
   mkdirSync(base, { recursive: true })
-  const dir = mkdtempSync(join(base, 'prueba-youtube-sloth-'))
+  const dir = mkdtempSync(join(base, 'prueba-youtube-lafabrica-'))
   const sessions = new Sessions(join(dir, 'sesiones'), () => {}, () => {}, () => {}, () => {})
   const credenciales = new Map<string, string>()
   const originales = globalThis.fetch
@@ -263,17 +263,17 @@ test('con la app de La Fábrica, quien apoya conecta su canal sin JSON propio; e
   t.mock.method(globalThis, 'fetch', async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input)
     if (url.startsWith('http://127.0.0.1:')) return originales(input, init)
-    if (url.includes('/channels?')) return Response.json({ items: [{ id: 'canal-sloth', snippet: { title: 'Mi canal' } }] })
+    if (url.includes('/channels?')) return Response.json({ items: [{ id: 'canal-lafabrica', snippet: { title: 'Mi canal' } }] })
     if (url === 'https://oauth2.googleapis.com/revoke') { revocados.push((init!.body as URLSearchParams).get('token')!); return new Response(null) }
     throw new Error(`Petición inesperada: ${url}`)
   })
   let apoya = true
   const alCobro: Record<string, string>[] = []
-  const sloth = {
-    info: async () => ({ cliente: 'sloth.apps.googleusercontent.com', apoya }),
+  const lafabrica = {
+    info: async () => ({ cliente: 'lafabrica.apps.googleusercontent.com', apoya }),
     token: async (cuerpo: Record<string, string>) => {
       alCobro.push(cuerpo)
-      return apoya ? Response.json({ access_token: `acceso-${alCobro.length}`, refresh_token: 'refresh-sloth', expires_in: 3600, scope: 'https://www.googleapis.com/auth/youtube.force-ssl' })
+      return apoya ? Response.json({ access_token: `acceso-${alCobro.length}`, refresh_token: 'refresh-lafabrica', expires_in: 3600, scope: 'https://www.googleapis.com/auth/youtube.force-ssl' })
         : Response.json({ error: 'Conectar YouTube con la app de La Fábrica es para quienes apoyan a La Fábrica.' }, { status: 402 })
     }
   }
@@ -284,7 +284,7 @@ test('con la app de La Fábrica, quien apoya conecta su canal sin JSON propio; e
   assert.ok(address && typeof address !== 'string')
   const origen = `http://127.0.0.1:${address.port}`
   const retorno = `${origen}/api/youtube/oauth`
-  const crear = () => youtube(dir, sessions, () => [], retorno, { leer: (n) => credenciales.get(n) ?? '', escribir: (n, v) => { if (v) credenciales.set(n, v); else credenciales.delete(n) } }, undefined, undefined, sloth)
+  const crear = () => youtube(dir, sessions, () => [], retorno, { leer: (n) => credenciales.get(n) ?? '', escribir: (n, v) => { if (v) credenciales.set(n, v); else credenciales.delete(n) } }, undefined, undefined, lafabrica)
   servicio = crear()
   t.after(async () => {
     await new Promise<void>((ok) => server.close(() => ok()))
@@ -297,50 +297,50 @@ test('con la app de La Fábrica, quien apoya conecta su canal sin JSON propio; e
     return { status: r.status, j: await r.json().catch(() => null) }
   }
 
-  assert.deepEqual((await pedir('')).j.sloth, { apoya: true })
-  const auth = new URL((await pedir('/conectar', { sloth: true })).j.url)
-  assert.equal(auth.searchParams.get('client_id'), 'sloth.apps.googleusercontent.com')
+  assert.deepEqual((await pedir('')).j.lafabrica, { apoya: true })
+  const auth = new URL((await pedir('/conectar', { lafabrica: true })).j.url)
+  assert.equal(auth.searchParams.get('client_id'), 'lafabrica.apps.googleusercontent.com')
   // La app de La Fábrica pide justo lo que Google verificó en su consola: un solo permiso, también en el repo.
   assert.equal(auth.searchParams.get('scope'), 'https://www.googleapis.com/auth/youtube.force-ssl')
   assert.equal((await pedir(`/oauth?${new URLSearchParams({ state: auth.searchParams.get('state')!, code: 'codigo' })}`)).status, 200)
   // Al cobro va el código con su verificador PKCE; ningún secreto vive en esta computadora.
   assert.deepEqual(Object.keys(alCobro[0]).sort(), ['code', 'retorno', 'verifier'])
   assert.equal(createHash('sha256').update(alCobro[0].verifier).digest('base64url'), auth.searchParams.get('code_challenge'))
-  assert.equal(credenciales.get('YOUTUBE_CON_SLOTH'), '1')
+  assert.equal(credenciales.get('YOUTUBE_CON_FABRICA'), '1')
   assert.equal(credenciales.get('YOUTUBE_CLIENT_SECRET'), undefined)
   const conexion = (await pedir('')).j
-  assert.equal(conexion.conSloth, true)
+  assert.equal(conexion.conFabrica, true)
   assert.equal(conexion.cuenta.nombre, 'Mi canal')
 
   // Al abrir La Fábrica otra vez, el permiso se renueva en el cobro.
   servicio = crear()
   assert.equal(await servicio.lectura.token(), 'acceso-2')
-  assert.deepEqual(alCobro[1], { refresh: 'refresh-sloth' })
+  assert.deepEqual(alCobro[1], { refresh: 'refresh-lafabrica' })
 
   // Quien deja de apoyar ya no lo renueva, y Opciones lo dice.
   apoya = false
   servicio = crear()
   await assert.rejects(servicio.lectura.token(), /quienes apoyan/)
-  assert.equal((await pedir('/conectar', { sloth: true })).status, 402)
-  assert.deepEqual((await pedir('')).j.sloth, { apoya: false })
+  assert.equal((await pedir('/conectar', { lafabrica: true })).status, 402)
+  assert.deepEqual((await pedir('')).j.lafabrica, { apoya: false })
 
   // Al desconectar se retira el permiso y se borra en ese momento lo leído del canal (y lo de los Shorts); tus textos se quedan.
   const archivo = join(dir, 'data', 'youtube.json')
   const guardado = JSON.parse(readFileSync(archivo, 'utf8'))
-  guardado.subidas = { 'canal-sloth:abc': { estado: 'programado', enviados: 1, total: 1, id: 'video-1', datos: { titulo: 'Mío' } } }
+  guardado.subidas = { 'canal-lafabrica:abc': { estado: 'programado', enviados: 1, total: 1, id: 'video-1', datos: { titulo: 'Mío' } } }
   guardado.borradores = { abc: { titulo: 'Mío' } }
   writeFileSync(archivo, JSON.stringify(guardado))
   servicio = crear()
   const olvidados: string[] = []
   servicio.lectura.alOlvidar((canal) => olvidados.push(canal))
   assert.equal((await pedir('/desconectar', {})).status, 200)
-  assert.deepEqual(revocados, ['refresh-sloth'])
+  assert.deepEqual(revocados, ['refresh-lafabrica'])
   assert.equal(credenciales.size, 0)
   const despues = JSON.parse(readFileSync(archivo, 'utf8'))
   assert.equal(despues.cuenta, null)
   assert.deepEqual(despues.subidas, {})
   assert.deepEqual(despues.borradores, { abc: { titulo: 'Mío' } })
-  assert.deepEqual(olvidados, ['canal-sloth'])
+  assert.deepEqual(olvidados, ['canal-lafabrica'])
 })
 
 test('cada 30 días confirma con Google el permiso y el nombre del canal; si se retiró en la cuenta de Google, lo olvida', async (t) => {

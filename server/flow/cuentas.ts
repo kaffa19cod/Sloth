@@ -53,7 +53,7 @@ export const nombreNavegador = () => nombreDe(navegador() ?? (process.platform =
 export function edgeDe(perfil: string | (() => string), inicio = URL_FLOW, puertoFijo?: number) {
   const dirPerfil = typeof perfil === 'function' ? perfil : () => perfil
   // Edge solo escribe `DevToolsActivePort` con el puerto `0`: el elegido se guarda aquí, para hallar su Edge tras reiniciar.
-  const archivoPuerto = () => join(dirPerfil(), 'puerto-sloth')
+  const archivoPuerto = () => join(dirPerfil(), 'puerto-lafabrica')
   const puerto = () => {
     if (puertoFijo) return puertoFijo
     try {

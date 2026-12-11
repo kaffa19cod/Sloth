@@ -8,7 +8,7 @@ import { api } from '../api'
 import { Icono } from '../Icono'
 import { esIconoValido } from '../iconos'
 import type { Rutas } from '../rutas'
-import { refrescar, useSloth } from '../sloth'
+import { refrescar, useFabrica } from '../lafabrica'
 import { c } from '../tema'
 import { Punto, Segmento, Vacio } from '../ui'
 
@@ -24,7 +24,7 @@ function cuando(t: number): string {
 
 export function Hilos() {
   const navigation = useNavigation<NativeStackNavigationProp<Rutas>>()
-  const { sessions, cards, avances, cargado } = useSloth()
+  const { sessions, cards, avances, cargado } = useFabrica()
   const [vista, setVista] = useState<'activos' | 'archivados'>('activos')
   const [tirando, setTirando] = useState(false)
 

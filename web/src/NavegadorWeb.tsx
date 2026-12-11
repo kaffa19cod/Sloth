@@ -5,7 +5,7 @@ import { ALLA } from './web'
 /**
  * El navegador de cada hilo desde la web (ADR 0025): la página vive en la ventana de La Fábrica de la computadora y aquí se
  * ve en capturas que se piden seguidas mientras el panel está a la vista (`PaginaRemota`), y se usa mandando lo que se
- * hace en ella: clics, la rueda y el teclado. `puenteWeb` cumple lo mismo que el de la ventana (`window.sloth.navegador`)
+ * hace en ella: clics, la rueda y el teclado. `puenteWeb` cumple lo mismo que el de la ventana (`window.lafabrica.navegador`)
  * con las rutas de `server/navegador-remoto.ts`, así el panel (`Navegador.tsx`) es el mismo.
  */
 

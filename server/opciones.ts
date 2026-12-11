@@ -81,8 +81,8 @@ export function escribir(nombre: string, valor: string | null) {
     // Solo de quien la guardó: son llaves.
     chmodSync(VARIABLES, 0o600)
   } else
-    execFileSync('powershell.exe', ['-NoProfile', '-Command', `[Environment]::SetEnvironmentVariable('${nombre}', $env:SLOTH_VALOR, 'User')`], {
-      env: { ...process.env, SLOTH_VALOR: valor ?? '' }
+    execFileSync('powershell.exe', ['-NoProfile', '-Command', `[Environment]::SetEnvironmentVariable('${nombre}', $env:FABRICA_VALOR, 'User')`], {
+      env: { ...process.env, FABRICA_VALOR: valor ?? '' }
     })
   leidas.set(nombre, valor ?? '')
   // Los agentes que se lancen desde ahora la heredan sin reiniciar La Fábrica.

@@ -22,10 +22,10 @@ LARGO = 240  # 4 minutos: lo de menos son shorts
 
 def python_ytdlp() -> list[str]:
     raiz = Path(os.environ.get("APPDATA", "")) / "youtube" / "piezas" / "python"
-    # El mismo que elige La Fábrica (`elegirPython` en server/requisitos.ts): el suyo (`*-sloth`) y, entre iguales, el más nuevo.
-    sloth = sorted(raiz.glob("*/python/python.exe"), key=lambda p: (p.relative_to(raiz).parts[0].endswith("-sloth"), p.stat().st_mtime))
-    if sloth:
-        return [str(sloth[-1]), "-E", "-s", "-B", "-X", "utf8"]
+    # El mismo que elige La Fábrica (`elegirPython` en server/requisitos.ts): el suyo (`*-lafabrica`) y, entre iguales, el más nuevo.
+    lafabrica = sorted(raiz.glob("*/python/python.exe"), key=lambda p: (p.relative_to(raiz).parts[0].endswith("-lafabrica"), p.stat().st_mtime))
+    if lafabrica:
+        return [str(lafabrica[-1]), "-E", "-s", "-B", "-X", "utf8"]
     return [sys.executable, "-X", "utf8"]
 
 

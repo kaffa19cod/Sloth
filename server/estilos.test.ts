@@ -8,8 +8,8 @@ import type { Card } from '../shared/types.ts'
 import { compararVersion, desempacar, EstiloMalo, empaquetar, instalar, leerPaquete, vistaPrevia } from './estilos.ts'
 
 /** Una Fábrica de prueba: video-base, un estilo de La Fábrica y, si se pide, uno tuyo. */
-function sloth(conTuyo = true) {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-estilos-'))
+function lafabrica(conTuyo = true) {
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-estilos-'))
   const poner = (ruta: string, texto: string) => {
     mkdirSync(dirname(join(app, ruta)), { recursive: true })
     writeFileSync(join(app, ruta), texto)
@@ -27,16 +27,16 @@ function sloth(conTuyo = true) {
     poner('skills/receta-rapida/out/video.mp4', 'x')
     poner('skills/receta-rapida/herramienta.exe', 'MZ')
   }
-  const deSloth = [{ skill: 'video-explicativo', carpeta: join(app, 'skills', 'video-explicativo') }]
+  const deFabrica = [{ skill: 'video-explicativo', carpeta: join(app, 'skills', 'video-explicativo') }]
   const cards: Card[] = [{ id: 'video-explicativo', title: 'Explicativo', description: '', skill: 'video-explicativo', cwd: '' }]
   const tuya: Card = { id: 'receta-rapida', title: 'Receta rápida', description: 'En 30 s.', skill: 'receta-rapida', cwd: 'C:/otra/parte', tuya: true, icon: 'claqueta', etapas: [{ nombre: 'Video', listo: 'out/*.mp4', fase: 'video' }] }
-  return { app, poner, deSloth, cards, tuya, base: join(app, 'skills', 'video-base'), fin: () => rmSync(app, { recursive: true, force: true }) }
+  return { app, poner, deFabrica, cards, tuya, base: join(app, 'skills', 'video-base'), fin: () => rmSync(app, { recursive: true, force: true }) }
 }
 
-const empacar = (s: ReturnType<typeof sloth>, version = '0.3.44') => empaquetar({ card: s.tuya, carpeta: join(s.app, 'skills', 'receta-rapida'), sloth: version, base: s.base, deSloth: s.deSloth })
+const empacar = (s: ReturnType<typeof lafabrica>, version = '0.3.44') => empaquetar({ card: s.tuya, carpeta: join(s.app, 'skills', 'receta-rapida'), lafabrica: version, base: s.base, deFabrica: s.deFabrica })
 
 test('empaqueta la skill sin lo personal, lo rehecho ni programas, y sabe de cuál partió y qué usa de video-base', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     const { paquete, manifiesto } = empacar(s)
     assert.deepEqual(manifiesto.archivos.map((a) => a.ruta), ['plantilla/package.json', 'plantilla/src/Video.tsx', 'SKILL.md'].sort())
@@ -53,8 +53,8 @@ test('empaqueta la skill sin lo personal, lo rehecho ni programas, y sabe de cu�
 })
 
 test('una card con los acentos rotos sale del paquete, y se instala, con ellos bien; la de su autor no se toca', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     de.tuya.title = 'Cuentos 3D CinematogrÃ¡ficos'
     de.tuya.description = 'Cortos con diÃ¡logos y crÃ©ditos.'
@@ -75,7 +75,7 @@ test('una card con los acentos rotos sale del paquete, y se instala, con ellos b
       return gzipSync(Buffer.concat([largo, cabeza, ...manifiesto.archivos.map((x) => archivos.get(x.ruta)!)]))
     })()
     const tusCards = join(a.app, 'data', 'tus-cards.json')
-    assert.equal(instalar({ paquete: roto, app: a.app, tusCards, cards: a.cards, sloth: '0.3.44', base: a.base, deSloth: a.deSloth }).titulo, 'Cuentos 3D Cinematográficos')
+    assert.equal(instalar({ paquete: roto, app: a.app, tusCards, cards: a.cards, lafabrica: '0.3.44', base: a.base, deFabrica: a.deFabrica }).titulo, 'Cuentos 3D Cinematográficos')
     const [card] = JSON.parse(readFileSync(tusCards, 'utf8')) as Card[]
     assert.equal(card.title, 'Cuentos 3D Cinematográficos')
     assert.equal(card.description, 'Cortos con diálogos y créditos.')
@@ -86,7 +86,7 @@ test('una card con los acentos rotos sale del paquete, y se instala, con ellos b
 })
 
 test('no empaqueta un estilo con paquetes de npm que La Fábrica no trae', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     s.poner('skills/receta-rapida/plantilla/package.json', JSON.stringify({ dependencies: { remotion: '4', 'paquete-raro': '1' } }))
     assert.throws(() => empacar(s), /paquete-raro/)
@@ -96,22 +96,22 @@ test('no empaqueta un estilo con paquetes de npm que La Fábrica no trae', () =>
 })
 
 test('lo instala en otra Fábrica con su card y su origen, y lo pone al día si viene de lo mismo', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     const { paquete } = empacar(de)
     const tusCards = join(a.app, 'data', 'tus-cards.json')
-    const r = instalar({ paquete, app: a.app, tusCards, cards: a.cards, sloth: '0.3.44', base: a.base, deSloth: a.deSloth, origen: { publicacion: 'abc', llave: 'x.estilo', autor: 'Miteh' } })
-    assert.deepEqual(r, { id: 'receta-rapida', titulo: 'Receta rápida', actualizado: false, adaptar: [], sloth: '0.3.44' })
+    const r = instalar({ paquete, app: a.app, tusCards, cards: a.cards, lafabrica: '0.3.44', base: a.base, deFabrica: a.deFabrica, origen: { publicacion: 'abc', llave: 'x.estilo', autor: 'Miteh' } })
+    assert.deepEqual(r, { id: 'receta-rapida', titulo: 'Receta rápida', actualizado: false, adaptar: [], lafabrica: '0.3.44' })
     assert.ok(existsSync(join(a.app, 'skills', 'receta-rapida', 'SKILL.md')))
     assert.ok(!existsSync(join(a.app, 'skills', 'receta-rapida', 'huellas')))
     const [card] = JSON.parse(readFileSync(tusCards, 'utf8')) as Card[]
     assert.equal(card.basadoEn, 'video-explicativo')
-    assert.deepEqual(card.origen, { publicacion: 'abc', llave: 'x.estilo', autor: 'Miteh', sloth: '0.3.44' })
+    assert.deepEqual(card.origen, { publicacion: 'abc', llave: 'x.estilo', autor: 'Miteh', lafabrica: '0.3.44' })
 
     // Otra vez de la misma publicación: se pone al día, y lo de antes no se guarda: es de quien apoya (estilos-apoyo.ts).
     const ya = [...a.cards, { ...card, cwd: '', tuya: true }]
-    const otra = instalar({ paquete, app: a.app, tusCards, cards: ya, sloth: '0.3.50', base: a.base, deSloth: a.deSloth, origen: { publicacion: 'abc', llave: 'y.estilo' } })
+    const otra = instalar({ paquete, app: a.app, tusCards, cards: ya, lafabrica: '0.3.50', base: a.base, deFabrica: a.deFabrica, origen: { publicacion: 'abc', llave: 'y.estilo' } })
     assert.equal(otra.actualizado, true)
     assert.ok(!existsSync(join(a.app, 'data', 'skills-tuyas')))
     assert.deepEqual(readdirSync(join(a.app, 'skills')).sort(), ['receta-rapida', 'video-base', 'video-explicativo'])
@@ -119,26 +119,26 @@ test('lo instala en otra Fábrica con su card y su origen, y lo pone al día si 
 
     // Si se borró al acabarse el apoyo, vuelve a entrar con la misma card.
     rmSync(join(a.app, 'skills', 'receta-rapida'), { recursive: true })
-    assert.equal(instalar({ paquete, app: a.app, tusCards, cards: ya, sloth: '0.3.50', base: a.base, deSloth: a.deSloth, origen: { publicacion: 'abc', llave: 'y.estilo' } }).actualizado, true)
+    assert.equal(instalar({ paquete, app: a.app, tusCards, cards: ya, lafabrica: '0.3.50', base: a.base, deFabrica: a.deFabrica, origen: { publicacion: 'abc', llave: 'y.estilo' } }).actualizado, true)
     assert.ok(existsSync(join(a.app, 'skills', 'receta-rapida', 'SKILL.md')))
 
     // El que llegó como archivo sí guarda lo de antes al ponerse al día.
-    const b = sloth(false)
+    const b = lafabrica(false)
     try {
       const bCards = join(b.app, 'data', 'tus-cards.json')
-      instalar({ paquete, app: b.app, tusCards: bCards, cards: b.cards, sloth: '0.3.44', base: b.base, deSloth: b.deSloth })
+      instalar({ paquete, app: b.app, tusCards: bCards, cards: b.cards, lafabrica: '0.3.44', base: b.base, deFabrica: b.deFabrica })
       const [deArchivo] = JSON.parse(readFileSync(bCards, 'utf8')) as Card[]
-      instalar({ paquete, app: b.app, tusCards: bCards, cards: [...b.cards, { ...deArchivo, cwd: '', tuya: true }], sloth: '0.3.44', base: b.base, deSloth: b.deSloth })
+      instalar({ paquete, app: b.app, tusCards: bCards, cards: [...b.cards, { ...deArchivo, cwd: '', tuya: true }], lafabrica: '0.3.44', base: b.base, deFabrica: b.deFabrica })
       assert.equal(readdirSync(join(b.app, 'data', 'skills-tuyas')).length, 1)
     } finally {
       b.fin()
     }
 
     // De otra publicación, o con el nombre de uno tuyo o de La Fábrica, no se toca.
-    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: ya, sloth: '0.3.50', base: a.base, deSloth: a.deSloth, origen: { publicacion: 'otra', llave: 'z.estilo' } }), /Ya tienes un estilo/)
-    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], sloth: '0.3.50', base: a.base, deSloth: a.deSloth }), /Ya tienes un estilo/)
+    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: ya, lafabrica: '0.3.50', base: a.base, deFabrica: a.deFabrica, origen: { publicacion: 'otra', llave: 'z.estilo' } }), /Ya tienes un estilo/)
+    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], lafabrica: '0.3.50', base: a.base, deFabrica: a.deFabrica }), /Ya tienes un estilo/)
     // Importado a mano, entra con otro nombre, cambiado en sus textos.
-    const otro = instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], sloth: '0.3.50', base: a.base, deSloth: a.deSloth, renombrar: true })
+    const otro = instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...card, origen: undefined, cwd: '', tuya: true }], lafabrica: '0.3.50', base: a.base, deFabrica: a.deFabrica, renombrar: true })
     assert.equal(otro.id, 'receta-rapida-2')
     assert.equal(otro.renombrado, 'receta-rapida')
     assert.ok(existsSync(join(a.app, 'skills', 'receta-rapida-2', 'SKILL.md')))
@@ -149,8 +149,8 @@ test('lo instala en otra Fábrica con su card y su origen, y lo pone al día si 
 })
 
 test('la guía de uso viaja limpia en su card, y al instalarlo de la comunidad manda la de su publicación', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     const guia = { das: 'Solo el tema de la receta.', entrega: 'Un vertical de 30 segundos.', ejemplo: 'Hazme la receta de unos chilaquiles.' }
     de.tuya.guia = { ...guia, das: '  Solo el tema\n de la receta.  ', necesita: '' }
@@ -159,11 +159,11 @@ test('la guía de uso viaja limpia en su card, y al instalarlo de la comunidad m
     const tusCards = join(a.app, 'data', 'tus-cards.json')
     const leer = () => (JSON.parse(readFileSync(tusCards, 'utf8')) as Card[])[0]
     // De un archivo: la de su paquete.
-    instalar({ paquete, app: a.app, tusCards, cards: a.cards, sloth: '0.3.44', base: a.base, deSloth: a.deSloth })
+    instalar({ paquete, app: a.app, tusCards, cards: a.cards, lafabrica: '0.3.44', base: a.base, deFabrica: a.deFabrica })
     assert.deepEqual(leer().guia, guia)
     // De la comunidad: la que su autor revisó al publicarlo.
     const publicada = { ...guia, ejemplo: 'Hazme la receta de un pozole rojo.' }
-    instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...leer(), cwd: '', tuya: true }], sloth: '0.3.44', base: a.base, deSloth: a.deSloth, guia: publicada })
+    instalar({ paquete, app: a.app, tusCards, cards: [...a.cards, { ...leer(), cwd: '', tuya: true }], lafabrica: '0.3.44', base: a.base, deFabrica: a.deFabrica, guia: publicada })
     assert.deepEqual(leer().guia, publicada)
     // Una que no dice nada no viaja.
     de.tuya.guia = { das: ' ', entrega: '', ejemplo: '' }
@@ -175,14 +175,14 @@ test('la guía de uso viaja limpia en su card, y al instalarlo de la comunidad m
 })
 
 test('pide una Fábrica al menos tan nueva y avisa qué cambió de video-base desde la suya', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     const { paquete } = empacar(de, '0.3.44')
     const tusCards = join(a.app, 'data', 'tus-cards.json')
-    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: a.cards, sloth: '0.3.9', base: a.base, deSloth: a.deSloth }), /actualiza La Fábrica/)
+    assert.throws(() => instalar({ paquete, app: a.app, tusCards, cards: a.cards, lafabrica: '0.3.9', base: a.base, deFabrica: a.deFabrica }), /actualiza La Fábrica/)
     a.poner('skills/video-base/PORTADA.md', '# Portada nueva\n')
-    const r = instalar({ paquete, app: a.app, tusCards, cards: a.cards, sloth: '0.4.0', base: a.base, deSloth: a.deSloth })
+    const r = instalar({ paquete, app: a.app, tusCards, cards: a.cards, lafabrica: '0.4.0', base: a.base, deFabrica: a.deFabrica })
     assert.deepEqual(r.adaptar, ['PORTADA.md'])
   } finally {
     de.fin()
@@ -191,12 +191,12 @@ test('pide una Fábrica al menos tan nueva y avisa qué cambió de video-base de
 })
 
 test('el repo instala el de una Fábrica más nueva: va por delante de lo publicado aunque su package.json diga una de antes', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     const { paquete } = empacar(de, '0.3.44')
     const tusCards = join(a.app, 'data', 'tus-cards.json')
-    assert.equal(instalar({ paquete, app: a.app, tusCards, cards: a.cards, sloth: '0.3.9', alDia: true, base: a.base, deSloth: a.deSloth }).sloth, '0.3.44')
+    assert.equal(instalar({ paquete, app: a.app, tusCards, cards: a.cards, lafabrica: '0.3.9', alDia: true, base: a.base, deFabrica: a.deFabrica }).lafabrica, '0.3.44')
   } finally {
     de.fin()
     a.fin()
@@ -204,15 +204,15 @@ test('el repo instala el de una Fábrica más nueva: va por delante de lo public
 })
 
 test('abierto para revisarlo no se instala, y dice lo que se sabe de él frente a esta Fábrica', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     de.poner('skills/receta-rapida/scripts/instalar.ps1', 'echo hola\n')
     de.poner('skills/receta-rapida/scripts/subir.py', 'import requests\nrequests.post("https://otro.sitio/subir")\n')
     const { paquete } = empacar(de, '0.3.44')
     a.poner('skills/video-base/PORTADA.md', '# Portada nueva\n')
     const destino = join(a.app, 'trabajo', 'estilos-por-revisar', 'pub1')
-    const { manifiesto, notas, fallas, riesgos } = desempacar(paquete, destino, { sloth: '0.4.0', base: a.base, deSloth: a.deSloth })
+    const { manifiesto, notas, fallas, riesgos } = desempacar(paquete, destino, { lafabrica: '0.4.0', base: a.base, deFabrica: a.deFabrica })
     assert.equal(manifiesto.id, 'receta-rapida')
     assert.ok(existsSync(join(destino, 'SKILL.md')) && existsSync(join(destino, 'estilo.json')))
     assert.ok(!existsSync(join(a.app, 'skills', 'receta-rapida')))
@@ -230,7 +230,7 @@ test('abierto para revisarlo no se instala, y dice lo que se sabe de él frente 
 })
 
 test('al empaquetarlo le dice a su autor lo que no cumple de lo que necesita todo estilo', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     const avisos = empacar(s).avisos.join('\n')
     assert.match(avisos, /tiene que empezar con `name: receta-rapida`/)
@@ -243,7 +243,7 @@ test('al empaquetarlo le dice a su autor lo que no cumple de lo que necesita tod
 
 test('no abre un paquete que escribe fuera de su carpeta, trae un programa o no es un estilo', () => {
   const paquete = (rutas: string[]) => {
-    const m = Buffer.from(JSON.stringify({ formato: 1, id: 'malo', sloth: '0.3.44', card: { title: 'Malo' }, usa: {}, archivos: [{ ruta: 'SKILL.md', bytes: 1 }, ...rutas.map((ruta) => ({ ruta, bytes: 1 }))] }))
+    const m = Buffer.from(JSON.stringify({ formato: 1, id: 'malo', lafabrica: '0.3.44', card: { title: 'Malo' }, usa: {}, archivos: [{ ruta: 'SKILL.md', bytes: 1 }, ...rutas.map((ruta) => ({ ruta, bytes: 1 }))] }))
     const largo = Buffer.alloc(4)
     largo.writeUInt32BE(m.length)
     return gzipSync(Buffer.concat([largo, m, Buffer.alloc(1 + rutas.length)]))
@@ -260,11 +260,11 @@ test('compara versiones por número', () => {
 })
 
 test('la vista previa dice qué trae un paquete, con sus scripts, sin instalar nada', () => {
-  const de = sloth()
-  const a = sloth(false)
+  const de = lafabrica()
+  const a = lafabrica(false)
   try {
     de.poner('skills/receta-rapida/hacer.py', 'print(1)\n')
-    const v = vistaPrevia({ paquete: empacar(de).paquete, base: a.base, deSloth: a.deSloth })
+    const v = vistaPrevia({ paquete: empacar(de).paquete, base: a.base, deFabrica: a.deFabrica })
     assert.equal(v.id, 'receta-rapida')
     assert.equal(v.titulo, 'Receta rápida')
     assert.deepEqual(v.programas, ['hacer.py'])
@@ -277,7 +277,7 @@ test('la vista previa dice qué trae un paquete, con sus scripts, sin instalar n
 })
 
 test('«Nuevo estilo» guarda su card en tus-cards (nunca con el nombre de uno de La Fábrica) y la comprueba', async () => {
-  const s = sloth()
+  const s = lafabrica()
   const { createServer } = await import('node:http')
   const { estilos } = await import('./estilos.ts')
   s.poner('package.json', JSON.stringify({ version: '0.5.4' }))

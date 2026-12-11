@@ -6,7 +6,7 @@ import test from 'node:test'
 import { copiar, destinoDe, junto, mudar, pesadas, porQueNo, recuperar } from './mudanza.ts'
 
 /** Una Fábrica de mentira: su app, su %APPDATA% y su %LOCALAPPDATA%, con algo en cada carpeta pesada. */
-function sloth(t: { after(f: () => void): void }) {
+function lafabrica(t: { after(f: () => void): void }) {
   const base = mkdtempSync(join(tmpdir(), 'mudanza-'))
   t.after(() => rmSync(base, { recursive: true, force: true }))
   const app = join(base, 'Programs', 'LaFabrica', 'app')
@@ -22,7 +22,7 @@ function sloth(t: { after(f: () => void): void }) {
 const esEnlace = (ruta: string) => lstatSync(ruta).isSymbolicLink()
 
 test('lo pesado pasa a <elegida>/La Fábrica y en su sitio queda un enlace que lleva allí', async (t) => {
-  const { base, lista } = sloth(t)
+  const { base, lista } = lafabrica(t)
   const destino = destinoDe(join(base, 'D'))
   assert.equal(destino, join(base, 'D', 'LaFabrica'))
   assert.equal(porQueNo(destino, lista, []), null)
@@ -42,7 +42,7 @@ test('lo pesado pasa a <elegida>/La Fábrica y en su sitio queda un enlace que l
 })
 
 test('no se lleva dentro de lo que se mueve, ni a la instalación, ni encima de otra carpeta con cosas', (t) => {
-  const { base, app, lista } = sloth(t)
+  const { base, app, lista } = lafabrica(t)
   assert.match(porQueNo(join(app, 'trabajo', 'LaFabrica'), lista, []) ?? '', /dentro de lo que se va a mover/)
   assert.match(porQueNo(join(base, 'Programs', 'LaFabrica', 'LaFabrica'), lista, [join(base, 'Programs', 'LaFabrica')]) ?? '', /instalación/)
   const ocupada = join(base, 'F', 'LaFabrica')
@@ -51,7 +51,7 @@ test('no se lleva dentro de lo que se mueve, ni a la instalación, ni encima de 
 })
 
 test('la copia entre discos guarda las fechas y los enlaces de dentro', async (t) => {
-  const { base } = sloth(t)
+  const { base } = lafabrica(t)
   const de = join(base, 'origen')
   const modulos = join(base, 'modulos-de-un-video')
   mkdirSync(join(de, 'video'), { recursive: true })
@@ -69,7 +69,7 @@ test('la copia entre discos guarda las fechas y los enlaces de dentro', async (t
 })
 
 test('instalada en otro disco, lo que aún no existe nace junto a la app; lo que ya estaba no se toca', (t) => {
-  const { app, lista } = sloth(t)
+  const { app, lista } = lafabrica(t)
   rmSync(lista[1].enlace, { recursive: true }) // la IA local aún no se bajó
   junto(app, lista)
   // En la misma unidad (como aquí) no hace nada: solo cuando la app está en otra.
@@ -78,7 +78,7 @@ test('instalada en otro disco, lo que aún no existe nace junto a la app; lo que
 })
 
 test('si se cortó a media mudanza, lo apartado vuelve a su sitio', (t) => {
-  const { lista } = sloth(t)
+  const { lista } = lafabrica(t)
   const trabajo = lista[0].enlace
   renameSync(trabajo, `${trabajo}.mudando`)
   recuperar(lista)

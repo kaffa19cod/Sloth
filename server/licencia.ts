@@ -278,7 +278,7 @@ export async function equipoDeEstaComputadora(): Promise<string | undefined> {
         : process.platform === 'darwin'
           ? /"IOPlatformUUID" = "([^"]+)"/.exec((await correr('ioreg', ['-rd1', '-c', 'IOPlatformExpertDevice'], { encoding: 'utf8', timeout: 5000 })).stdout)?.[1]
           : (await readFile('/etc/machine-id', 'utf8')).trim()
-    return id ? createHash('sha256').update(`sloth:${id}`).digest('hex').slice(0, 32) : undefined
+    return id ? createHash('sha256').update(`lafabrica:${id}`).digest('hex').slice(0, 32) : undefined
   } catch {
     return
   }

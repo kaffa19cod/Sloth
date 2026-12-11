@@ -20,12 +20,12 @@ export function ffmpeg(args) {
 /**
  * El codificador de H.264 para recodificar un vídeo entero: `h264_nvenc` (la NVIDIA, varias veces más rápido que x264
  * en el procesador) si FFmpeg lo trae y de verdad codifica, o `libx264`. Que FFmpeg lo liste no basta (sin la tarjeta o
- * su driver falla): se prueba con un cuadro, una vez, y se recuerda un día en %TEMP%/sloth-h264.json.
- * `SLOTH_SIN_NVENC=1` lo apaga.
+ * su driver falla): se prueba con un cuadro, una vez, y se recuerda un día en %TEMP%/lafabrica-h264.json.
+ * `FABRICA_SIN_NVENC=1` lo apaga.
  */
 export function codificadorH264() {
-  if (process.env.SLOTH_SIN_NVENC) return 'libx264'
-  const cache = join(tmpdir(), 'sloth-h264.json')
+  if (process.env.FABRICA_SIN_NVENC) return 'libx264'
+  const cache = join(tmpdir(), 'lafabrica-h264.json')
   try {
     const c = JSON.parse(readFileSync(cache, 'utf8'))
     if (Date.now() - c.t < 86_400_000 && ['h264_nvenc', 'libx264'].includes(c.cod)) return c.cod

@@ -107,7 +107,7 @@ export function sesionStripe(env: Env, f: Pick<Fila, 'id' | 'email' | 'plan' | '
     mode: mensual ? 'subscription' : 'payment',
     customer_email: f.email,
     client_reference_id: f.id,
-    ...(mensual ? { 'subscription_data[metadata][licencia]': f.id } : { 'payment_intent_data[metadata][licencia]': f.id, 'payment_intent_data[statement_descriptor_suffix]': 'SLOTH' }),
+    ...(mensual ? { 'subscription_data[metadata][licencia]': f.id } : { 'payment_intent_data[metadata][licencia]': f.id, 'payment_intent_data[statement_descriptor_suffix]': 'FABRICA' }),
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': f.moneda.toLowerCase(),
     'line_items[0][price_data][unit_amount]': String(Math.round(f.monto * 100)),

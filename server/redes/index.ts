@@ -163,7 +163,7 @@ export function textosDelVideo(carpeta: string) {
   const primero = ['short.json', 'shorts.json', 'redes.json', 'guion.md', 'guion.py', 'shorts.md']
   const rango = (f: string) => (primero.includes(f) ? primero.indexOf(f) : primero.length)
   const textos = readdirSync(carpeta)
-    .filter((f) => (/\.(md|json|txt)$/.test(f) || f === 'guion.py') && !/^(package|package-lock|tsconfig|sloth)\.json$/.test(f))
+    .filter((f) => (/\.(md|json|txt)$/.test(f) || f === 'guion.py') && !/^(package|package-lock|tsconfig|lafabrica)\.json$/.test(f))
     .map((f) => ({ f, n: tamano(join(carpeta, f)) }))
     .sort((x, y) => rango(x.f) - rango(y.f) || x.n - y.n)
   let contexto = ''

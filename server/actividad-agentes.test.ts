@@ -9,7 +9,7 @@ import { actividadAgentes } from './actividad-agentes.ts'
 import { guardar } from './disco.ts'
 
 test('agrupa los turnos de un hilo traspasado por agente, modelo registrado y día', async t => {
-  const dir = await mkdtemp(join(tmpdir(), 'sloth-actividad-'))
+  const dir = await mkdtemp(join(tmpdir(), 'lafabrica-actividad-'))
   const archivo = join(dir, 'hilo.jsonl')
   t.after(() => rm(dir, { recursive: true, force: true }))
 

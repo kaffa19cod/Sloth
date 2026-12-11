@@ -1,14 +1,14 @@
 /**
- * Lo que la ventana de La Fábrica (main.ts) le da a la interfaz: `window.sloth` (`PuenteSloth`). Corre antes que la página,
+ * Lo que la ventana de La Fábrica (main.ts) le da a la interfaz: `window.lafabrica` (`PuenteFabrica`). Corre antes que la página,
  * aislado de ella.
  */
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
-import type { EstadoNavegador, PuenteSloth } from '../shared/types.ts'
+import type { EstadoNavegador, PuenteFabrica } from '../shared/types.ts'
 
 /** La de macOS 12 (scripts/compilar.mjs). */
 declare const __MAC12__: boolean
 
-const puente: PuenteSloth = {
+const puente: PuenteFabrica = {
   macViejo: __MAC12__,
   actualizacion: () => ipcRenderer.invoke('actualizacion'),
   actualizar: () => ipcRenderer.invoke('actualizar'),
@@ -39,4 +39,4 @@ const puente: PuenteSloth = {
   }
 }
 
-contextBridge.exposeInMainWorld('sloth', puente)
+contextBridge.exposeInMainWorld('lafabrica', puente)

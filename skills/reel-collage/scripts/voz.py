@@ -50,7 +50,7 @@ async def sintetizar(texto: str, voz: str, rate: str, destino: Path) -> list[dic
 
 
 def pedir(ruta: str, datos: dict | None = None) -> dict:
-    url = os.environ.get("SLOTH_URL", "http://127.0.0.1:4848") + ruta
+    url = os.environ.get("FABRICA_URL", "http://127.0.0.1:4848") + ruta
     pedido = urllib.request.Request(url, data=json.dumps(datos).encode() if datos else None, headers={"content-type": "application/json"})
     try:
         with urllib.request.urlopen(pedido, timeout=120) as r:
@@ -132,7 +132,7 @@ def comprimir(x: np.ndarray, maximo=0.07):
 
 
 def oir(wav: Path) -> None:
-    from sloth import transcribir  # el Python de La Fábrica y WhisperX, de video-base
+    from lafabrica import transcribir  # el Python de La Fábrica y WhisperX, de video-base
     d = transcribir(wav)
     print("\nlo que se oye:\n" + " ".join(s["text"].strip() for s in d["segmentos"]))
 

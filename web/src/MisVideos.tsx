@@ -99,9 +99,9 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   const [vuelta, setVuelta] = useState(0)
   const otraVuelta = () => setVuelta((n) => n + 1)
   useEffect(() => {
-    addEventListener('sloth-redes', otraVuelta)
-    addEventListener('sloth-videos', otraVuelta)
-    return () => { removeEventListener('sloth-redes', otraVuelta); removeEventListener('sloth-videos', otraVuelta) }
+    addEventListener('lafabrica-redes', otraVuelta)
+    addEventListener('lafabrica-videos', otraVuelta)
+    return () => { removeEventListener('lafabrica-redes', otraVuelta); removeEventListener('lafabrica-videos', otraVuelta) }
   }, [])
   const estilos = cards.filter((c) => c.etapas?.length).map((c) => c.id)
   const clave = estilos.join() + '|' + sessions.flatMap((s) => (estilos.includes(s.cardId) ? [s.id + s.updatedAt] : [])).join()
@@ -431,7 +431,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
             volverA.current = null
             setElegidos(new Set())
             if (malos.length) setFallo(malos.join(' '))
-            dispatchEvent(new Event('sloth-videos'))
+            dispatchEvent(new Event('lafabrica-videos'))
           }}
         >
           {papelera.length === 1 ? <code>{papelera[0].archivo.split('/').pop()}</code> : `Los ${papelera.length} archivos`} van a la Papelera de reciclaje, de donde puedes
@@ -605,7 +605,7 @@ export function VideoDe(props: {
           onClose={() => (setBorrar(false), requestAnimationFrame(() => tile.current?.isConnected && tile.current.focus()))}
           onConfirm={async () => {
             await api('/api/videos/borrar', { ruta: video.ruta })
-            dispatchEvent(new Event('sloth-videos'))
+            dispatchEvent(new Event('lafabrica-videos'))
           }}
         >
           <code>{video.archivo.split('/').pop()}</code> va a la Papelera de reciclaje, de donde puedes recuperarlo. Lo demás de su carpeta se queda, y lo

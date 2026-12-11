@@ -36,7 +36,7 @@ import time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-BASE = (Path(os.environ["SLOTH_SKILLS"]) if os.environ.get("SLOTH_SKILLS") else SKILL.parent) / "video-base" / "scripts"
+BASE = (Path(os.environ["FABRICA_SKILLS"]) if os.environ.get("FABRICA_SKILLS") else SKILL.parent) / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
 from momentos import Reloj, anclar, con_imagenes, esperar_portada, guardar, hoja, leer, normal, opcion, palabras_de, parar, pedir_portada  # noqa: E402
 from voz import conseguir as conseguir_voz, palabras as palabras_de_la_voz  # noqa: E402
@@ -355,7 +355,7 @@ def main() -> None:
         reloj.paso("render: el de antes (ni el plan ni el kit cambiaron)")
     else:
         reloj.paso(f"render de {p['duracion']:.1f} s ({round(p['duracion'] * 30)} cuadros, {muestras or 64} sub-render cada uno)…")
-        from sloth import turno  # uno a la vez en la tarjeta, como los demás renders de La Fábrica
+        from lafabrica import turno  # uno a la vez en la tarjeta, como los demás renders de La Fábrica
         with turno("render-gpu", "Esperando: otro video está usando la tarjeta."):
             r = subprocess.run(["node", str(SKILL / "scripts" / "render.mjs"), ".", "--plan", "revision/plan.json", "--salida", str(imagen.relative_to(RAIZ)),
                                 "--sonido", str(efectos.relative_to(RAIZ)), *([] if sin_voz else ["--voz"]), *(["--muestras", muestras] if muestras else [])],
