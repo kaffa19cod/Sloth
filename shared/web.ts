@@ -1,6 +1,6 @@
 /**
  * La Fábrica en la web (ADR 0025): lo que comparten la app (`server/web.ts`), el cobro (`licencias/src/web.ts`) y la
- * pantalla (`web/src/web.ts`, `web/src/SlothWeb.tsx`).
+ * pantalla (`web/src/web.ts`, `web/src/FabricaWeb.tsx`).
  *
  * Tu Fábrica sigue trabajando en tu computadora; la web es su misma interfaz, abierta desde otro navegador por un túnel de
  * Cloudflare. La entrada fija es `ENTRADA`, en el Worker del cobro, que sabe la dirección del túnel de cada computadora
@@ -20,7 +20,7 @@ export const ID_EQUIPO = /^[A-Za-z0-9_-]{22}$/
 /** Su llave ante el cobro: 43 letras de base64url (256 bits). */
 export const SECRETO = /^[A-Za-z0-9_-]{43}$/
 /** Lo que firma un dispositivo para entrar: el host del túnel y un reto de un solo uso que dio la computadora. */
-export const aFirmar = (host: string, reto: string) => `sloth-web:${host}:${reto}`
+export const aFirmar = (host: string, reto: string) => `lafabrica-web:${host}:${reto}`
 /** La dirección de un túnel rápido de Cloudflare: la única que el cobro guarda. */
 export const TUNEL = /^https:\/\/[a-z0-9-]{1,63}\.trycloudflare\.com$/
 /** Las letras del código corto: sin las que se confunden (0/O, 1/I/L). */

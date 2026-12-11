@@ -872,7 +872,7 @@ export function flow(app: string, google: Google, motores?: MotoresEstudio, deFu
         res.writeHead(200, {
           'Content-Type': png ? 'image/png' : 'image/jpeg',
           'Content-Length': size,
-          'Content-Disposition': `inline; filename="sloth-${foto[1]}.${png ? 'png' : 'jpg'}"`,
+          'Content-Disposition': `inline; filename="lafabrica-${foto[1]}.${png ? 'png' : 'jpg'}"`,
           'Cache-Control': 'private, max-age=86400'
         })
         await pipeline(archivo.createReadStream({ start: 0, autoClose: false }), res).catch(() => {})
@@ -980,8 +980,8 @@ export function mcpFlow(): Record<string, McpStdioServerConfig> {
   const aqui = dirname(fileURLToPath(import.meta.url))
   // Compilada (`scripts/compilar.mjs`), el servidor va en un solo archivo, server/index.mjs, y el MCP a su lado.
   const script = VENTA ? join(aqui, 'flow', 'mcp.mjs') : join(aqui, 'mcp.mjs')
-  if (!existsSync(script) || !process.env.SLOTH_URL) return {}
-  return { flow: { type: 'stdio', command: process.execPath, args: [script], env: { SLOTH_URL: process.env.SLOTH_URL } } }
+  if (!existsSync(script) || !process.env.FABRICA_URL) return {}
+  return { flow: { type: 'stdio', command: process.execPath, args: [script], env: { FABRICA_URL: process.env.FABRICA_URL } } }
 }
 
 const mensaje = (e: unknown) => String(e instanceof Error ? e.message : e).split('\n')[0]

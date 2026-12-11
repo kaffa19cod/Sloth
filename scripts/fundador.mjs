@@ -14,11 +14,11 @@ import { join } from 'node:path'
 
 const [orden, ...resto] = process.argv.slice(2)
 const env = { ...process.env, XDG_CONFIG_HOME: join(process.env.APPDATA ?? '', 'lafabrica') }
-if (process.env.SLOTH_CLOUDFLARE_CUENTA) env.CLOUDFLARE_ACCOUNT_ID = process.env.SLOTH_CLOUDFLARE_CUENTA
+if (process.env.FABRICA_CLOUDFLARE_CUENTA) env.CLOUDFLARE_ACCOUNT_ID = process.env.FABRICA_CLOUDFLARE_CUENTA
 
 /** Corre `sql` en la base remota del cobro. Va entre comillas dobles en la consola: el SQL no lleva ninguna. */
 function d1(sql) {
-  const r = spawnSync(`npx --yes wrangler@4 d1 execute sloth-licencias --remote --json --command "${sql}"`, {
+  const r = spawnSync(`npx --yes wrangler@4 d1 execute lafabrica-licencias --remote --json --command "${sql}"`, {
     cwd: join(import.meta.dirname, '..', 'licencias'),
     env,
     shell: true,
@@ -55,7 +55,7 @@ if (orden === 'nuevo') {
 } else if (orden === 'dar' && resto[0]) {
   // La del creador: admin.txt (administra, no publica); sin ella, publicar.txt.
   const llave = (
-    process.env.SLOTH_ADMIN ||
+    process.env.FABRICA_ADMIN ||
     process.env.PUBLICAR ||
     ['admin.txt', 'publicar.txt'].map((a) => join(process.env.APPDATA ?? '', 'lafabrica', 'licencias', a)).flatMap((r) => (existsSync(r) ? [readFileSync(r, 'utf8')] : []))[0] ||
     ''

@@ -1,6 +1,6 @@
 """
 La portada generada con IA, con lo que el usuario eligió en el menú «Imágenes» del compositor (la línea `Imágenes:`):
-un modelo de Google Flow (por la API de La Fábrica, `SLOTH_URL`) o ChatGPT (el `image_gen` de Codex). Pensada para correr de
+un modelo de Google Flow (por la API de La Fábrica, `FABRICA_URL`) o ChatGPT (el `image_gen` de Codex). Pensada para correr de
 fondo desde el principio, mientras se hacen la voz y el render: no mira el video, parte del título, el estilo y las
 referencias (el personaje del canal, el protagonista, las fotos que adjuntó el usuario). El pedido es el de PORTADA.md.
 
@@ -31,7 +31,7 @@ import urllib.request
 from pathlib import Path
 
 CHATGPT = "chatgpt"
-URL = os.environ.get("SLOTH_URL", "http://127.0.0.1:4848").rstrip("/")
+URL = os.environ.get("FABRICA_URL", "http://127.0.0.1:4848").rstrip("/")
 # Lo más que se espera al proveedor: después, quien la pidió ya usó su respaldo.
 TOPE = 8 * 60
 

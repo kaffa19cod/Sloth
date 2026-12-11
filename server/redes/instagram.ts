@@ -19,8 +19,8 @@ import type { ModuloRed } from './index.ts'
  * Dónde está el Worker y el secreto que comparte con él, en las variables del usuario de Windows como las llaves. Los
  * escribes tú (la nube del dueño) o los deja `montarNube` al montarla en tu cuenta de Cloudflare.
  */
-export const NUBE = 'SLOTH_NUBE'
-export const SECRETO = 'SLOTH_NUBE_SECRETO'
+export const NUBE = 'FABRICA_NUBE'
+export const SECRETO = 'FABRICA_NUBE_SECRETO'
 /** ¿Ya hay una nube donde esperan los videos? Sin ella, Instagram no se puede conectar. */
 export const hayNube = () => !!leer(NUBE)
 /** El Worker no recibe más de 100 MB de una vez: el video va en partes de este tamaño. */
@@ -123,7 +123,7 @@ async function subir(ref: string, ruta: string) {
 async function moovAlPrincipio(ruta: string) {
   const c = cajas(ruta)
   if (!c.includes('moov') || c.indexOf('moov') < c.indexOf('mdat')) return ruta
-  const copia = join(tmpdir(), `sloth-instagram-${Date.now()}.mp4`)
+  const copia = join(tmpdir(), `lafabrica-instagram-${Date.now()}.mp4`)
   await execFileP('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', ruta, '-c', 'copy', '-movflags', '+faststart', copia])
   return copia
 }

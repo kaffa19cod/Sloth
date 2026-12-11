@@ -18,7 +18,7 @@ import { subir } from './web'
  * El aviso con el que el inicio le pasa al compositor lo que se soltó fuera de él (`Soltar.tsx`): los archivos y el texto
  * (un enlace). Le pasa lo mismo que si se hubiera soltado encima.
  */
-export const SOLTAR_EVENT = 'sloth:soltar'
+export const SOLTAR_EVENT = 'lafabrica:soltar'
 export type Soltado = { files: File[]; texto: string }
 
 /**

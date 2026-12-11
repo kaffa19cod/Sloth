@@ -15,7 +15,7 @@ import { Compositor, conLineas, subirAdjuntos } from '../Compositor'
 import { Icono } from '../Icono'
 import { Markdown } from '../Markdown'
 import type { Rutas } from '../rutas'
-import { abrirHilo, useEventos, useSloth } from '../sloth'
+import { abrirHilo, useEventos, useFabrica } from '../lafabrica'
 import { c, mono, radio } from '../tema'
 import { Aviso, Boton, BotonIcono, Cargando } from '../ui'
 
@@ -23,7 +23,7 @@ const imagenDe = (ruta: string) => urlDe(`/api/attachments/${encodeURIComponent(
 
 export function Hilo({ route, navigation }: NativeStackScreenProps<Rutas, 'Hilo'>) {
   const { id } = route.params
-  const { sessions, cards, models, avances } = useSloth()
+  const { sessions, cards, models, avances } = useFabrica()
   const meta = sessions.find((s) => s.id === id)
   const card = cards.find((x) => x.id === meta?.cardId)
   const { events, fallo } = useEventos(id)

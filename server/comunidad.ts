@@ -22,7 +22,7 @@ import { redactar as redactarConAgente } from './redactar.ts'
  * La comunidad, vista desde esta computadora. Vive en el Worker del cobro (`licencias/src/comunidad.ts`): todo
  * `/api/comunidad/*` pasa allá tal cual, con quién eres (`credencial`). En la app que se vende, la clave y la computadora
  * de su cuenta o de su apoyo; en la del creador, su llave (`llaveDelCreador`, %APPDATA%\lafabrica\licencias\admin.txt), que lo deja
- * fijar, borrar lo de cualquiera y decir cómo va cada mejora. `SLOTH_COBRO` cambia a qué Worker se habla (`wrangler dev`).
+ * fijar, borrar lo de cualquiera y decir cómo va cada mejora. `FABRICA_COBRO` cambia a qué Worker se habla (`wrangler dev`).
  *
  * Aquí se queda lo que es de esta computadora:
  * - `GET /api/comunidad/credencial`: con qué entra esta computadora (su clave o la llave del creador). La guarda la app del
@@ -67,7 +67,7 @@ import { redactar as redactarConAgente } from './redactar.ts'
 
 export type Credencial = { clave: string; equipo: string } | { llave: string }
 
-const NUBE = process.env.SLOTH_COBRO || COBRO
+const NUBE = process.env.FABRICA_COBRO || COBRO
 const SIN_CONEXION = 'No hay conexión con la comunidad. Revisa tu internet e intenta otra vez.'
 const SIN_LICENCIA = 'Para entrar a la comunidad, crea tu cuenta gratis de La Fábrica.'
 const IMAGENES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif' }
@@ -149,7 +149,7 @@ export function comunidad(app: string, o: Opciones) {
   async function nube(ruta: string, init: { metodo?: string; cuerpo?: string | Buffer; tipo?: string } = {}): Promise<Response> {
     const c = await o.credencial()
     if (!c) throw new Rechazo(401, SIN_LICENCIA)
-    const quien: Record<string, string> = 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo }
+    const quien: Record<string, string> = 'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo }
     try {
       return await fetch(`${NUBE}${ruta}`, {
         method: init.metodo ?? (init.cuerpo === undefined ? 'GET' : 'POST'),
@@ -310,7 +310,7 @@ export function comunidad(app: string, o: Opciones) {
    * con `entero` (el de un estilo), todo, comprimido según lo que dura (`calidadEntero`).
    */
   async function recortar(ruta: string, entero?: { segundos?: number }): Promise<Buffer> {
-    const tmp = join(tmpdir(), `sloth-comunidad-${randomUUID()}.mp4`)
+    const tmp = join(tmpdir(), `lafabrica-comunidad-${randomUUID()}.mp4`)
     const c = entero && calidadEntero(entero.segundos)
     // El lado corto baja a `lado` (nunca sube) y los dos quedan pares, que es lo que pide H.264.
     const imagen = c
@@ -338,7 +338,7 @@ export function comunidad(app: string, o: Opciones) {
 
   /** El adelanto de un video (`TRAMOS`). Uno corto, o del que no se sabe cuánto dura, da sus primeros segundos. */
   async function adelanto(ruta: string, segundos?: number): Promise<Buffer> {
-    const tmp = join(tmpdir(), `sloth-comunidad-${randomUUID()}.mp4`)
+    const tmp = join(tmpdir(), `lafabrica-comunidad-${randomUUID()}.mp4`)
     const inicios = segundos && segundos >= 8 ? TRAMOS.map((f) => f * segundos) : [0]
     const largo = inicios.length > 1 ? TRAMO : TRAMOS.length * TRAMO
     const escala = `scale=${LADO_ADELANTO}:${LADO_ADELANTO}:force_original_aspect_ratio=increase:force_divisible_by=2,fps=24,setsar=1`
@@ -619,7 +619,7 @@ export function comunidad(app: string, o: Opciones) {
  * computadora), no entra como creador.
  */
 export function llaveDelCreador(): Credencial | undefined {
-  const env = (process.env.SLOTH_ADMIN || process.env.PUBLICAR || '').trim()
+  const env = (process.env.FABRICA_ADMIN || process.env.PUBLICAR || '').trim()
   if (env) return { llave: env }
   for (const archivo of ['admin.txt', 'publicar.txt'])
     try {

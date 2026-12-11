@@ -10,8 +10,8 @@ test('lee el QR que hace la computadora, con todas sus direcciones', () => {
 
 test('un QR que no es de La Fábrica, o sin llave, no conecta', () => {
   assert.equal(leerEnlace('https://lafabrica.invalid'), null)
-  assert.equal(leerEnlace('slothmovil://conectar?d=192.168.1.2:4849'), null)
-  assert.equal(leerEnlace('slothmovil://conectar?llave=x'), null)
+  assert.equal(leerEnlace('lafabricamovil://conectar?d=192.168.1.2:4849'), null)
+  assert.equal(leerEnlace('lafabricamovil://conectar?llave=x'), null)
 })
 
 test('una dirección escrita a mano lleva el puerto del celular si no dice otro', () => {

@@ -1,6 +1,6 @@
 /**
  * El MCP `flow`: las herramientas con que un agente pide a La Fábrica una imagen o un video de Google Flow, que los genera con
- * las cuentas del usuario (`index.ts`). Solo habla con la API del servidor (`SLOTH_URL`): la sesión de Google no pasa por
+ * las cuentas del usuario (`index.ts`). Solo habla con la API del servidor (`FABRICA_URL`): la sesión de Google no pasa por
  * aquí. Es JavaScript sin paquetes, como el de la voz, para que el Node de La Fábrica lo corra igual en el repo y en la app
  * compilada (`scripts/compilar.mjs` lo copia tal cual). Habla MCP por stdio, un JSON por renglón.
  *
@@ -9,7 +9,7 @@
  */
 import { createInterface } from 'node:readline'
 
-const URL_SLOTH = process.env.SLOTH_URL ?? 'http://127.0.0.1:4848'
+const URL_FABRICA = process.env.FABRICA_URL ?? 'http://127.0.0.1:4848'
 const ESPERA = 40
 const PROMPT = { type: 'string', description: 'Lo que se genera, dicho con detalle' }
 
@@ -60,7 +60,7 @@ const HERRAMIENTAS = [
 ]
 
 async function pedir(ruta, datos) {
-  const r = await fetch(`${URL_SLOTH}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
+  const r = await fetch(`${URL_FABRICA}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
   const json = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(json.error ?? `La Fábrica respondió ${r.status}`)
   return json

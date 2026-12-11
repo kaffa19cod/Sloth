@@ -275,9 +275,9 @@
 .limite-barra.lleno span { background: var(--bad); }
 
 /* El saldo de voz de La Fábrica, con la misma barra de consumo que los planes de los agentes. */
-.creditos-sloth { font-size: 12px; }
-.creditos-sloth > .limite-nombre:first-child { align-items: baseline; color: var(--text); }
-.creditos-sloth > .limite-nombre > strong { font-size: 24px; line-height: 1.2; font-weight: 600; }
+.creditos-lafabrica { font-size: 12px; }
+.creditos-lafabrica > .limite-nombre:first-child { align-items: baseline; color: var(--text); }
+.creditos-lafabrica > .limite-nombre > strong { font-size: 24px; line-height: 1.2; font-weight: 600; }
 /* Desde la web: pegar la dirección de vuelta de un inicio de sesión (VueltaWeb). */
 .vuelta-web { display: flex; flex-direction: column; gap: 6px; }
 .vuelta-web p { margin: 0; }

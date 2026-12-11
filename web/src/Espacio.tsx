@@ -21,13 +21,13 @@ export function EspacioDisco() {
 
   const leer = () => api<Espacio>('/api/espacio').then(setE, (x) => setError(x.message))
   useEffect(() => void leer(), [])
-  useEffect(() => void window.sloth?.disco?.donde().then(setDonde, () => {}), [])
+  useEffect(() => void window.lafabrica?.disco?.donde().then(setDonde, () => {}), [])
 
   async function cambiarDisco() {
     setLlevando(true)
     setError('')
     try {
-      const r = await window.sloth!.disco!.llevar()
+      const r = await window.lafabrica!.disco!.llevar()
       if (r.error) setError(r.error)
     } finally {
       setLlevando(false)

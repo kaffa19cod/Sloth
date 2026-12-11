@@ -228,7 +228,7 @@ export function Avisos() {
       )}
       {ayuda === 'windows' && (
         <p className="muted small fila-extra">
-          ¿No salió? Mira que Windows deje avisar a {window.sloth ? 'La Fábrica' : 'Microsoft Edge'} (Configuración → Sistema → Notificaciones) y que «No molestar» esté apagado.
+          ¿No salió? Mira que Windows deje avisar a {window.lafabrica ? 'La Fábrica' : 'Microsoft Edge'} (Configuración → Sistema → Notificaciones) y que «No molestar» esté apagado.
         </p>
       )}
     </div>
@@ -338,7 +338,7 @@ export function Apariencia() {
           nombre="Tema"
           value={tema}
           abajo
-          groups={[{ label: 'Tema', options: (Object.keys(TEMAS) as Tema[]).map((t) => ({ value: t, label: TEMAS[t].nombre, detalle: t === 'sloth' ? 'el de siempre' : undefined })) }]}
+          groups={[{ label: 'Tema', options: (Object.keys(TEMAS) as Tema[]).map((t) => ({ value: t, label: TEMAS[t].nombre, detalle: t === 'lafabrica' ? 'el de siempre' : undefined })) }]}
           onChange={(t) => ponerTema(t as Tema)}
         />
       </div>

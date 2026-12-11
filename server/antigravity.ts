@@ -77,7 +77,7 @@ process.once('exit', () => {
 /** Las carpetas temporales de un cierre brusco, que pesan cientos de MB: las de más de un día ya no las usa nadie. */
 function barrer() {
   for (const d of readdirSync(tmpdir())) {
-    if (!d.startsWith('sloth-agy-')) continue
+    if (!d.startsWith('lafabrica-agy-')) continue
     const ruta = join(tmpdir(), d)
     if (Date.now() - (statSync(ruta, { throwIfNoEntry: false })?.mtimeMs ?? Date.now()) > 86_400_000) void rm(ruta, { recursive: true, force: true }).catch(() => {})
   }
@@ -92,7 +92,7 @@ function lanzar(exe: string, casa: string) {
     guardar(ajustes, JSON.stringify({ auth: { type: METODO } }, null, 2))
   }
   arranco = false
-  const temporal = join(tmpdir(), `sloth-agy-${randomBytes(3).toString('hex')}`)
+  const temporal = join(tmpdir(), `lafabrica-agy-${randomBytes(3).toString('hex')}`)
   mkdirSync(temporal, { recursive: true })
   temporales.add(temporal)
   const env: NodeJS.ProcessEnv = Object.fromEntries(Object.entries(entornoSinLlaves()).filter(([k]) => !FUERA.test(k)))

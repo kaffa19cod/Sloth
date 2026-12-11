@@ -37,7 +37,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sloth import MODELOS, ffmpeg, turno, vectorizar  # noqa: E402
+from lafabrica import MODELOS, ffmpeg, turno, vectorizar  # noqa: E402
 
 # Lo que se dice de un video, en palabras. `paleta` (dos colores) y `objetos` (ids de la biblioteca) van aparte.
 CAMPOS = ["tema", "forma", "apertura", "lugar", "protagonista", "pieza"]

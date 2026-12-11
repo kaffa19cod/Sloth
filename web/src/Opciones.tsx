@@ -24,7 +24,7 @@ import { Herramientas, Notificaciones, Requisitos, useRequisitos } from './Opcio
 import { RadarOpciones } from './RadarOpciones' // radar
 import { ConNavegadorRedes, RedesOpciones } from './Redes' // redes
 import { RespaldoOpciones } from './Respaldo' // tu Fábrica en otra computadora
-import { SlothWebOpciones } from './SlothWeb' // La Fábrica en la web
+import { FabricaWebOpciones } from './FabricaWeb' // La Fábrica en la web
 import { SobreTi } from './SobreTi'
 import { useVoz, VozOpciones } from './Voz' // voz de AI Studio
 import { enLaNube, enLaWeb } from './web'
@@ -152,7 +152,7 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
           titulo="La Fábrica en la web"
           nota="Usa tu Fábrica desde el navegador del celular o de otra computadora, con tus mismos chats, agentes y videos. Todo sigue trabajando en esta computadora: tiene que estar encendida, con internet y con La Fábrica abierta. La conexión va cifrada por un túnel de Cloudflare, y solo entran los dispositivos que conectes aquí. ¿Sin computadora? La Fábrica también corre en la nube, en web.lafabrica.invalid."
         >
-          <SlothWebOpciones />
+          <FabricaWebOpciones />
         </Grupo>
       )}
       <Grupo titulo="Tu Fábrica en otra computadora" nota="Con tu clave, La Fábrica guarda sola una copia de tus estilos, tus chats, «Sobre ti» y tus marcas. Escribe esa clave en otra computadora y te ofrece traerlo todo. Los videos y las cuentas conectadas no viajan.">
@@ -195,7 +195,7 @@ function OpcionesAgentes() {
 type Apartado = readonly [id: string, titulo: string, icono: NombreIcono]
 
 const CREACION = [
-  ['google', 'Google AI Studio', 'microfono'], ['sloth', 'Voces de La Fábrica', 'sonido'], ['externos', 'Proveedores externos', 'globo'],
+  ['google', 'Google AI Studio', 'microfono'], ['lafabrica', 'Voces de La Fábrica', 'sonido'], ['externos', 'Proveedores externos', 'globo'],
   ['flow', 'Google Flow y Vids', 'imagen'], ['privacidad', 'Privacidad de Flow', 'escudo'], ['meta', 'Meta Muse', 'imagen']
 ] as const satisfies readonly Apartado[]
 
@@ -222,7 +222,7 @@ function OpcionesCreacion({ apartado }: { apartado?: string }) {
   return <NavegacionOpciones seccion="creacion" titulo="Voz e imágenes" apartados={CREACION} activa={activa}>
     <header className="opciones-apartados-cabecera"><h2>{titulo}</h2>
       {activa === 'google' && <p>Conecta tu cuenta de Google para generar narraciones. También puedes usarla en Google Flow.</p>}
-      {activa === 'sloth' && <p>Gestiona tu clave, tus créditos y las voces que aparecen en el compositor.</p>}
+      {activa === 'lafabrica' && <p>Gestiona tu clave, tus créditos y las voces que aparecen en el compositor.</p>}
       {activa === 'externos' && <p>Conecta un proveedor con su llave de API para añadir sus voces al selector.</p>}
       {activa === 'flow' && <p>Gestiona las cuentas y los créditos para generar imágenes con Nano Banana y clips con Veo. Google Vids hace clips con estas mismas cuentas, con su propio cupo y sin gastar créditos.</p>}
       {activa === 'privacidad' && <p>Decide si Flow puede usar tus generaciones para mejorar sus productos y si puedes enviar imágenes de referencia.</p>}

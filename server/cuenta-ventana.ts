@@ -12,7 +12,7 @@ import { enTubo } from './ventanas-remotas.ts'
  * Claude: «Conectar» lo baja si falta y abre su ventana; al cerrarla, se mira si quedó conectada. La Fábrica no toca el código
  * ni las credenciales: las guarda el agente, donde las guarda siempre.
  */
-export type Estado = Pick<CuentaClaude, 'conectada' | 'quien' | 'plan' | 'llavesSloth'>
+export type Estado = Pick<CuentaClaude, 'conectada' | 'quien' | 'plan' | 'llavesFabrica'>
 
 export function cuentaConVentana(
   p: Proveedor,

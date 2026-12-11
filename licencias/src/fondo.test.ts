@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cuentasDelFondo, deSloth, esPeriodo, inicioDelMes, montosDe, nombreDe, pagosDeSloth, periodoFondo, periodosHasta, PRIMER_PERIODO, proporcionDeImpuesto, tramoDe, type Factura, type Sesion } from './fondo.ts'
+import { cuentasDelFondo, deFabrica, esPeriodo, inicioDelMes, montosDe, nombreDe, pagosDeFabrica, periodoFondo, periodosHasta, PRIMER_PERIODO, proporcionDeImpuesto, tramoDe, type Factura, type Sesion } from './fondo.ts'
 
 const cobro = (amount: number, fee: number, currency = 'usd') => ({ amount, fee, net: amount - fee, currency, reporting_category: 'charge' })
 
@@ -47,7 +47,7 @@ test('solo cuentan los apoyos de La Fábrica: sus pagos sueltos y sus mensuales,
   const tramo = { desde: 1000, hasta: 2000 }
   const sesion = (id: string, created: number, extra: Partial<Sesion> = {}): Sesion => ({ id, created, mode: 'payment', payment_status: 'paid', client_reference_id: 'lic', payment_intent: `pi_${id}`, amount_total: 1160, total_details: { amount_tax: 160 }, ...extra })
   const factura = (id: string, created: number, licencia?: string): Factura => ({ id, created, total: 1000, tax: 0, payment_intent: `pi_${id}`, subscription_details: { metadata: licencia ? { licencia } : {} } })
-  const { pagos, cobrados } = pagosDeSloth(
+  const { pagos, cobrados } = pagosDeFabrica(
     [sesion('unico', 1500), sesion('viejo', 500), sesion('link', 1500, { client_reference_id: null, payment_link: 'plink_1' }), sesion('mensual', 1500, { mode: 'subscription', payment_intent: null })],
     [factura('mes', 1500, 'lic'), factura('ajena', 1500)],
     tramo
@@ -59,13 +59,13 @@ test('solo cuentan los apoyos de La Fábrica: sus pagos sueltos y sus mensuales,
     { total: 1000, impuesto: 0, peso: 1000 }
   ])
   const de = (pago: string | null, reporting_category = 'charge') => ({ reporting_category, source: { payment_intent: pago } })
-  assert.equal(deSloth(de('pi_unico'), pagos), true)
-  assert.equal(deSloth(de('pi_viejo', 'refund'), pagos), true)
-  assert.equal(deSloth(de('pi_link'), pagos), false)
-  assert.equal(deSloth(de(null), pagos), false)
-  assert.equal(deSloth({ reporting_category: 'charge', source: 'ch_1' }, pagos), false)
+  assert.equal(deFabrica(de('pi_unico'), pagos), true)
+  assert.equal(deFabrica(de('pi_viejo', 'refund'), pagos), true)
+  assert.equal(deFabrica(de('pi_link'), pagos), false)
+  assert.equal(deFabrica(de(null), pagos), false)
+  assert.equal(deFabrica({ reporting_category: 'charge', source: 'ch_1' }, pagos), false)
   // Las comisiones sueltas de Stripe Tax y Billing se quitan igual.
-  assert.equal(deSloth({ reporting_category: 'fee', source: null }, pagos), true)
+  assert.equal(deFabrica({ reporting_category: 'fee', source: null }, pagos), true)
 })
 
 test('sin cobros no sale nada', () => {

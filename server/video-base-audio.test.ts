@@ -9,7 +9,7 @@ import { PassThrough, Writable } from 'node:stream'
 import test, { type TestContext } from 'node:test'
 
 function temporal(t: TestContext) {
-  const carpeta = mkdtempSync(join(os.tmpdir(), 'sloth-audio-test-'))
+  const carpeta = mkdtempSync(join(os.tmpdir(), 'lafabrica-audio-test-'))
   t.after(() => {
     t.mock.restoreAll()
     syncBuiltinESMExports()

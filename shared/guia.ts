@@ -46,7 +46,7 @@ export const VIDEO_ENTERO = 'Un video entero hecho con él'
 export const PRUEBA = 'La prueba de con qué agente se hizo, cuánto costó y cuánto tardó'
 
 /** El hilo completo de una prueba, como archivo de la comunidad: su tipo y cómo es su llave. */
-export const TIPO_HILO = 'application/x-sloth-hilo'
+export const TIPO_HILO = 'application/x-lafabrica-hilo'
 const LLAVE_HILO = /^[a-z0-9]{20}\.hilo$/
 
 /** Lo menos que dice un campo obligatorio: con menos, no explica nada. */

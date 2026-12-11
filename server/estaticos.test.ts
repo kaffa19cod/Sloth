@@ -7,7 +7,7 @@ import { test } from 'node:test'
 import { estaticos } from './estaticos.ts'
 
 test('sirve un trozo de un archivo, para que un video vuelva al principio', async () => {
-  const raiz = mkdtempSync(join(tmpdir(), 'sloth-estaticos-'))
+  const raiz = mkdtempSync(join(tmpdir(), 'lafabrica-estaticos-'))
   mkdirSync(join(raiz, 'cambios'))
   writeFileSync(join(raiz, 'cambios', 'a.mp4'), '0123456789')
   writeFileSync(join(raiz, 'index.html'), 'inicio')

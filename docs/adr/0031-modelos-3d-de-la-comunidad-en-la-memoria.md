@@ -11,7 +11,7 @@ puede ir más lejos: lo que necesita un agente se lo da La Fábrica, así que su
 
 ## Decisión
 
-- **Se comparte desde «Modelos 3D»**, con «Compartir» en la ficha de uno tuyo: un `.sloth-modelo` (el mismo formato de
+- **Se comparte desde «Modelos 3D»**, con «Compartir» en la ficha de uno tuyo: un `.lafabrica-modelo` (el mismo formato de
   paquete que un estilo) con el modelo y los de tu biblioteca que usa, sin los de la plantilla ni de qué video salió. Va
   a la sección Modelos 3D de la comunidad con su ficha (que se ve sin bajar el paquete), su foto y su vuelta.
 - **Nada sale sin el creador**: espera `aprobada = 0`, como un estilo, y él lo aprueba a mano en su publicación (no hay
@@ -28,7 +28,7 @@ puede ir más lejos: lo que necesita un agente se lo da La Fábrica, así que su
   público); los paquetes se bajan la primera vez que un agente usa uno, de 40 en 40 por petición; y la sección se arma
   una vez cada 10 minutos para todos (`guardado`) y la app la recuerda otros 10. En pantalla salen de 24 en 24, porque
   cada foto es una petición.
-- **Los agentes los piden a La Fábrica** (`SLOTH_URL`): `modelos.py buscar`, `lista` y `usar` los encuentran como a los tuyos.
+- **Los agentes los piden a La Fábrica** (`FABRICA_URL`): `modelos.py buscar`, `lista` y `usar` los encuentran como a los tuyos.
   `usar` deja su copia en el proyecto del video, que la necesita para renderizar. `guardar` no mete en tu biblioteca uno
   de la comunidad, y no tienen editor.
 

@@ -9,7 +9,7 @@ import type { AgentOptions } from './agent.ts'
 import { Sessions } from './sessions.ts'
 
 function preparar(t: test.TestContext) {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-videos-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-videos-'))
   const emitir = new Map<string, AgentOptions['onEvent']>()
   const recibido = new Map<string, string[]>()
   const anota = (hilo: string, texto: string) => void recibido.set(hilo, [...(recibido.get(hilo) ?? []), texto])

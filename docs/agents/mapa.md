@@ -35,7 +35,7 @@ Este es el mapa:
 - «Sobre ti» (`server/sobre-ti.ts`, `web/src/SobreTi.tsx`): lo que cada quien cuenta de sí en la bienvenida o en
   Opciones, en `data/sobre-ti.json`. Va con las instrucciones de La Fábrica a todos los agentes (`conSobreTi`: el `append`
   de Claude, las `developerInstructions` de Codex e `instrucciones()` de los demás), leído al empezar cada hilo.
-- La Fábrica en la web (`server/web.ts`, `web/src/web.ts`, `web/src/SlothWeb.tsx`, ADR 0025): la misma interfaz desde el
+- La Fábrica en la web (`server/web.ts`, `web/src/web.ts`, `web/src/FabricaWeb.tsx`, ADR 0025): la misma interfaz desde el
   navegador de otro dispositivo, por un túnel rápido de Cloudflare (cloudflared se baja al encenderla). El cobro
   (`licencias/src/web.ts`) solo dice dónde está el túnel de cada computadora; la entrada es `web.lafabrica.invalid`, que
   crea en cada navegador una llave que no se puede sacar y firma un reto del túnel. Entra solo un dispositivo conectado
@@ -44,10 +44,10 @@ Este es el mapa:
   navegador del hilo se ve en capturas y se usa a distancia (`server/navegador-remoto.ts`, `web/src/NavegadorWeb.tsx`,
   `remoto` en `electron/navegador.ts`). Las cuentas se conectan desde la web con `server/ventanas-remotas.ts`
   (terminales sin ventana, los Edge de Google a distancia, la vuelta a `localhost`) y `web/src/VentanasRemotas.tsx`. Para
-  probarla con el cobro local: `SLOTH_COBRO_WEB`.
+  probarla con el cobro local: `FABRICA_COBRO_WEB`.
 - La Fábrica en la nube (`.devcontainer/`, `server/nube.ts`, ADR 0026): sin computadora, La Fábrica de Linux corre en un
-  Codespace de GitHub de cada quien, con su ventana en una pantalla virtual. `sloth-nube.sh` la baja, guarda lo tuyo en
-  `/workspaces/.sloth-nube` y la vigila; se entra por la dirección privada del puerto 4848 (`SLOTH_NUBE`), que el
+  Codespace de GitHub de cada quien, con su ventana en una pantalla virtual. `lafabrica-nube.sh` la baja, guarda lo tuyo en
+  `/workspaces/.lafabrica-nube` y la vigila; se entra por la dirección privada del puerto 4848 (`FABRICA_NUBE`), que el
   servidor atiende como a su ventana. La interfaz va como desde la web (`enLaNube`): todo se baja al dispositivo y
   «Actualizar» va por `/api/ventana/…`. La entrada (`licencias/src/web.ts`) ofrece «Abrir La Fábrica en la nube».
 - `server/sessions.ts`: cada hilo es `data/sessions/<id>.json` (qué es) y `<id>.jsonl` (lo que pasó). «Eliminar» quita
@@ -63,11 +63,11 @@ Este es el mapa:
   del historial, como el traspaso de T3 Code (`vieneDe`); el aviso de un límite de uso lo ofrece con «Seguir con…»; el de Claude dice además cuánto queda y deja entrar con otra cuenta (`LimiteClaude.tsx`).
 - Lo que aguanta la máquina (ADR 0032): el aviso antes de pasar de dos videos a la vez (`shared/limites.ts`,
   `web/src/AvisoVideos.tsx`), el tope de subagentes de Claude (`server/tope-agentes.ts`), el de navegadores (`turnoNavegador` en `video-base/scripts/chrome.mjs`),
-  Whisper cargado mientras trabaja un video (`server/voz-viva.ts`) y la fila de la GPU, con la voz primero (`sloth.py`).
+  Whisper cargado mientras trabaja un video (`server/voz-viva.ts`) y la fila de la GPU, con la voz primero (`lafabrica.py`).
 - `cards.json`: las cards. `skill` es la carpeta en `SKILLS` (`server/skills.ts`): en la app que se vende,
   `~/.claude/skills`, enlazada también en `~/.codex/skills` y `~/.agents/skills` (`enlazarSkillsCodex`), para que Claude y
   Codex lean los mismos archivos; en el repo, `skills/` (su Claude usa su propia configuración, `data/claude`, y no toca la
-  de La Fábrica instalada). Los scripts de las skills la reciben en `SLOTH_SKILLS`. `cwd`, donde trabaja (`{app}` es la
+  de La Fábrica instalada). Los scripts de las skills la reciben en `FABRICA_SKILLS`. `cwd`, donde trabaja (`{app}` es la
   carpeta de La Fábrica; sin él, `<trabajo>/<id>`, de `carpetaTrabajo` en `server/trabajo.ts`: fuera del repo en desarrollo). `etapas` es el avance, leído de los archivos del hilo (`server/etapas.ts`) con los
   globs `listo`. Los videos terminados son los de la etapa «Video» (los `_*` son a medias); `server/reglas-repo.test.ts`
   comprueba que ningún glob cuente un borrador. Los estilos que cada quien hace con la card «Nuevo estilo» (skill
@@ -105,7 +105,7 @@ Este es el mapa:
 - Tu Fábrica en otra computadora (`server/respaldo.ts`, `web/src/Respaldo.tsx`, ADR 0020): con su clave, cada Fábrica guarda
   sola en el cobro (`licencias/src/respaldo.ts`, R2 y D1) una copia de sus estilos enteros, sus chats, «Sobre ti» y sus
   marcas; los videos y las cuentas conectadas no. Al escribir esa clave en otra computadora, o al abrir una que ya la
-  tenía y a la que le faltan estilos, `TraerSloth` ofrece traerla, sin pisar lo que ya hay; un chat traído sigue con un
+  tenía y a la que le faltan estilos, `TraerFabrica` ofrece traerla, sin pisar lo que ya hay; un chat traído sigue con un
   resumen (`Sessions.traer`). En Opciones se apaga la copia y se trae la de las otras. Los topes que la mantienen gratis
   están en la cabecera del módulo del cobro.
 - Lo que el estudio ve en vivo: `server/claude.ts` saca los borradores de lo que escribe el agente (Write y los heredocs
@@ -252,7 +252,7 @@ Este es el mapa:
   de ella y el cobro ya no da su paquete. Para no gastar el tope del plan gratis, instalar y abrir La Fábrica no bajan nada:
   los paquetes se bajan la primera vez que un agente usa uno, de 40 en 40 por petición (`/comunidad/modelos/paquetes`,
   `shared/paquetes.ts`), y la sección se arma una vez para todos cada 10 minutos (`guardado`). `modelos.py` los pide por
-  `SLOTH_URL`; la copia que `usar` deja en un proyecto se queda, y `guardar` no lo mete a la biblioteca. Sin editor; su
+  `FABRICA_URL`; la copia que `usar` deja en un proyecto se queda, y `guardar` no lo mete a la biblioteca. Sin editor; su
   código no puede usar red ni lo guardado del navegador (`RIESGO`).
 - Los subtítulos (`server/subtitulos.ts`, `web/src/Subtitulos.tsx`): en la Entrega de un hilo (`Final.tsx`), gratis y sin
   agente. `video-base/scripts/subtitulos.py` transcribe el video terminado con el transcriptor local; el servidor arma los
@@ -273,7 +273,7 @@ Este es el mapa:
 - `server/requisitos.ts`: lo que las skills necesitan fuera de La Fábrica. Cada card pide solo los paquetes de su skill
   (`PAQUETES` dice cuáles), siempre ya compilados; si tu Python de Windows no los tiene (uno recién salido), baja el suyo. Instala automáticamente el Python de La Fábrica en `%APPDATA%\youtube\piezas\python`,
   sus paquetes y los modelos; elige CUDA y Whisper si hay una NVIDIA que lo aguante (`aguantaCuda`) y, si no, CPU y
-  Parakeet (`MotorVoz`, ADR 0007). Una instalación interrumpida se puede reanudar. Si hay varios, La Fábrica y `sloth.py`
+  Parakeet (`MotorVoz`, ADR 0007). Una instalación interrumpida se puede reanudar. Si hay varios, La Fábrica y `lafabrica.py`
   usan el mismo (`elegirPython`).
   Blender es opcional (no entra en «Descargar todo»), y requisito del estilo cuya card dice `blender`: baja la LTS
   portátil, o usa la que ya tengas, y deja `blender` en el PATH (`video-base/BLENDER.md`).
@@ -285,10 +285,10 @@ Este es el mapa:
 - `server/espacio.ts` y `web/src/Espacio.tsx`: Opciones → Espacio en disco. Lo que dejan los videos y no hace falta
   (temporales de Remotion, pedazos de render, `node_modules` repetidos, cachés viejas); lo seguro lo borra solo cada
   6 horas si nada trabaja. Las skills evitan dejarlo con `espacio.py` y `remotion.cjs` de video-base. «Cambiar de disco…»
-  (`electron/mudanza.ts`) lleva los videos, la IA local, los agentes y `sloth-modulos` a otra carpeta y deja enlaces en
+  (`electron/mudanza.ts`) lleva los videos, la IA local, los agentes y `lafabrica-modulos` a otra carpeta y deja enlaces en
   su sitio, con las mismas rutas; el instalador de Windows deja elegir la carpeta (`scripts/instalador.nsh`).
 - `python/procesos/`: lo que las skills corren con el Python de La Fábrica (transcribir la voz o un video ajeno), lanzado por
-  `proceso()` de `sloth.py` o `comun.py`. Con NVIDIA transcribe Whisper, ya cargado en `video-base/scripts/voz_viva.py`
+  `proceso()` de `lafabrica.py` o `comun.py`. Con NVIDIA transcribe Whisper, ya cargado en `video-base/scripts/voz_viva.py`
   (ADR 0008); sin ella, Parakeet y `alineador.py` (`parakeet.py` dice cuál y por qué).
 - `server/cuenta.ts`, `server/version.ts` y `server/opciones.ts`: la cuenta de Claude, la versión de Claude y de Codex
   (la que trae La Fábrica: se ponen al día al subirlas en package.json y publicar) y las credenciales de YouTube e Instagram (en las variables de entorno del usuario).

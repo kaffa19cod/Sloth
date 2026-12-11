@@ -54,7 +54,7 @@ instalador, si fue desde «Actualizar» o manualmente y la versión de Windows (
 
 La 0.4.0 y la 0.4.1 de Windows salieron firmadas con el certificado de Apple, que `venta.yml` les pasaba a todos los
 sistemas. Windows no confía en él, y electron-updater, que apunta al firmante en `resources\app-update.yml`, rechaza
-cualquier versión nueva («not signed by the application owner» en `app\data\sloth.log`): la baja entera y vuelve a
+cualquier versión nueva («not signed by the application owner» en `app\data\lafabrica.log`): la baja entera y vuelve a
 empezar. Desde la 0.4.2 el certificado solo llega a Mac, `compilar` falla si la de Windows sale con firmante, y la app
 deja de reintentar y dice que se instale a mano. Quien sigue en la 0.4.0 o la 0.4.1 de Windows solo sale de ahí bajando
 el instalador de la página e instalándolo encima: conserva sus datos. Una firma de Windows de verdad (otro certificado)
@@ -124,8 +124,8 @@ salen para todos (`[para todos]`) son de dos clases, y el aviso dice cuál es (p
 
 ### Si quien apoya dice que no le llega la versión nueva
 
-La app busca la nueva en `/actualizaciones/latest*.yml` con su clave y su computadora (`x-sloth-clave`,
-`x-sloth-equipo`, que le da `/api/licencia/credencial`). El cobro (`apoya`) da la nueva si esa clave vale en esa
+La app busca la nueva en `/actualizaciones/latest*.yml` con su clave y su computadora (`x-lafabrica-clave`,
+`x-lafabrica-equipo`, que le da `/api/licencia/credencial`). El cobro (`apoya`) da la nueva si esa clave vale en esa
 computadora y **su correo** tiene un apoyo vigente, como la insignia de la comunidad: quien apoyó desde la tienda de
 estilos sigue con la clave de su cuenta gratis. `licencias/src/anticipo.test.ts` lo prueba de punta a punta.
 
@@ -135,7 +135,7 @@ estilos sigue con la clave de su cuenta gratis. `licencias/src/anticipo.test.ts`
 - La app pregunta al abrir, cada 6 horas, al minuto de escribir otra clave y cuando cambia `/ultima` (cada 5 min; cambia
   al subirse el instalador y otra vez al llegar su `latest.yml`). Quien apoya desde la tienda la ve en la siguiente.
 - El cobro no guarda qué versión tiene cada quien. Sí se ve quién usa qué clave: `equipos.visto` se renueva cada vez
-  que su Fábrica pregunta por la licencia (`npm run licencias -- d1 execute sloth-licencias --remote --command "…"`).
+  que su Fábrica pregunta por la licencia (`npm run licencias -- d1 execute lafabrica-licencias --remote --command "…"`).
 
 La llave `PUBLICAR` del workflow autoriza la subida, y solo vive en los secretos de GitHub: con ella se reparte una
 versión a todos. En la computadora del creador va otra, `ADMIN` (`%APPDATA%\lafabrica\licencias\admin.txt`), que administra
@@ -145,12 +145,12 @@ máquina real: una prueba de arranque debe usar datos y carpeta de usuario apart
 
 ## Cobro y comunidad: licencias/
 
-El Worker `sloth-licencias` sirve el apoyo (las suscripciones), las cuentas gratis, la comunidad, los instaladores y las
+El Worker `lafabrica-licencias` sirve el apoyo (las suscripciones), las cuentas gratis, la comunidad, los instaladores y las
 actualizaciones.
 Su configuración está en `licencias/wrangler.jsonc`. Desde la raíz de este repo:
 
 ```powershell
-npm run licencias -- d1 migrations apply sloth-licencias --remote
+npm run licencias -- d1 migrations apply lafabrica-licencias --remote
 npm run licencias -- deploy
 ```
 
@@ -165,7 +165,7 @@ Si falla todo lo que toca la base (`/precio` da 500, la comunidad 503, no se pue
 sigue bien (`/version`, `/ultima`), lee el error en `npm run licencias -- tail --format json`. El 16 de noviembre de 2026
 fue `D1_ERROR: … exceeded D1's free tier daily row read limit`: el plan gratis de Cloudflare da 5 millones de filas
 leídas al día y se levanta a medianoche UTC (18:00 de México), o al pasar la cuenta a Workers Paid. Qué consultas las
-gastan: `npm run licencias -- d1 insights sloth-licencias --timePeriod 2d --sort-type sum --sort-by reads --json`. Ese
+gastan: `npm run licencias -- d1 insights lafabrica-licencias --timePeriod 2d --sort-type sum --sort-by reads --json`. Ese
 día, la mayor parte de las filas eran de las que recorren `licencias` entera: los miembros y activos de la comunidad, los
 conteos de `/precio`, y la insignia en los votos del roadmap y en `/creditos` (tres de cada cuatro filas). Desde
 entonces se calculan a lo más cada 10 minutos y se leen de la tabla `guardado` (`licencias/src/guardado.ts`): lo que
@@ -245,8 +245,8 @@ dice) y le manda su clave por correo; si ya tenía uno así, se le suman. Con 0 
 
 ### YouTube con la app de La Fábrica
 
-Quien apoya conecta su canal con la app de Google de La Fábrica ([ADR 0033](../adr/0033-youtube-con-la-app-de-sloth.md)):
-el proyecto de Google Cloud de La Fábrica (`sloth-515321`, número 918300411652, creado el 20-nov-2026), con su cliente OAuth
+Quien apoya conecta su canal con la app de Google de La Fábrica ([ADR 0033](../adr/0033-youtube-con-la-app-de-lafabrica.md)):
+el proyecto de Google Cloud de La Fábrica (`lafabrica-515321`, número 918300411652, creado el 20-nov-2026), con su cliente OAuth
 de tipo «App de escritorio» (`La Fábrica`, en producción). Su id y su secreto van en el cobro
 (`npm run licencias -- secret put YOUTUBE_CLIENT_ID` y `YOUTUBE_CLIENT_SECRET`, desde Git Bash como arriba). Sin los
 dos, `/youtube` responde `{}` y la app solo ofrece la propia de cada quien. Comprueba con
@@ -271,20 +271,20 @@ Lo que pide Google, en el proyecto de La Fábrica:
 
 ## Publicaciones de Instagram: nube/
 
-El Worker `sloth-redes`, con R2 y su cron, se configura en `nube/wrangler.jsonc`. Desde la raíz:
+El Worker `lafabrica-redes`, con R2 y su cron, se configura en `nube/wrangler.jsonc`. Desde la raíz:
 
 ```powershell
 npm run nube -- deploy
 ```
 
-Comprueba el despliegue de `sloth-redes` en Cloudflare y sus registros si cambiaste el cron. «Reiniciar backend»
+Comprueba el despliegue de `lafabrica-redes` en Cloudflare y sus registros si cambiaste el cron. «Reiniciar backend»
 solo afecta al servidor local. `scripts/nube.mjs` usa una sesión de Cloudflare propia de La Fábrica; si falta,
 `npm run nube -- login` o `npm run licencias -- login` la abre. La cuenta de Cloudflare no va en el repo: es la variable
-`SLOTH_CLOUDFLARE_CUENTA` (su id) de quien despliega.
+`FABRICA_CLOUDFLARE_CUENTA` (su id) de quien despliega.
 
 ## Página de venta: otro repo
 
-`lafabrica.invalid` vive en **`Vancci-sloth/vancci-web`**, en `web/public/sloth/index.html`. Un checkout puede estar
+`lafabrica.invalid` vive en **`Vancci-sloth/vancci-web`**, en `web/public/lafabrica/index.html`. Un checkout puede estar
 atrasado o tener cambios sin guardar: consulta
 `git status`, actualiza las referencias con `git fetch origin` y parte de `origin/main` en un worktree aparte si hace
 falta. El proyecto de Astro está dentro de `web/`: ahí se corre `npm ci` y, con los cambios ya en el `main` de ese repo,
@@ -292,12 +292,12 @@ falta. El proyecto de Astro está dentro de `web/`: ahí se corre `npm ci` y, co
 `main` no publica nada: desde el 16 de noviembre de 2026 la página ya no está en Vercel, que la apagó
 (`402 DEPLOYMENT_DISABLED`) y tiró `lafabrica.invalid` y `vancci.org`.
 
-Son tres piezas, todas en la cuenta de Cloudflare de La Fábrica: el Worker `sloth-web` (`lafabrica.invalid`), el Worker
+Son tres piezas, todas en la cuenta de Cloudflare de La Fábrica: el Worker `lafabrica-web` (`lafabrica.invalid`), el Worker
 `vancci-web` (`vancci.org` y `www`) y el bucket de R2 `vancci-web-videos` (`videos.vancci.org`), a donde redirigen los
 `.mp4`, porque los archivos de un Worker no se sirven por partes y sin eso Safari no reproduce un video. Los dos Workers
 son solo archivos, sin código: así no gastan las 100.000 peticiones diarias del plan gratis, de las que el cobro ya usa
 entre 60.000 y 80.000. No les pongas código (`main`) ni uses `wrangler pages` con esos nombres: `pages project create
-sloth-web` reemplazó al Worker y dejó la página en 530 hasta volver a publicar. Si un dominio ya tiene registros DNS de
+lafabrica-web` reemplazó al Worker y dejó la página en 530 hasta volver a publicar. Si un dominio ya tiene registros DNS de
 otro sitio, `wrangler deploy` no lo conecta (error 100117) y la sesión de wrangler no puede borrarlos: hace falta un
 token con «DNS Write» o quitarlos en el panel. Los que había de Vercel quedaron en
 `%APPDATA%\lafabrica\respaldos\dns-vancci-org-2026-11-16.json`.
@@ -310,7 +310,7 @@ Lo que leen los buscadores de IA (ChatGPT, Perplexity, Gemini) está en la raíz
 `llms.txt` y `llms-full.txt`, cada página con su JSON-LD. Al cambiar algo de La Fábrica que esas páginas cuentan (una IA,
 un estilo, el precio, los requisitos), cámbialo también ahí y en la fecha del `sitemap.xml`. Después de publicar,
 avisa a Bing (de donde busca ChatGPT) con IndexNow: un `POST https://api.indexnow.org/indexnow` con `host`
-`lafabrica.invalid`, la llave del archivo `<llave>.txt` de `web/public/sloth/` (su `keyLocation`) y las URL cambiadas.
+`lafabrica.invalid`, la llave del archivo `<llave>.txt` de `web/public/lafabrica/` (su `keyLocation`) y las URL cambiadas.
 
 Con qué se paga lo dice el cobro (`/precio`): hasta que contesta, y si no contesta, la página ofrece solo tarjeta.
 Si la página enseña algo raro en el pago, mira primero `/precio`.
@@ -333,7 +333,7 @@ No entra en `npm run compilar` ni en el instalador de escritorio. Comprobarla:
   el emulador `LaFabrica_Pixel` (el SDK está en `%LOCALAPPDATA%\Android\Sdk`; ábrelo con las herramientas de dispositivo de
   T3) y `npx expo start --android`. Así se probó todo el 21 de noviembre: conectar por la IP del Wi-Fi, el hilo, cómo va
   el video, ver, guardar en la galería y compartir, la comunidad, adjuntar de la galería y grabar la voz. Expo Go no
-  abre el enlace `slothmovil://` del QR con la cámara: para eso, una compilación (`eas build --profile desarrollo`).
+  abre el enlace `lafabricamovil://` del QR con la cámara: para eso, una compilación (`eas build --profile desarrollo`).
 
 Compilar, con la cuenta de Expo de Vancci-sloth (`npx eas-cli@latest login`; la primera vez `eas init` escribe el
 `projectId` en `app.json`):
@@ -356,8 +356,8 @@ activar las rutas largas pide administrador. En una PR que toca `movil/` deja el
 desde `main` con `gh workflow run celular.yml -f publicar=apk` lo sube encima del release `celular-gamma` (prerelease),
 siempre con el mismo nombre: la página enlaza `releases/download/celular-gamma/LaFabrica-gamma.apk`.
 
-Se firma con la llave de La Fábrica, en los secretos `SLOTH_ANDROID_KEYSTORE` (base64) y `SLOTH_ANDROID_CLAVE`; el original
-está en `%APPDATA%\lafabrica\movil\` (`sloth-android.keystore` y su contraseña en `llave-android.json`). **Sin esa llave no
+Se firma con la llave de La Fábrica, en los secretos `FABRICA_ANDROID_KEYSTORE` (base64) y `FABRICA_ANDROID_CLAVE`; el original
+está en `%APPDATA%\lafabrica\movil\` (`lafabrica-android.keystore` y su contraseña en `llave-android.json`). **Sin esa llave no
 se puede actualizar la app ya instalada** (Android rechaza una firma distinta): respáldala. Antes de correrlo a mano,
 prueba el artefacto de la PR en el emulador (`adb install -r`).
 
@@ -367,7 +367,7 @@ Desde la 0.1.1, la app trae `expo-updates`: lo que no es nativo (pantallas, text
 sola, sin bajar nada, con `gh workflow run celular.yml -f publicar=actualizacion` desde `main`. La baja al abrir y se
 pone la siguiente vez que se abre; Inicio avisa «Hay una versión nueva de La Fábrica lista» con «Reiniciar», y Más dice de
 qué día es la que corre. Cada una va firmada (`movil/scripts/publicar-actualizacion.mjs`) con la llave del secreto
-`SLOTH_CELULAR_ACTUALIZACIONES`; el original está en `%APPDATA%\lafabrica\movil\actualizaciones\` (respáldala con la otra)
+`FABRICA_CELULAR_ACTUALIZACIONES`; el original está en `%APPDATA%\lafabrica\movil\actualizaciones\` (respáldala con la otra)
 y su certificado, que la app trae dentro, en `movil/certificados/certificate.pem` (vence en 2056). El cobro solo las
 guarda y las sirve (`licencias/src/actualizar-celular.ts`, en R2 bajo `celular/`).
 

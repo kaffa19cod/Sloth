@@ -21,7 +21,7 @@ import './EstiloRevisado.css'
  * `server/comunidad.ts`). Se pide al abrir La Fábrica y con cada aviso nuevo de la comunidad (`App`), y al publicar.
  */
 
-const CAMBIO = 'sloth-estilos-revisados'
+const CAMBIO = 'lafabrica-estilos-revisados'
 const GUARDADOS = 'estilos-revisados'
 const VISTOS = 'estilos-revisados-vistos'
 
@@ -108,8 +108,8 @@ export function AvisoDeRevision() {
 
   // Al publicar o comentar desde aquí cambia cómo va: lo que volviste a compartir deja de avisarse.
   useEffect(() => {
-    addEventListener('sloth-comunidad', pedirRevisados)
-    return () => removeEventListener('sloth-comunidad', pedirRevisados)
+    addEventListener('lafabrica-comunidad', pedirRevisados)
+    return () => removeEventListener('lafabrica-comunidad', pedirRevisados)
   }, [])
 
   const pendiente = r?.comentario

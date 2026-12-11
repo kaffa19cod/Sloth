@@ -14,12 +14,12 @@ const visto = () => {
 }
 
 /**
- * La de Mac con macOS 12 (`window.sloth.macViejo`, scripts/compilar.mjs) lleva Electron 43 y Node 22 para poder abrir,
+ * La de Mac con macOS 12 (`window.lafabrica.macViejo`, scripts/compilar.mjs) lleva Electron 43 y Node 22 para poder abrir,
  * pero el programa de Claude y otras piezas piden macOS 13. Cada vez que se abre La Fábrica lo dice a pantalla completa, para
  * que nadie se quede con la duda de por qué algo no anda.
  */
 export function AvisoMacViejo() {
-  const [abierto, setAbierto] = useState(() => !!window.sloth?.macViejo && !visto())
+  const [abierto, setAbierto] = useState(() => !!window.lafabrica?.macViejo && !visto())
   if (!abierto) return null
   const cerrar = () => {
     try {

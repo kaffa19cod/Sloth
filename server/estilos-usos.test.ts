@@ -4,7 +4,7 @@ import type { Card } from '../shared/types.ts'
 import { pendientes } from './estilos-usos.ts'
 
 const card = (id: string, publicacion?: string): Card =>
-  ({ id, title: id, description: '', icon: 'video', etapas: [{ nombre: 'Video', listo: '*.mp4' }], ...(publicacion ? { origen: { publicacion, sloth: '0.4.0' } } : {}) }) as unknown as Card
+  ({ id, title: id, description: '', icon: 'video', etapas: [{ nombre: 'Video', listo: '*.mp4' }], ...(publicacion ? { origen: { publicacion, lafabrica: '0.4.0' } } : {}) }) as unknown as Card
 
 test('solo se avisan los videos de estilos de la comunidad, una vez cada archivo', () => {
   const videos = (c: Card) => (c.id === 'tuyo' ? [{ ruta: 'a.mp4' }] : [{ ruta: 'x.mp4' }, { ruta: 'y.mp4' }, { ruta: 'copia-de-x.mp4' }])

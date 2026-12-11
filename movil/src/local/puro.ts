@@ -87,7 +87,7 @@ export function instrucciones(estilo: EstiloLocal | undefined, sobreTi: string):
     `Escribe en español, claro y breve: lo lee en el celular.`,
     OPCIONES,
     UN_VIDEO_POR_HILO.replace('con «Nuevo chat» arriba a la izquierda y la card del estilo', 'desde Inicio con la card del estilo'),
-    sobreTi.trim() ? `<sobre_quien_usa_sloth>\n${sobreTi.trim()}\n</sobre_quien_usa_sloth>` : '',
+    sobreTi.trim() ? `<sobre_quien_usa_lafabrica>\n${sobreTi.trim()}\n</sobre_quien_usa_lafabrica>` : '',
     estilo ? `<estilo nombre="${estilo.title}">\n${estilo.instrucciones}\n</estilo>` : ''
   ]
     .filter(Boolean)

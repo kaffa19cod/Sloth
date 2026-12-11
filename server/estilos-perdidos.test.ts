@@ -16,8 +16,8 @@ const EXPLICATIVO = { id: 'video-explicativo', title: 'Video explicativo', descr
 const NUEVO = { id: 'nuevo-estilo', title: 'Nuevo estilo', description: '', skill: 'crear-estilo', cwd: '{app}/skills' }
 
 /** Una Fábrica instalada recién actualizada: cards.json de la versión nueva y, en sus skills, las de La Fábrica y las tuyas. */
-function sloth() {
-  const raiz = mkdtempSync(join(tmpdir(), 'sloth-perdidos-'))
+function lafabrica() {
+  const raiz = mkdtempSync(join(tmpdir(), 'lafabrica-perdidos-'))
   const app = join(raiz, 'app')
   const originales = join(raiz, 'resources', 'skills')
   for (const s of ['video-explicativo', 'video-base', 'crear-estilo']) escribir(join(originales, s, 'SKILL.md'), `# ${s}\n`)
@@ -37,7 +37,7 @@ function sloth() {
 }
 
 test('un estilo tuyo que se quedó sin card la recupera de su hilo de «Nuevo estilo», tal como la escribió', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     s.tuyo('receta-rapida', 'Receta rápida')
     const card = { id: 'receta-rapida', title: 'Receta rápida', description: 'Una receta en 30 s.', skill: 'receta-rapida', version: '1.1', icon: 'claqueta', etapas: [{ nombre: 'Video', listo: 'out/*.mp4', fase: 'video' }] }
@@ -61,7 +61,7 @@ test('un estilo tuyo que se quedó sin card la recupera de su hilo de «Nuevo es
 })
 
 test('sin hilo, la card se rehace con su SKILL.md y el estilo de La Fábrica del que partió; no toca las demás ni lo que no es estilo', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     s.tuyo('receta-rapida', 'Receta rápida')
     s.tuyo('ya-tiene', 'Ya tiene')
@@ -86,7 +86,7 @@ test('sin hilo, la card se rehace con su SKILL.md y el estilo de La Fábrica del
 })
 
 test('una card tuya que un agente puso en cards.json pasa a tus-cards.json, que la siguiente versión no reemplaza', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     s.tuyo('receta-rapida', 'Receta rápida')
     const card = { id: 'receta-rapida', title: 'Receta rápida', description: 'x', skill: 'receta-rapida', cwd: 'C:/x', etapas: [] }
@@ -102,7 +102,7 @@ test('una card tuya que un agente puso en cards.json pasa a tus-cards.json, que 
 })
 
 test('«Guardar también el de antes» no pisa un tus-cards.json que no se lee: lo aparta', () => {
-  const s = sloth()
+  const s = lafabrica()
   try {
     const datos = join(s.app, 'data')
     escribir(join(datos, 'estilos-anteriores', 'video-explicativo', 'SKILL.md'), '---\nname: video-explicativo\ndescription: Explica.\n---\n')

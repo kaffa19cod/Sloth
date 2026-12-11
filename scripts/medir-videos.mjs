@@ -114,7 +114,7 @@ const ESTILOS = /trabajo[-\\/](video-[a-z-]+|reel-[a-z-]+)/
 
 function transcripciones() {
   const lista = []
-  const vistos = new Set() // en Windows, `sloth-app` y `LaFabrica-app` son la misma carpeta
+  const vistos = new Set() // en Windows, `lafabrica-app` y `LaFabrica-app` son la misma carpeta
   for (const base of [join(REPO, 'data', 'claude', 'projects'), join(homedir(), '.claude', 'projects')]) {
     if (!existsSync(base)) continue
     for (const dir of readdirSync(base)) {
@@ -145,7 +145,7 @@ for (const x of transcripciones()) {
   const r = x.agente === 'claude' ? deClaude(x.f) : deCodex(x.f)
   if (x.agente === 'codex') {
     x.estilo = r.cwd?.match(ESTILOS)?.[1]
-    x.donde = /sloth-dev|vancci-sloth/.test(r.cwd) ? 'dev' : 'app'
+    x.donde = /lafabrica-dev|vancci-lafabrica/.test(r.cwd) ? 'dev' : 'app'
   }
   if (!x.estilo || (ESTILO && x.estilo !== ESTILO) || r.vueltas < 15) continue
   const fases = repartir(r.pasos)

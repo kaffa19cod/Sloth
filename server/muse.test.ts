@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import test from 'node:test'
 
 // `agentes.ts` lee sus piezas al importarse: que no mire las de esta computadora.
-process.env.APPDATA = mkdtempSync(join(tmpdir(), 'sloth-muse-'))
+process.env.APPDATA = mkdtempSync(join(tmpdir(), 'lafabrica-muse-'))
 const { sesionMuse } = await import('./muse.ts')
 
 test('Muse Code está conectada solo si su auth.json tiene la credencial, y dice el correo', () => {

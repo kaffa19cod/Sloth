@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# La Fábrica en la nube (docs/adr/0026-sloth-en-la-nube.md): arranca La Fábrica de Linux, la misma que se instala en una
+# La Fábrica en la nube (docs/adr/0026-lafabrica-en-la-nube.md): arranca La Fábrica de Linux, la misma que se instala en una
 # computadora, dentro de este Codespace. Lo corre `postStartCommand` (devcontainer.json) cada vez que el Codespace se
 # enciende, y vuelve enseguida: La Fábrica queda de fondo, cuidada por un vigilante que la vuelve a abrir si se cierra.
 #
 # - La primera vez baja La Fábrica del cobro (`/descargar?so=linux`); después se pone al día sola, con «Actualizar».
-# - Lo tuyo (hilos, videos, estilos, las cuentas de los agentes) va a /workspaces/.sloth-nube, que GitHub conserva
+# - Lo tuyo (hilos, videos, estilos, las cuentas de los agentes) va a /workspaces/.lafabrica-nube, que GitHub conserva
 #   aunque el Codespace se reconstruya; en su sitio de siempre quedan enlaces.
 # - Su ventana va a una pantalla virtual (Xvfb) que nadie ve: se usa por la web, en la dirección que GitHub da al puerto
-#   4848 (`SLOTH_NUBE`, que el servidor atiende como a su propia ventana: server/nube.ts).
+#   4848 (`FABRICA_NUBE`, que el servidor atiende como a su propia ventana: server/nube.ts).
 set -u
 
-NUBE_DIR=/workspaces/.sloth-nube
-REGISTRO="$NUBE_DIR/sloth-nube.log"
-APPIMAGE_SLOTH="$NUBE_DIR/LaFabrica.AppImage"
+NUBE_DIR=/workspaces/.lafabrica-nube
+REGISTRO="$NUBE_DIR/lafabrica-nube.log"
+APPIMAGE_FABRICA="$NUBE_DIR/LaFabrica.AppImage"
 PUERTO=4848
 # /workspaces es de root en el Codespace: la carpeta se crea una vez para este usuario.
 [ -w "$NUBE_DIR" ] || { sudo mkdir -p "$NUBE_DIR" && sudo chown "$(id -u):$(id -g)" "$NUBE_DIR"; }
@@ -38,26 +38,26 @@ if ! pgrep -x Xvfb >/dev/null; then
   sleep 1
 fi
 
-# La dirección pública del puerto de La Fábrica. Fuera de un Codespace (para probar con Docker), la que traiga SLOTH_NUBE.
+# La dirección pública del puerto de La Fábrica. Fuera de un Codespace (para probar con Docker), la que traiga FABRICA_NUBE.
 if [ -n "${CODESPACE_NAME:-}" ]; then
-  export SLOTH_NUBE="${CODESPACE_NAME}-${PUERTO}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
+  export FABRICA_NUBE="${CODESPACE_NAME}-${PUERTO}.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN:-app.github.dev}"
 fi
-: "${SLOTH_NUBE:?Falta SLOTH_NUBE: la dirección pública del puerto ${PUERTO}}"
+: "${FABRICA_NUBE:?Falta FABRICA_NUBE: la dirección pública del puerto ${PUERTO}}"
 export PORT=$PUERTO
 # El latido (server/nube.ts): lo que La Fábrica escribe aquí mientras la usas, y que la terminal de la pestaña muestra.
-export SLOTH_LATIDO="$NUBE_DIR/latido.log"
+export FABRICA_LATIDO="$NUBE_DIR/latido.log"
 
-if [ ! -s "$APPIMAGE_SLOTH" ]; then
+if [ ! -s "$APPIMAGE_FABRICA" ]; then
   anotar "Bajando La Fábrica"
-  curl -fsSL --retry 5 --retry-delay 3 -o "$APPIMAGE_SLOTH.part" "${SLOTH_DESCARGA:-https://api.lafabrica.invalid/descargar?so=linux}" >>"$REGISTRO" 2>&1 \
-    && mv "$APPIMAGE_SLOTH.part" "$APPIMAGE_SLOTH" \
+  curl -fsSL --retry 5 --retry-delay 3 -o "$APPIMAGE_FABRICA.part" "${FABRICA_DESCARGA:-https://api.lafabrica.invalid/descargar?so=linux}" >>"$REGISTRO" 2>&1 \
+    && mv "$APPIMAGE_FABRICA.part" "$APPIMAGE_FABRICA" \
     || { anotar "No se pudo bajar La Fábrica"; exit 1; }
-  chmod +x "$APPIMAGE_SLOTH"
+  chmod +x "$APPIMAGE_FABRICA"
 fi
 
 # La ventana de La Fábrica (Electron), viva: sin ella no hay navegador del hilo ni «Actualizar». Los procesos que ya
 # terminaron (zombis) no cuentan.
-ventana() { ps -eo stat=,comm= | awk '$2 == "sloth.bin" && $1 !~ /^Z/ { f = 1 } END { exit !f }'; }
+ventana() { ps -eo stat=,comm= | awk '$2 == "lafabrica.bin" && $1 !~ /^Z/ { f = 1 } END { exit !f }'; }
 
 # Un servidor que se quedó sin su ventana (la cerraron a la fuerza) se cierra con todo lo que lanzó: si no, La Fábrica
 # nueva no podría escuchar en su puerto.
@@ -86,9 +86,9 @@ vigilar() {
         tail -c 500000 "$REGISTRO" >"$REGISTRO.corto" && mv "$REGISTRO.corto" "$REGISTRO"
       fi
       anotar "Abriendo La Fábrica"
-      # Lo que dice La Fábrica queda en su registro (data/sloth.log); aquí, solo sus errores. Su salida normal es la lista de
+      # Lo que dice La Fábrica queda en su registro (data/lafabrica.log); aquí, solo sus errores. Su salida normal es la lista de
       # archivos que nombra el AppImage al desempacarse.
-      APPIMAGE_EXTRACT_AND_RUN=1 NO_CLEANUP=1 "$APPIMAGE_SLOTH" --no-sandbox >/dev/null 2>>"$REGISTRO" < /dev/null 9>&-
+      APPIMAGE_EXTRACT_AND_RUN=1 NO_CLEANUP=1 "$APPIMAGE_FABRICA" --no-sandbox >/dev/null 2>>"$REGISTRO" < /dev/null 9>&-
       anotar "La Fábrica se cerró ($?)"
       for _ in $(seq 1 45); do ventana && break; sleep 2 9>&-; done
     fi
@@ -96,6 +96,6 @@ vigilar() {
   done
 }
 export -f vigilar ventana huerfano anotar
-export NUBE_DIR REGISTRO APPIMAGE_SLOTH PUERTO
+export NUBE_DIR REGISTRO APPIMAGE_FABRICA PUERTO
 setsid nohup bash -c vigilar >/dev/null 2>&1 < /dev/null &
-anotar "Vigilante en marcha: https://$SLOTH_NUBE"
+anotar "Vigilante en marcha: https://$FABRICA_NUBE"

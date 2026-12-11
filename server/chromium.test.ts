@@ -44,7 +44,7 @@ test('el nombre del navegador sale de su programa', () => {
 })
 
 test('el navegador elegido en Opciones manda sobre el de siempre, mientras siga instalado', () => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-navegador-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-navegador-'))
   try {
     const deSiempre = chromiumDelSistema(false)
     navegadorEn(app)

@@ -33,7 +33,7 @@ export async function armarVentana(salida, { macFirmada = false, mac12 = false }
     throw new Error(`La ventana de Electron trae módulos que usan import.meta, que en CJS no existe y la tumba al abrir: ${malos.join(', ')}. Que electron/ no los importe, ni de paso.`)
 }
 
-const salida = join(REPO, 'node_modules', '.cache', 'sloth-ventana')
+const salida = join(REPO, 'node_modules', '.cache', 'lafabrica-ventana')
 let preparada
 /** Se prepara junto al servidor; abrir la ventana no vuelve a compilarla. */
 export function prepararVentana() {
@@ -57,7 +57,7 @@ export async function abrirVentana(url) {
   await prepararVentana()
   // Si quien lanza La Fábrica corre dentro de otra app de Electron (un editor), esto haría de electron.exe un Node.
   const { ELECTRON_RUN_AS_NODE, ...env } = process.env
-  const ventana = spawn(electron, [join(salida, 'main.cjs')], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: { ...env, SLOTH_VENTANA: url, SLOTH_APP: REPO } })
+  const ventana = spawn(electron, [join(salida, 'main.cjs')], { detached: true, stdio: ['ignore', 'ignore', 'inherit'], env: { ...env, FABRICA_VENTANA: url, FABRICA_APP: REPO } })
   await new Promise((ok, fallo) => {
     ventana.once('spawn', ok)
     ventana.once('error', fallo)

@@ -32,7 +32,7 @@ export const deLaComunidad = (c: Pick<Card, 'tuya' | 'origen'>): boolean => !!c.
  *   lo que se instala o se rehace (`REHECHO`), y solo archivos de los tipos de `TIPOS`: nada de programas.
  * - Solo los paquetes de npm que ya usan los estilos de La Fábrica (`ajenos`): un estilo no trae dependencias nuevas. Los de
  *   Python son los del estilo del que partió (`basadoEn`, que lee `server/requisitos.ts`).
- * - `sloth`: la versión donde se hizo, que es la mínima para instalarlo. `usa`: la huella de cada archivo de `video-base`
+ * - `lafabrica`: la versión donde se hizo, que es la mínima para instalarlo. `usa`: la huella de cada archivo de `video-base`
  *   que nombra. Si al instalar alguno ya no es igual, La Fábrica ofrece adaptarlo a tu versión con «Nuevo estilo».
  * - Su guía de uso (`guia` de su card, `shared/guia.ts`), si la tiene; la de su publicación en la comunidad manda.
  * Instalar escribe solo en `<app>/skills/<id>` y en `data/tus-cards.json`. Lo de antes, al actualizar, va a
@@ -42,7 +42,7 @@ export const deLaComunidad = (c: Pick<Card, 'tuya' | 'origen'>): boolean => !!c.
 
 export const FORMATO = 1
 export const EXTENSION = '.fabrica-estilo'
-export const TIPO = 'application/x-sloth-estilo'
+export const TIPO = 'application/x-lafabrica-estilo'
 
 /** Lo más que pesa un paquete ya comprimido (lo mismo topa el Worker) y lo que ocupa abierto. */
 export const PESO = 15 * 1024 * 1024
@@ -66,16 +66,16 @@ export interface Manifiesto {
   id: string
   titulo: string
   /** La versión de La Fábrica donde se hizo. */
-  sloth: string
+  lafabrica: string
   basadoEn?: string
   card: Partial<Card>
-  /** La huella de cada archivo de video-base que nombra, como era en `sloth`. */
+  /** La huella de cada archivo de video-base que nombra, como era en `lafabrica`. */
   usa: Record<string, string>
   archivos: { ruta: string; bytes: number }[]
 }
 
 /** Los estilos de La Fábrica que hay aquí: su skill y su carpeta. De ellos salen los paquetes de npm que se permiten. */
-export interface DeSloth {
+export interface DeFabrica {
   skill: string
   carpeta: string
 }
@@ -107,11 +107,11 @@ export function archivosDe(carpeta: string, fuera: string[]): string[] {
  * El estilo de La Fábrica del que partió un estilo tuyo: el que dice su card y, si no lo dice (uno de antes), el que comparte
  * más archivos con él, que «Nuevo estilo» copia uno y lo cambia.
  */
-export function baseDe(card: Card, carpeta: string, deSloth: DeSloth[]): string | undefined {
-  if (card.basadoEn && deSloth.some((s) => s.skill === card.basadoEn)) return card.basadoEn
+export function baseDe(card: Card, carpeta: string, deFabrica: DeFabrica[]): string | undefined {
+  if (card.basadoEn && deFabrica.some((s) => s.skill === card.basadoEn)) return card.basadoEn
   const suyos = new Set(archivosDe(carpeta, []))
   let mejor: { skill: string; n: number } | undefined
-  for (const s of deSloth) {
+  for (const s of deFabrica) {
     const n = archivosDe(s.carpeta, []).filter((r) => suyos.has(r)).length
     if (n && (!mejor || n > mejor.n)) mejor = { skill: s.skill, n }
   }
@@ -119,7 +119,7 @@ export function baseDe(card: Card, carpeta: string, deSloth: DeSloth[]): string 
 }
 
 /** Los paquetes de npm que piden sus `package.json` y que ningún estilo de La Fábrica usa. */
-export function ajenos(archivos: Map<string, Buffer>, deSloth: DeSloth[]): string[] {
+export function ajenos(archivos: Map<string, Buffer>, deFabrica: DeFabrica[]): string[] {
   const nombres = (texto: string) => {
     try {
       const p = JSON.parse(texto) as Record<string, Record<string, string> | undefined>
@@ -129,7 +129,7 @@ export function ajenos(archivos: Map<string, Buffer>, deSloth: DeSloth[]): strin
     }
   }
   const permitidos = new Set(
-    deSloth.flatMap((s) => {
+    deFabrica.flatMap((s) => {
       const p = join(s.carpeta, 'plantilla', 'package.json')
       return existsSync(p) ? nombres(readFileSync(p, 'utf8')) : []
     })
@@ -182,22 +182,22 @@ function cardLimpia(card: Partial<Card>): Partial<Card> {
  * necesita todo estilo (`comprobar`, `server/estilos-requisitos.ts`). No impide compartirlo: se le enseña a su autor
  * antes de mandarlo, para que no espere una revisión que ya se sabe cómo acaba.
  */
-export function empaquetar(o: { card: Card; carpeta: string; sloth: string; base: string; deSloth: DeSloth[] }): { paquete: Buffer; manifiesto: Manifiesto; avisos: string[] } {
+export function empaquetar(o: { card: Card; carpeta: string; lafabrica: string; base: string; deFabrica: DeFabrica[] }): { paquete: Buffer; manifiesto: Manifiesto; avisos: string[] } {
   const { card } = o
   if (!card.tuya || !card.skill) throw new EstiloMalo('Solo se comparten los estilos tuyos.')
   if (!existsSync(join(o.carpeta, 'SKILL.md'))) throw new EstiloMalo(`La skill de «${card.title}» no tiene SKILL.md.`)
-  const basadoEn = baseDe(card, o.carpeta, o.deSloth)
+  const basadoEn = baseDe(card, o.carpeta, o.deFabrica)
   const rutas = archivosDe(o.carpeta, [...PERSONALES, ...(basadoEn ? (PERSONALES_DE[basadoEn] ?? []) : [])])
   if (rutas.length > MAX_ARCHIVOS) throw new EstiloMalo(`Tiene ${rutas.length} archivos; un estilo lleva hasta ${MAX_ARCHIVOS}.`)
   const archivos = new Map(rutas.map((r) => [r, readFileSync(join(o.carpeta, ...r.split('/')))]))
-  const npm = ajenos(archivos, o.deSloth)
+  const npm = ajenos(archivos, o.deFabrica)
   if (npm.length) throw new EstiloMalo(`Usa paquetes de npm que La Fábrica no trae (${npm.join(', ')}). Un estilo compartido solo usa lo que ya usan los de La Fábrica.`)
   const limpia = cardLimpia(card)
   const manifiesto: Manifiesto = {
     formato: FORMATO,
     id: card.skill,
     titulo: limpia.title!,
-    sloth: o.sloth,
+    lafabrica: o.lafabrica,
     ...(basadoEn ? { basadoEn } : {}),
     card: limpia,
     usa: usaDe(archivos, o.base),
@@ -208,7 +208,7 @@ export function empaquetar(o: { card: Card; carpeta: string; sloth: string; base
   largo.writeUInt32BE(cabeza.length)
   const paquete = gzipSync(Buffer.concat([largo, cabeza, ...rutas.map((r) => archivos.get(r)!)]), { level: 9 })
   if (paquete.length > PESO) throw new EstiloMalo(`Pesa ${mb(paquete.length)}; un estilo pesa hasta ${mb(PESO)}. Quita de su carpeta lo que no haga falta (videos de ejemplo, imágenes grandes).`)
-  return { paquete, manifiesto, avisos: comprobar({ id: card.skill, card: manifiesto.card, basadoEn, archivos, base: o.base, deSloth: o.deSloth }).fallas.map((f) => f.texto) }
+  return { paquete, manifiesto, avisos: comprobar({ id: card.skill, card: manifiesto.card, basadoEn, archivos, base: o.base, deFabrica: o.deFabrica }).fallas.map((f) => f.texto) }
 }
 
 const mb = (b: number) => `${(b / 1024 ** 2).toFixed(1)} MB`
@@ -232,7 +232,9 @@ export function leerPaquete(paquete: Buffer): { manifiesto: Manifiesto; archivos
   if (typeof m?.formato !== 'number') throw new EstiloMalo('Ese archivo no es un estilo de La Fábrica.')
   if (m.formato > FORMATO) throw new EstiloMalo('Ese estilo es de una Fábrica más nueva: actualiza la tuya para instalarlo.')
   if (typeof m.id !== 'string' || !ID.test(m.id) || m.id.length > 60) throw new EstiloMalo('El nombre del estilo no es válido.')
-  if (typeof m.sloth !== 'string' || !/^\d+\.\d+\.\d+$/.test(m.sloth)) throw new EstiloMalo('El estilo no dice de qué versión de La Fábrica es.')
+  // Los `.sloth-estilo` de antes guardaban la versión en otro campo.
+  m.lafabrica ??= (m as unknown as { sloth?: string }).sloth as string
+  if (typeof m.lafabrica !== 'string' || !/^\d+\.\d+\.\d+$/.test(m.lafabrica)) throw new EstiloMalo('El estilo no dice de qué versión de La Fábrica es.')
   if (!Array.isArray(m.archivos) || m.archivos.length > MAX_ARCHIVOS) throw new EstiloMalo('La lista de archivos del estilo no es válida.')
   const archivos = new Map<string, Buffer>()
   let desde = 4 + largo
@@ -279,7 +281,7 @@ export interface VistaPrevia {
   id: string
   titulo: string
   descripcion: string
-  sloth: string
+  lafabrica: string
   basadoEn?: string
   archivos: number
   /** Los scripts que trae: el agente los corre con tus permisos. */
@@ -290,17 +292,17 @@ export interface VistaPrevia {
   zip?: true
 }
 
-export function vistaPrevia(o: { paquete: Buffer; base: string; deSloth: DeSloth[] }): VistaPrevia {
+export function vistaPrevia(o: { paquete: Buffer; base: string; deFabrica: DeFabrica[] }): VistaPrevia {
   const { manifiesto: m, archivos } = leerPaquete(o.paquete)
   return {
     id: m.id,
     titulo: m.titulo,
     descripcion: String(m.card.description ?? ''),
-    sloth: m.sloth,
+    lafabrica: m.lafabrica,
     ...(m.basadoEn ? { basadoEn: m.basadoEn } : {}),
     archivos: archivos.size,
     programas: [...archivos.keys()].filter((r) => PROGRAMAS.has(extension(r))).sort(),
-    avisos: comprobar({ id: m.id, card: m.card, basadoEn: m.basadoEn, archivos, base: o.base, deSloth: o.deSloth }).fallas.map((f) => f.texto)
+    avisos: comprobar({ id: m.id, card: m.card, basadoEn: m.basadoEn, archivos, base: o.base, deFabrica: o.deFabrica }).fallas.map((f) => f.texto)
   }
 }
 
@@ -311,7 +313,7 @@ export interface Instalado {
   actualizado: boolean
   /** Lo de video-base que cambió desde La Fábrica donde se hizo: si hay algo, conviene adaptarlo. */
   adaptar: string[]
-  sloth: string
+  lafabrica: string
   /** Una skill de fuera, de un zip: se instaló tal cual y se puede adaptar con «Nuevo estilo». */
   zip?: true
   /** El nombre que traía, si ya lo usaba otro estilo y entró con otro. */
@@ -327,10 +329,10 @@ export function instalar(o: {
   app: string
   tusCards: string
   cards: Card[]
-  sloth: string
+  lafabrica: string
   base: string
-  deSloth: DeSloth[]
-  origen?: Omit<OrigenEstilo, 'sloth'>
+  deFabrica: DeFabrica[]
+  origen?: Omit<OrigenEstilo, 'lafabrica'>
   /** La guía de uso de su publicación en la comunidad: es la que su autor revisó al compartirlo. */
   guia?: GuiaEstilo
   /** Esta Fábrica va por delante de toda versión publicada (el repo): no se frena el que viene de una más nueva. */
@@ -339,8 +341,8 @@ export function instalar(o: {
   renombrar?: boolean
 }): Instalado {
   const { manifiesto: m, archivos } = leerPaquete(o.paquete)
-  if (!o.alDia && compararVersion(o.sloth, m.sloth) < 0) throw new EstiloMalo(`Este estilo se hizo con La Fábrica ${m.sloth} y tienes la ${o.sloth}: actualiza La Fábrica para instalarlo.`)
-  const npm = ajenos(archivos, o.deSloth)
+  if (!o.alDia && compararVersion(o.lafabrica, m.lafabrica) < 0) throw new EstiloMalo(`Este estilo se hizo con La Fábrica ${m.lafabrica} y tienes la ${o.lafabrica}: actualiza La Fábrica para instalarlo.`)
+  const npm = ajenos(archivos, o.deFabrica)
   if (npm.length) throw new EstiloMalo(`Usa paquetes de npm que La Fábrica no trae (${npm.join(', ')}). No se instala.`)
   let ya = o.cards.find((c) => c.id === m.id || c.skill === m.id)
   let mismo = !!ya?.tuya && !!ya.origen && ya.skill === m.id && (ya.origen.publicacion ?? '') === (o.origen?.publicacion ?? '')
@@ -392,14 +394,14 @@ export function instalar(o: {
     throw new EstiloMalo(`No se pudo instalar: ${error instanceof Error ? error.message : error}. Si algo tiene abierto un archivo del estilo, ciérralo y vuelve a intentarlo.`)
   }
 
-  const card = { ...m.card, id: m.id, skill: m.id, ...(m.basadoEn ? { basadoEn: m.basadoEn } : {}), ...(o.guia ? { guia: o.guia } : {}), origen: { ...o.origen, sloth: m.sloth } } as Partial<Card>
+  const card = { ...m.card, id: m.id, skill: m.id, ...(m.basadoEn ? { basadoEn: m.basadoEn } : {}), ...(o.guia ? { guia: o.guia } : {}), origen: { ...o.origen, lafabrica: m.lafabrica } } as Partial<Card>
   const lista = existsSync(o.tusCards) ? (JSON.parse(readFileSync(o.tusCards, 'utf8')) as Partial<Card>[]) : []
   const i = lista.findIndex((c) => c.id === m.id)
   if (i >= 0) lista[i] = card
   else lista.push(card)
   mkdirSync(dirname(o.tusCards), { recursive: true })
   guardar(o.tusCards, JSON.stringify(lista, null, 2) + '\n')
-  return { id: m.id, titulo: m.titulo, actualizado: mismo, adaptar: cambiadosDesde(m, o.base), sloth: m.sloth, ...(renombrado ? { renombrado } : {}) }
+  return { id: m.id, titulo: m.titulo, actualizado: mismo, adaptar: cambiadosDesde(m, o.base), lafabrica: m.lafabrica, ...(renombrado ? { renombrado } : {}) }
 }
 
 /**
@@ -416,13 +418,13 @@ export function instalar(o: {
  */
 export function estilos(app: string, cards: () => Card[]) {
   const tusCards = join(app, 'data', 'tus-cards.json')
-  const sloth = (JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as { version: string }).version
+  const lafabrica = (JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')) as { version: string }).version
   // En el repo, package.json se queda en la versión de antes (la sube `scripts/version-venta.mjs` al compilar), pero su
   // código va por delante de toda versión publicada: el creador instala y revisa los estilos que se hicieron con ellas.
   const alDia = !VENTA
   const skills = join(app, 'skills')
   const base = () => join(skills, 'video-base')
-  const deSloth = (): DeSloth[] =>
+  const deFabrica = (): DeFabrica[] =>
     cards()
       .filter((c) => !c.tuya && c.skill && c.etapas?.length && existsSync(join(skills, c.skill)))
       .map((c) => ({ skill: c.skill!, carpeta: join(skills, c.skill!) }))
@@ -430,7 +432,7 @@ export function estilos(app: string, cards: () => Card[]) {
   function empaquetarCard(id: string) {
     const card = cards().find((c) => c.id === id)
     if (!card) throw new EstiloMalo('Ese estilo ya no está.')
-    return empaquetar({ card, carpeta: join(skills, card.skill ?? id), sloth, base: base(), deSloth: deSloth() })
+    return empaquetar({ card, carpeta: join(skills, card.skill ?? id), lafabrica, base: base(), deFabrica: deFabrica() })
   }
 
   /** Lo que no cumple un estilo tuyo de lo que La Fábrica comprueba sola (`comprobar`), sin empaquetarlo. */
@@ -439,10 +441,10 @@ export function estilos(app: string, cards: () => Card[]) {
     if (!card?.skill) throw new EstiloMalo(`No hay ningún estilo ${id}. Guarda antes su card (estilo.py card).`)
     const carpeta = join(skills, card.skill)
     if (!existsSync(join(carpeta, 'SKILL.md'))) throw new EstiloMalo(`La skill ${card.skill} no tiene SKILL.md.`)
-    const basadoEn = baseDe(card, carpeta, deSloth())
+    const basadoEn = baseDe(card, carpeta, deFabrica())
     const rutas = archivosDe(carpeta, [...PERSONALES, ...(basadoEn ? (PERSONALES_DE[basadoEn] ?? []) : [])])
     const archivos = new Map(rutas.map((r) => [r, readFileSync(join(carpeta, ...r.split('/')))]))
-    const { fallas, riesgos } = comprobar({ id: card.skill, card, basadoEn, archivos, base: base(), deSloth: deSloth() })
+    const { fallas, riesgos } = comprobar({ id: card.skill, card, basadoEn, archivos, base: base(), deFabrica: deFabrica() })
     return { fallas, riesgos }
   }
 
@@ -478,8 +480,8 @@ export function estilos(app: string, cards: () => Card[]) {
     return { id, guardada: true }
   }
 
-  const instalarPaquete = (paquete: Buffer, origen?: Omit<OrigenEstilo, 'sloth'>, guia?: GuiaEstilo, renombrar?: boolean) =>
-    instalar({ paquete, app, tusCards, cards: cards(), sloth, alDia, base: base(), deSloth: deSloth(), origen, guia, renombrar })
+  const instalarPaquete = (paquete: Buffer, origen?: Omit<OrigenEstilo, 'lafabrica'>, guia?: GuiaEstilo, renombrar?: boolean) =>
+    instalar({ paquete, app, tusCards, cards: cards(), lafabrica, alDia, base: base(), deFabrica: deFabrica(), origen, guia, renombrar })
 
   async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     const ruta = url.pathname
@@ -507,20 +509,20 @@ export function estilos(app: string, cards: () => Card[]) {
       const nombre = url.searchParams.get('nombre') ?? 'skill.zip'
       if (ruta === '/api/estilos/ver' && metodo === 'POST') {
         const paquete = await bytes(req)
-        if (!ES_ZIP(paquete)) return enviar(res, 200, vistaPrevia({ paquete, base: base(), deSloth: deSloth() }))
+        if (!ES_ZIP(paquete)) return enviar(res, 200, vistaPrevia({ paquete, base: base(), deFabrica: deFabrica() }))
         const s = skillDeZip(paquete, nombre)
-        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, sloth, archivos: s.archivos.size, programas: s.programas, avisos: [], zip: true } satisfies VistaPrevia)
+        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, lafabrica, archivos: s.archivos.size, programas: s.programas, avisos: [], zip: true } satisfies VistaPrevia)
       }
       // Unos .md sueltos (`{ mds: [{ nombre, texto }], instalar? }`): la guía de un estilo y sus reglas.
       if (ruta === '/api/estilos/mds' && metodo === 'POST') {
         const { mds = [], instalar: ya } = await cuerpo<{ mds?: { nombre: string; texto: string }[]; instalar?: boolean }>(req)
-        if (ya) return enviar(res, 200, instalarZip({ mds, nombre: mds[0]?.nombre ?? '', app, tusCards, cards: cards(), sloth }))
+        if (ya) return enviar(res, 200, instalarZip({ mds, nombre: mds[0]?.nombre ?? '', app, tusCards, cards: cards(), lafabrica }))
         const s = skillDeMds(mds)
-        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, sloth, archivos: s.archivos.size, programas: [], avisos: [], zip: true } satisfies VistaPrevia)
+        return enviar(res, 200, { id: s.id, titulo: s.titulo, descripcion: s.descripcion, lafabrica, archivos: s.archivos.size, programas: [], avisos: [], zip: true } satisfies VistaPrevia)
       }
       if (ruta === '/api/estilos/importar' && metodo === 'POST') {
         const paquete = await bytes(req)
-        return enviar(res, 200, ES_ZIP(paquete) ? instalarZip({ zip: paquete, nombre, app, tusCards, cards: cards(), sloth }) : instalarPaquete(paquete, undefined, undefined, true))
+        return enviar(res, 200, ES_ZIP(paquete) ? instalarZip({ zip: paquete, nombre, app, tusCards, cards: cards(), lafabrica }) : instalarPaquete(paquete, undefined, undefined, true))
       }
       return false
     } catch (e) {
@@ -529,18 +531,18 @@ export function estilos(app: string, cards: () => Card[]) {
   }
 
   /** Abre un paquete en `destino`, sin instalarlo, y dice lo que se sabe de él frente a esta Fábrica (`desempacar`). */
-  const abrir = (paquete: Buffer, destino: string) => desempacar(paquete, destino, { sloth, alDia, base: base(), deSloth: deSloth() })
+  const abrir = (paquete: Buffer, destino: string) => desempacar(paquete, destino, { lafabrica, alDia, base: base(), deFabrica: deFabrica() })
 
   return { api, empaquetarCard, instalarPaquete, abrir, base }
 }
 
 /** Esta Fábrica, para comparar un paquete con ella: su versión, su video-base y sus estilos. */
-export interface EstaSloth {
-  sloth: string
+export interface EstaFabrica {
+  lafabrica: string
   /** Va por delante de toda versión publicada (el repo): que el estilo venga de una más nueva no es una falla. */
   alDia?: boolean
   base: string
-  deSloth: DeSloth[]
+  deFabrica: DeFabrica[]
 }
 
 /** Un paquete abierto para leerlo: lo que La Fábrica ya sabe de él (`notas`) y, de eso, lo que decide si se aprueba solo. */
@@ -558,7 +560,7 @@ export interface Abierto {
  * lo que La Fábrica ya sabe de él sin leer su código: cómo queda frente a esta Fábrica y lo que comprueba de lo que necesita
  * todo estilo (`comprobar`, `server/estilos-requisitos.ts`).
  */
-export function desempacar(paquete: Buffer, destino: string, esta: EstaSloth): Abierto {
+export function desempacar(paquete: Buffer, destino: string, esta: EstaFabrica): Abierto {
   const { manifiesto: m, archivos } = leerPaquete(paquete)
   rmSync(destino, { recursive: true, force: true })
   for (const [ruta, datos] of archivos) {
@@ -570,14 +572,14 @@ export function desempacar(paquete: Buffer, destino: string, esta: EstaSloth): A
 
   const notas = [`Trae ${archivos.size} archivos (${mb([...archivos.values()].reduce((s, b) => s + b.length, 0))}).`]
   const fallas: string[] = []
-  if (!esta.alDia && compararVersion(m.sloth, esta.sloth) > 0) fallas.push(`Se hizo con La Fábrica ${m.sloth}, más nueva que la que lo revisa (${esta.sloth}).`)
-  else notas.push(`Se hizo con La Fábrica ${m.sloth}; esta es la ${esta.sloth}.`)
+  if (!esta.alDia && compararVersion(m.lafabrica, esta.lafabrica) > 0) fallas.push(`Se hizo con La Fábrica ${m.lafabrica}, más nueva que la que lo revisa (${esta.lafabrica}).`)
+  else notas.push(`Se hizo con La Fábrica ${m.lafabrica}; esta es la ${esta.lafabrica}.`)
   const usa = Object.keys(m.usa)
   const cambiados = cambiadosDesde(m, esta.base)
   if (!usa.length) notas.push('No nombra ningún archivo de video-base.')
   else if (cambiados.length) notas.push(`De video-base nombra ${usa.length} archivos; ${cambiados.length} ya no son como cuando se hizo, o ya no están: ${cambiados.join(', ')}. Mira si lo que usa de ellos sigue igual.`)
   else notas.push(`De video-base nombra ${usa.length} archivos, todos iguales a los de esta Fábrica.`)
-  const c = comprobar({ id: m.id, card: m.card, basadoEn: m.basadoEn, archivos, base: esta.base, deSloth: esta.deSloth, npm: ajenos(archivos, esta.deSloth) })
+  const c = comprobar({ id: m.id, card: m.card, basadoEn: m.basadoEn, archivos, base: esta.base, deFabrica: esta.deFabrica, npm: ajenos(archivos, esta.deFabrica) })
   if (c.frente) {
     const lista = (rutas: string[]) => (rutas.length ? `${rutas.length} (${rutas.slice(0, 30).join(', ')}${rutas.length > 30 ? '…' : ''})` : 'ninguno')
     notas.push(`Frente a ${c.frente.de}, el estilo de La Fábrica del que partió: ${c.frente.iguales} archivos iguales; cambiados, ${lista(c.frente.cambiados)}; nuevos, ${lista(c.frente.nuevos)}. Lo de su autor está en los cambiados y los nuevos.`)

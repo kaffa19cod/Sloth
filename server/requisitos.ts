@@ -66,7 +66,7 @@ async function modulosQueFaltan(app: string, modulos: string[]): Promise<string[
 
 const WINDOWS = process.platform === 'win32'
 /**
- * Donde lo buscan todos (aquí, `sloth.py` de video-base y `comun.py` de El Diff): `<id>\python\python.exe`, o
+ * Donde lo buscan todos (aquí, `lafabrica.py` de video-base y `comun.py` de El Diff): `<id>\python\python.exe`, o
  * `<id>/python/bin/python3` en Mac y Linux. %APPDATA% fuera de Windows lo pone scripts/start.mjs.
  */
 const PYTHONES = join(process.env.APPDATA ?? '', 'youtube', 'piezas', 'python')
@@ -85,25 +85,25 @@ const PYTHON_BAJADO = join(BAJADAS, 'python', 'python', EXE_PY)
  * El `python.exe` del Python de La Fábrica, o null. Trae yt-dlp y WhisperX y se lanza siempre con `-E -s -B -X utf8`: sin
  * -B, el que instaló la app de YouTube (archivada) reescribe sus .pyc, aquella app cree que se dañó y vuelve a bajar 4 GB.
  */
-export function rutaPythonSloth(): string | null {
+export function rutaPythonFabrica(): string | null {
   const id = elegirPython(existsSync(PYTHONES) ? readdirSync(PYTHONES).filter((id) => existsSync(join(PYTHONES, id, 'python', EXE_PY))) : [], (id) => statSync(join(PYTHONES, id, 'python', EXE_PY)).mtimeMs)
   return id ? join(PYTHONES, id, 'python', EXE_PY) : null
 }
 
 /**
- * Cuál de los Python de La Fábrica se usa si hay más de uno (el que instaló esta app, `*-sloth`, y uno de la app de YouTube
- * archivada): el de esta app y, entre iguales, el más nuevo. `python_sloth()` de `sloth.py` elige igual: antes esta
+ * Cuál de los Python de La Fábrica se usa si hay más de uno (el que instaló esta app, `*-lafabrica`, y uno de la app de YouTube
+ * archivada): el de esta app y, entre iguales, el más nuevo. `python_lafabrica()` de `lafabrica.py` elige igual: antes esta
  * miraba uno y las skills usaban otro.
  */
 export function elegirPython(ids: string[], fecha: (id: string) => number): string | undefined {
-  return [...ids].sort((a, b) => Number(b.endsWith('-sloth')) - Number(a.endsWith('-sloth')) || fecha(b) - fecha(a))[0]
+  return [...ids].sort((a, b) => Number(b.endsWith('-lafabrica')) - Number(a.endsWith('-lafabrica')) || fecha(b) - fecha(a))[0]
 }
 
 /** La carpeta del Python de La Fábrica que se usa (`<piezas>/python/<id>`), si está entero (para borrar los otros); si no, null. */
-export async function pythonSlothEntero(app: string): Promise<string | null> {
-  const python = rutaPythonSloth()
+export async function pythonFabricaEntero(app: string): Promise<string | null> {
+  const python = rutaPythonFabrica()
   if (!python) return null
-  const falta = await faltaAlPythonSloth(app)
+  const falta = await faltaAlPythonFabrica(app)
   return falta && !falta.length ? dirname(dirname(WINDOWS ? python : dirname(python))) : null
 }
 
@@ -114,8 +114,8 @@ export async function pythonSlothEntero(app: string): Promise<string | null> {
 export const motorDe = (carpeta: string): Motor => (/-cu\d+/.test(carpeta) ? 'whisper' : /-onnx-/.test(carpeta) ? 'parakeet-solo' : 'parakeet')
 
 /** El motor del Python de La Fábrica que se usa, o null si no hay. */
-export function motorSloth(): Motor | null {
-  const python = rutaPythonSloth()
+export function motorFabrica(): Motor | null {
+  const python = rutaPythonFabrica()
   return python ? motorDe(python.slice(PYTHONES.length)) : null
 }
 
@@ -125,9 +125,9 @@ export function motorSloth(): Motor | null {
  * `python/procesos/modelos_transcripcion.py`, que sabe los tamaños de los modelos. `null` si no hay Python de La Fábrica o no
  * se pudo mirar.
  */
-function revisarPythonSloth(app: string): Promise<{ falta: string[]; mejora: string[] } | null> {
-  const python = rutaPythonSloth()
-  const motor = motorSloth()
+function revisarPythonFabrica(app: string): Promise<{ falta: string[]; mejora: string[] } | null> {
+  const python = rutaPythonFabrica()
+  const motor = motorFabrica()
   if (!python || !motor) return Promise.resolve(null)
   const codigo = 'import sys,json,pathlib,modelos_transcripcion as m;print(json.dumps(m.check(pathlib.Path(sys.argv[1]),sys.argv[2])))'
   return new Promise((ok) =>
@@ -141,10 +141,10 @@ function revisarPythonSloth(app: string): Promise<{ falta: string[]; mejora: str
   )
 }
 
-const faltaAlPythonSloth = (app: string) => revisarPythonSloth(app).then((r) => r?.falta ?? null)
+const faltaAlPythonFabrica = (app: string) => revisarPythonFabrica(app).then((r) => r?.falta ?? null)
 
 /** Lo que haría más rápido al Python de La Fábrica (vacío si nada), o null si no hay o no se pudo mirar. */
-export const mejoraDelPythonSloth = (app: string) => revisarPythonSloth(app).then((r) => r?.mejora ?? null)
+export const mejoraDelPythonFabrica = (app: string) => revisarPythonFabrica(app).then((r) => r?.mejora ?? null)
 
 /**
  * El Python de La Fábrica en una computadora nueva: un Python propio (python-build-standalone, sin tocar el del sistema) en
@@ -184,7 +184,7 @@ const TORCH = ['torch==2.8.0', 'torchaudio==2.8.0', 'torchvision==0.23.0']
  */
 const PIP_WINDOWS = WINDOWS ? ['msvc-runtime'] : []
 // `hf_xet` baja los modelos de Hugging Face más rápido; `deno` resuelve los retos de JavaScript de YouTube en yt-dlp.
-const PIP_SLOTH = ['whisperx==3.8.6', 'transformers==4.57.6', 'hf_xet', 'yt-dlp[default]', 'deno', 'scikit-learn', ...PIP_WINDOWS]
+const PIP_FABRICA = ['whisperx==3.8.6', 'transformers==4.57.6', 'hf_xet', 'yt-dlp[default]', 'deno', 'scikit-learn', ...PIP_WINDOWS]
 const PARAKEET = 'onnx-asr[cpu]==0.12.0'
 const PIP_SIN_TORCH = [PARAKEET, 'huggingface_hub', 'hf_xet', 'yt-dlp[default]', 'deno']
 /** Baja lo que falte de los modelos del motor (`sys.argv[2]`): el suyo, el alineador de la voz y el de vectores (huellas.py), que pide torch. */
@@ -215,10 +215,10 @@ export function aguantaCuda(salida: string): boolean {
   })
 }
 
-export async function instalarPythonSloth(app: string, { raiz = PYTHONES, modelos = MODELOS, cuda }: { raiz?: string; modelos?: string; cuda?: boolean } = {}) {
+export async function instalarPythonFabrica(app: string, { raiz = PYTHONES, modelos = MODELOS, cuda }: { raiz?: string; modelos?: string; cuda?: boolean } = {}) {
   cuda ??= await correr('nvidia-smi --query-gpu=compute_cap,driver_version,memory.total --format=csv,noheader,nounits', app).then(aguantaCuda, () => false)
   const motor: Motor = cuda ? 'whisper' : SIN_TORCH ? 'parakeet-solo' : 'parakeet'
-  const carpeta = join(raiz, `3.12.15-${cuda ? 'cu128' : SIN_TORCH ? 'onnx' : 'cpu'}-sloth`)
+  const carpeta = join(raiz, `3.12.15-${cuda ? 'cu128' : SIN_TORCH ? 'onnx' : 'cpu'}-lafabrica`)
   paso = 'Bajando Python'
   const python = await pythonStandalone(carpeta, app)
   paso = 'Preparando los paquetes'
@@ -240,7 +240,7 @@ export async function instalarPythonSloth(app: string, { raiz = PYTHONES, modelo
     // dependencias, como todo lo demás, vienen de PyPI en el pip siguiente.
     const indice = cuda ? 'cu128' : process.platform === 'linux' ? 'cpu' : null
     if (indice) await pip(...TORCH, '--no-deps', '--index-url', `https://download.pytorch.org/whl/${indice}`)
-    await pip(...TORCH, ...PIP_SLOTH, ...(motor === 'parakeet' ? [PARAKEET] : []))
+    await pip(...TORCH, ...PIP_FABRICA, ...(motor === 'parakeet' ? [PARAKEET] : []))
   }
   mkdirSync(modelos, { recursive: true })
   paso = 'Comprobando los modelos de transcripción'
@@ -253,7 +253,7 @@ export async function instalarPythonSloth(app: string, { raiz = PYTHONES, modelo
  * el que había, y se vuelve a intentar la siguiente vez.
  */
 export async function actualizarYtDlp(app: string, libre: () => boolean) {
-  const python = rutaPythonSloth()
+  const python = rutaPythonFabrica()
   const marca = join(app, 'data', 'yt-dlp.txt')
   const hoy = new Date().toISOString().slice(0, 10)
   if (!python || instalando || ytDlp || !libre() || (existsSync(marca) && readFileSync(marca, 'utf8') === hoy)) return
@@ -299,7 +299,7 @@ export function pasoDePip(linea: string): string | undefined {
 async function pythonStandalone(carpeta: string, app: string): Promise<string> {
   const python = join(carpeta, 'python', EXE_PY)
   if (existsSync(python)) return python
-  const tar = join(tmpdir(), `sloth-python-${Date.now()}.tar.gz`)
+  const tar = join(tmpdir(), `lafabrica-python-${Date.now()}.tar.gz`)
   const aparte = `${carpeta}.bajando`
   try {
     await bajar(PYTHON_STANDALONE, tar)
@@ -375,7 +375,7 @@ async function urlDeBtbN(sistema: string): Promise<string> {
  * Windows sin winget. Al acabar se abren los dos: si el sistema no deja, falla diciéndolo y no los da por instalados.
  */
 export async function instalarFfmpeg(app: string) {
-  const aparte = join(tmpdir(), `sloth-ffmpeg-${Date.now()}`)
+  const aparte = join(tmpdir(), `lafabrica-ffmpeg-${Date.now()}`)
   mkdirSync(aparte, { recursive: true })
   mkdirSync(BAJADAS_BIN, { recursive: true })
   const exe = WINDOWS ? '.exe' : ''
@@ -501,16 +501,16 @@ const PIEZAS: Pieza[] = [
   },
   paquetes(Object.keys(PAQUETES)),
   {
-    id: 'python-sloth',
+    id: 'python-lafabrica',
     nombre: 'Python de La Fábrica',
     para: 'El transcriptor y yt-dlp, con sus modelos: bajar y transcribir el video del tema y tu voz (con una tarjeta NVIDIA, Whisper; sin ella, Parakeet, rápido en el procesador). Se baja una vez y ocupa unos 6 GB (unos 10 con NVIDIA).',
-    mirar: async (app) => ((await faltaAlPythonSloth(app))?.length === 0 ? '' : null),
+    mirar: async (app) => ((await faltaAlPythonFabrica(app))?.length === 0 ? '' : null),
     falta: async (app) => {
-      if (!rutaPythonSloth()) return undefined
-      const faltan = await faltaAlPythonSloth(app)
+      if (!rutaPythonFabrica()) return undefined
+      const faltan = await faltaAlPythonFabrica(app)
       return faltan ? `Faltan ${faltan.join(', ')}` : 'No se pudo mirar qué tiene'
     },
-    instalar: (app) => instalarPythonSloth(app)
+    instalar: (app) => instalarPythonFabrica(app)
   },
   {
     id: 'chatgpt',
@@ -572,7 +572,7 @@ async function instalarBlender(app: string) {
   const listado = await fetch(carpeta, { signal: AbortSignal.timeout(30_000) }).then((r) => (r.ok ? r.text() : ''), () => '')
   const archivo = blenderDe(listado, SISTEMA_BLENDER)
   if (!archivo) throw new Error(`No se encontró Blender ${BLENDER_LTS} para tu sistema en download.blender.org.`)
-  const aparte = join(tmpdir(), `sloth-blender-${Date.now()}`)
+  const aparte = join(tmpdir(), `lafabrica-blender-${Date.now()}`)
   mkdirSync(aparte, { recursive: true })
   try {
     paso = 'Bajando Blender'
@@ -730,7 +730,7 @@ export async function instalar(app: string, ids?: string[], skill?: string, blen
 }
 
 /**
- * Instala la mejora del Python de La Fábrica (Parakeet, `mejoraDelPythonSloth`) aunque ya cuente como listo: es su misma
+ * Instala la mejora del Python de La Fábrica (Parakeet, `mejoraDelPythonFabrica`) aunque ya cuente como listo: es su misma
  * instalación, que se salta lo que ya está. La pide el aviso del hilo nuevo y Opciones → Tu equipo.
  */
 export function instalarMejora(app: string) {
@@ -745,8 +745,8 @@ const MEJORA: Pieza = {
   id: 'mejora',
   nombre: 'Parakeet',
   para: 'Transcribe tu voz unas cinco veces más rápido en una computadora sin NVIDIA.',
-  mirar: async (app) => ((await mejoraDelPythonSloth(app))?.length === 0 ? '' : null),
-  instalar: (app) => instalarPythonSloth(app)
+  mirar: async (app) => ((await mejoraDelPythonFabrica(app))?.length === 0 ? '' : null),
+  instalar: (app) => instalarPythonFabrica(app)
 }
 
 /** Cómo va la instalación de una pieza: si se instala o espera, en qué paso va y por qué falló la última vez. */

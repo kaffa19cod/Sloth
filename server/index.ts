@@ -41,6 +41,7 @@ import { deLaComunidad, faltan, quitarDeLaComunidad } from './estilos-apoyo.ts' 
 import { CADA as CADA_REVISION, revisionDeEstilos } from './estilos-revision.ts' // revisión de estilos
 import { REVISION_CARD } from '../shared/revision.ts'
 import { carpetaTrabajo } from './trabajo.ts'
+import { pasarDeAntes } from './legado.ts'
 import { redes } from './redes/index.ts' // redes
 import { piloto } from './piloto.ts' // piloto
 import { elegirModelos, lineaSubagentes } from '../shared/modelos.ts' // piloto
@@ -48,9 +49,9 @@ import { navegadorEn } from './chromium.ts'
 import { voz } from './voz/index.ts' // voz de AI Studio
 import { flow } from './flow/index.ts' // Google Flow
 import { meta } from './meta/index.ts' // Meta Muse
-import { appSloth, youtube } from './youtube.ts'
+import { appFabrica, youtube } from './youtube.ts'
 import { peticionDeConfianza } from './origen.ts'
-import { actualizarYtDlp, BANDERAS, instalandoAlgo, pythonSlothEntero, rutaPythonSloth } from './requisitos.ts'
+import { actualizarYtDlp, BANDERAS, instalandoAlgo, pythonFabricaEntero, rutaPythonFabrica } from './requisitos.ts'
 import { espacio } from './espacio.ts' // espacio en disco
 import { equipo } from './equipo.ts' // tu equipo
 import { celular } from './celular.ts' // tu celular
@@ -72,7 +73,7 @@ import { usosDeEstilos } from './estilos-usos.ts'
 import { carpetaSkill, configClaudeDev, enlazarSkills, enlazarSkillsCodex, readCards, SKILLS, skillRef } from './skills.ts'
 import { estaticos } from './estaticos.ts'
 import { cargarPreciosCodex } from './precios.ts'
-import { slothWeb } from './web.ts' // La Fábrica en la web
+import { lafabricaWeb } from './web.ts' // La Fábrica en la web
 import { navegadorRemoto } from './navegador-remoto.ts' // La Fábrica en la web
 import { ventanasRemotas } from './ventanas-remotas.ts' // La Fábrica en la web
 import { deLaNube, latir, NUBE } from './nube.ts' // La Fábrica en la nube
@@ -81,6 +82,7 @@ import { rutasCards } from './rutas-cards.ts'
 import { rutasSesiones } from './rutas-sesiones.ts'
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+pasarDeAntes(carpetaTrabajo(APP))
 ponerAppPerfiles(APP)
 const PORT = Number(process.env.PORT ?? 4848)
 const CARDS = join(APP, 'cards.json')
@@ -91,7 +93,7 @@ const CARDS = join(APP, 'cards.json')
 const CARDS_TUYAS = join(APP, 'data', 'tus-cards.json')
 /** Con las skills como las trae esta versión, que dicen qué es de La Fábrica; sin ellas (el repo) no hace nada. */
 function cuidarTuyas(hacer: typeof cuidarEstilos) {
-  const originales = process.env.SLOTH_SKILLS_ORIGINALES
+  const originales = process.env.FABRICA_SKILLS_ORIGINALES
   if (!originales) return
   try {
     const ids = hacer({ app: APP, originales })
@@ -103,12 +105,12 @@ function cuidarTuyas(hacer: typeof cuidarEstilos) {
 const ATTACHMENTS = join(APP, 'data', 'attachments')
 /** Código de salida que le pide a `scripts/start.mjs` que vuelva a levantar el servidor. */
 const RESTART = 75
-// Los scripts de las skills buscan aquí los procesos del Python de La Fábrica (`sloth.py`); sin esto, los de la app de la skill.
-process.env.SLOTH_PROCESOS ??= join(APP, 'python', 'procesos')
+// Los scripts de las skills buscan aquí los procesos del Python de La Fábrica (`lafabrica.py`); sin esto, los de la app de la skill.
+process.env.FABRICA_PROCESOS ??= join(APP, 'python', 'procesos')
 // Y aquí las skills (`video-base`, la suya): sin esto, en ~/.claude/skills, que en la app que se vende es lo mismo.
-process.env.SLOTH_SKILLS ??= SKILLS
+process.env.FABRICA_SKILLS ??= SKILLS
 // Y aquí, este servidor: el MCP de la voz (`server/voz/mcp.mjs`) y los scripts que piden algo a La Fábrica.
-process.env.SLOTH_URL = `http://127.0.0.1:${PORT}`
+process.env.FABRICA_URL = `http://127.0.0.1:${PORT}`
 if (VENTA) {
   // La app que se vende trae sus skills: las enlaza en ~/.claude/skills, donde las busca Claude, y Codex las lee de esas
   // mismas carpetas, no de copias suyas. Las de los estilos de la tienda no: van por su ruta (ADR 0030).
@@ -142,12 +144,12 @@ const suscripciones = new Map<WebSocket, string | null>()
 /** Los WebSockets que llegaron por la web, con su dispositivo: al quitarlo en Opciones se cierran. */
 const deLaWeb = new Map<WebSocket, string>()
 // La Fábrica en la web (server/web.ts, ADR 0025): esta misma interfaz desde otro dispositivo, por un túnel de Cloudflare.
-const web = slothWeb({
+const web = lafabricaWeb({
   app: APP,
   puerto: PORT,
   // Para probar con el cobro corriendo aquí, que sirve también la entrada.
-  cobro: process.env.SLOTH_COBRO_WEB,
-  entrada: process.env.SLOTH_COBRO_WEB,
+  cobro: process.env.FABRICA_COBRO_WEB,
+  entrada: process.env.FABRICA_COBRO_WEB,
   alQuitar: (id) => {
     for (const [ws, d] of deLaWeb) if (d === id) ws.close(4001, 'Este dispositivo ya no está conectado')
   }
@@ -232,8 +234,8 @@ function cards(): Card[] {
     const tuyas = existsSync(CARDS_TUYAS)
     mtime = statSync(CARDS).mtimeMs + (tuyas ? statSync(CARDS_TUYAS).mtimeMs : 0)
     if ((leidas?.mtime !== mtime || leidas.sinApoyo !== sinApoyo) && mala !== mtime) {
-      const deSloth = readCards(CARDS, APP)
-      const ids = new Set(deSloth.map((c) => c.id))
+      const deFabrica = readCards(CARDS, APP)
+      const ids = new Set(deFabrica.map((c) => c.id))
       let suyas: Card[] = []
       try {
         // Las instaladas de la comunidad (`origen.publicacion`) se cierran cuando ya no se apoya.
@@ -244,7 +246,7 @@ function cards(): Card[] {
       } catch (error) {
         console.error(`${CARDS_TUYAS} tiene un error; van solo las cards de La Fábrica. ${error instanceof Error ? error.message : error}`)
       }
-      leidas = { mtime, sinApoyo, cards: [...deSloth, ...suyas] }
+      leidas = { mtime, sinApoyo, cards: [...deFabrica, ...suyas] }
     }
   } catch (error) {
     if (mala !== mtime) console.error(`cards.json tiene un error; siguen las cards de antes. ${error instanceof Error ? error.message : error}`)
@@ -256,7 +258,7 @@ function cards(): Card[] {
 // Publicar los videos verticales terminados en TikTok, Instagram y YouTube Shorts, y los largos en YouTube. Los Shorts
 // van con el canal que conecta YouTube.
 // Quien apoya conecta su canal con la app de Google de La Fábrica, que vive en el cobro; los demás, con la suya.
-const subirLargos = youtube(APP, sessions, cards, `http://127.0.0.1:${PORT}/api/youtube/oauth`, undefined, () => modelos, undefined, appSloth(() => llaveDelCreador() ?? suscripcion.credencial()))
+const subirLargos = youtube(APP, sessions, cards, `http://127.0.0.1:${PORT}/api/youtube/oauth`, undefined, () => modelos, undefined, appFabrica(() => llaveDelCreador() ?? suscripcion.credencial()))
 const publicar = redes(APP, sessions, cards, broadcast, subirLargos.lectura) // redes
 // El piloto (`server/piloto.ts`): videos de una marca con su brief, a mano o, si lo enciendes, solos y a la cola de redes. // piloto
 const elPiloto = piloto({
@@ -296,7 +298,7 @@ const { miniatura, cuadro, previa: previaChica, previaLista } = miniaturas(join(
 const idear = VENTA ? undefined : ideas(APP, sessions, broadcast, subirLargos?.lectura) // ideas
 // La biblioteca de modelos 3D que llenan los videos, para verla: la de la skill que usan los agentes, que es donde guardan.
 const biblioteca3d = modelos3d(carpetaSkill('modelos-3d') ?? join(APP, 'skills', 'modelos-3d'), {
-  python: () => rutaPythonSloth() ?? (process.platform === 'win32' ? 'python' : 'python3'),
+  python: () => rutaPythonFabrica() ?? (process.platform === 'win32' ? 'python' : 'python3'),
   sesiones: () => sessions.list(),
   editado: (id) => ediciones3d.tiene(id),
   comunidad: () => comunidad3d?.enLaBiblioteca() ?? []
@@ -315,7 +317,7 @@ const acciones3d = modelos3dAcciones({
   adjuntos: ATTACHMENTS,
   biblioteca: carpetaSkill('modelos-3d') ?? join(APP, 'skills', 'modelos-3d'),
   trabajo: join(carpetaTrabajo(APP), 'modelos-3d'),
-  python: () => rutaPythonSloth() ?? (process.platform === 'win32' ? 'python' : 'python3')
+  python: () => rutaPythonFabrica() ?? (process.platform === 'win32' ? 'python' : 'python3')
 }) // modelos 3D
 // Los subtítulos de un video terminado, desde su Entrega: con el transcriptor local y FFmpeg, sin agente.
 const subtitular = subtitulos({
@@ -324,7 +326,7 @@ const subtitular = subtitulos({
     return meta && cards().find((c) => c.id === meta.cardId)?.etapas?.length ? folderOf(meta) : undefined
   },
   scripts: join(carpetaSkill('video-base') ?? join(APP, 'skills', 'video-base'), 'scripts'),
-  python: rutaPythonSloth,
+  python: rutaPythonFabrica,
   banderas: BANDERAS
 }) // subtítulos
 // El buscador propio de noticias de tecnología: lee sus fuentes en segundo plano y las skills buscan ahí.
@@ -397,7 +399,7 @@ async function conSuSkill(card: Card | undefined): Promise<string | undefined> {
 comunidad3d = modelos3dComunidad({
   app: APP,
   biblioteca: carpetaSkill('modelos-3d') ?? join(APP, 'skills', 'modelos-3d'),
-  sloth: (JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8')) as { version: string }).version,
+  lafabrica: (JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8')) as { version: string }).version,
   sinApoyo: () => sinApoyo,
   nube: comunidadApi.nube
 }) // modelos 3D de la comunidad
@@ -444,7 +446,7 @@ setTimeout(() => void usosEstilos?.revisar(), 60_000).unref()
 // En qué fase va cada video y cuántas etapas lleva, para la barra lateral.
 avance = avances(sessions, cards, broadcast)
 // Opciones → Espacio en disco: lo que dejan los videos y ya no hace falta. Lo seguro lo borra solo, cada 6 horas.
-const disco = espacio({ app: APP, sessions, cards, ocupado, python: () => pythonSlothEntero(APP) }) // espacio en disco
+const disco = espacio({ app: APP, sessions, cards, ocupado, python: () => pythonFabricaEntero(APP) }) // espacio en disco
 // Opciones → Tu equipo: con qué transcribe la voz y cuánto tarda cada cosa en esta computadora.
 const maquina = equipo({ app: APP, ocupado }) // tu equipo
 const movil = celular({ app: APP, puerto: PORT, version: JSON.parse(readFileSync(join(APP, 'package.json'), 'utf8')).version }) // tu celular
@@ -696,7 +698,7 @@ function remoto(req: IncomingMessage): boolean {
 }
 
 /** En la nube, lo que le dice a GitHub que La Fábrica sigue en uso (server/nube.ts). */
-const latido = NUBE && process.env.SLOTH_LATIDO ? latir(process.env.SLOTH_LATIDO, ocupado) : null
+const latido = NUBE && process.env.FABRICA_LATIDO ? latir(process.env.FABRICA_LATIDO, ocupado) : null
 
 server.on('request', async (req, res) => {
   // Por la web (server/web.ts) solo entra un dispositivo con su sesión; sin ella, la página de entrada.

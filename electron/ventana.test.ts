@@ -43,7 +43,7 @@ setTimeout(() => (console.log('carga sin tronar'), process.exit(0)), 1000)
 `
 
 test('la ventana de Electron (main.cjs) se carga sin tronar, armada como en el instalador', () => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-ventana-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-ventana-'))
   try {
     const electron = pathToFileURL(join(REPO, 'scripts', 'electron.mjs')).href
     const armar = spawnSync(process.execPath, ['--input-type=module', '-e', `import { armarVentana } from ${JSON.stringify(electron)}; await armarVentana(${JSON.stringify(carpeta)})`], { encoding: 'utf8' })
@@ -51,7 +51,7 @@ test('la ventana de Electron (main.cjs) se carga sin tronar, armada como en el i
     writeFileSync(join(carpeta, 'cargar.cjs'), CARGAR)
     // Todo lo de esta computadora, en la carpeta de prueba: cargarla no toca La Fábrica instalada ni sus skills.
     const { ELECTRON_RUN_AS_NODE: _, ...env } = process.env
-    const aparte = { ...env, APPDATA: carpeta, LOCALAPPDATA: carpeta, USERPROFILE: carpeta, HOME: carpeta, XDG_CONFIG_HOME: carpeta, SLOTH_APP: carpeta, PORT: '4999' }
+    const aparte = { ...env, APPDATA: carpeta, LOCALAPPDATA: carpeta, USERPROFILE: carpeta, HOME: carpeta, XDG_CONFIG_HOME: carpeta, FABRICA_APP: carpeta, PORT: '4999' }
     const r = spawnSync(process.execPath, [join(carpeta, 'cargar.cjs'), join(carpeta, 'main.cjs'), carpeta], { cwd: carpeta, env: aparte, encoding: 'utf8', timeout: 30_000 })
     assert.match(r.stdout, /carga sin tronar/, `${r.stdout}${r.stderr}`)
   } finally {

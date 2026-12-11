@@ -10,7 +10,7 @@ import { flow } from './flow/index.ts'
 
 // Lo que el servidor no deja pedir a Google Vids, antes de abrir nada: así no se gasta su cupo en un pedido que no sirve.
 test('un video de Google Vids dura de 3 a 15 s, toma hasta 3 referencias PNG o JPEG y no parte de un primer cuadro', async () => {
-  const app = await mkdtemp(join(tmpdir(), 'sloth-vids-'))
+  const app = await mkdtemp(join(tmpdir(), 'lafabrica-vids-'))
   try {
     const servicio = flow(app, {
       cuenta: () => 'una@gmail.com',

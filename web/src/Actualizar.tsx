@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { ActualizacionSloth, AgentesAlDia } from '../../shared/types'
+import type { ActualizacionFabrica, AgentesAlDia } from '../../shared/types'
 import { api } from './api'
 import { Confirm } from './Confirm'
 import { enLaNube } from './web'
@@ -19,26 +19,26 @@ const CADA = 60_000
  */
 const ventanaDeLaNube = enLaNube
   ? {
-      actualizacion: () => api<ActualizacionSloth>('/api/ventana/actualizacion'),
-      actualizar: () => api<ActualizacionSloth>('/api/ventana/actualizar', {})
+      actualizacion: () => api<ActualizacionFabrica>('/api/ventana/actualizacion'),
+      actualizar: () => api<ActualizacionFabrica>('/api/ventana/actualizar', {})
     }
   : undefined
 
-export function ActualizarSloth() {
-  const sloth = window.sloth ?? ventanaDeLaNube
-  const [a, setA] = useState<ActualizacionSloth>()
+export function ActualizarFabrica() {
+  const lafabrica = window.lafabrica ?? ventanaDeLaNube
+  const [a, setA] = useState<ActualizacionFabrica>()
   const [preguntar, setPreguntar] = useState(false)
   const bajando = a?.avance !== undefined
 
   useEffect(() => {
-    if (!sloth) return
-    const mirar = () => void sloth.actualizacion().then(setA, () => {})
+    if (!lafabrica) return
+    const mirar = () => void lafabrica.actualizacion().then(setA, () => {})
     mirar()
     const t = setInterval(mirar, bajando ? BAJANDO : CADA)
     return () => clearInterval(t)
-  }, [sloth, bajando])
+  }, [lafabrica, bajando])
 
-  if (!sloth || !a?.nueva) return null
+  if (!lafabrica || !a?.nueva) return null
   if (bajando)
     return (
       <span className="muted small pie-nota">
@@ -47,7 +47,7 @@ export function ActualizarSloth() {
     )
   return (
     <>
-      <button className="aviso-sloth" title={a.novedad ?? `Actualizar a La Fábrica ${a.nueva}`} onClick={() => setPreguntar(true)}>
+      <button className="aviso-lafabrica" title={a.novedad ?? `Actualizar a La Fábrica ${a.nueva}`} onClick={() => setPreguntar(true)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 19V5M6 11l6-6 6 6" />
         </svg>
@@ -55,7 +55,7 @@ export function ActualizarSloth() {
       </button>
       {a.error && <span className="bad small">{a.error}</span>}
       {preguntar && (
-        <Confirm title={`¿Actualizar a La Fábrica ${a.nueva}?`} action={a.aMano ? 'Descargar' : 'Actualizar'} onConfirm={() => sloth.actualizar().then(setA)} onClose={() => setPreguntar(false)}>
+        <Confirm title={`¿Actualizar a La Fábrica ${a.nueva}?`} action={a.aMano ? 'Descargar' : 'Actualizar'} onConfirm={() => lafabrica.actualizar().then(setA)} onClose={() => setPreguntar(false)}>
           {a.aMano
             ? 'Se baja en tu navegador. Cierra La Fábrica y arrastra la nueva a Aplicaciones, encima de esta: tus videos y tus hilos se quedan.'
             : 'Se baja solo lo que cambió desde tu versión. Después La Fábrica se cierra y se vuelve a abrir ya actualizada: se detiene lo que esté haciendo, y tus videos y tus hilos se quedan.'}

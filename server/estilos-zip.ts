@@ -179,7 +179,7 @@ function skillDe(archivos: Map<string, Buffer>, nombre: string, soloMds = false)
  * La instala en `<app>/skills/<id>` con su card en `tusCards`: sin etapas y trabajando en su propia carpeta. No pisa nada:
  * si ya hay un estilo o una skill con ese nombre, lo dice.
  */
-export function instalarZip(o: { zip?: Buffer; mds?: { nombre: string; texto: string }[]; nombre: string; app: string; tusCards: string; cards: Card[]; sloth: string }) {
+export function instalarZip(o: { zip?: Buffer; mds?: { nombre: string; texto: string }[]; nombre: string; app: string; tusCards: string; cards: Card[]; lafabrica: string }) {
   const s = o.mds ? skillDeMds(o.mds) : skillDeZip(o.zip!, o.nombre)
   const skills = join(o.app, 'skills')
   // Si su nombre ya lo usa otro estilo o skill, entra con otro (`-2`, `-3`…), sin pisar nada.
@@ -207,10 +207,10 @@ export function instalarZip(o: { zip?: Buffer; mds?: { nombre: string; texto: st
     rmSync(nuevo, { recursive: true, force: true })
     throw new ZipMalo(`No se pudo instalar: ${e instanceof Error ? e.message : e}`)
   }
-  const card: Partial<Card> = { id: s.id, title: s.titulo, description: s.descripcion, skill: s.id, icon: 'claqueta', ...(s.soloMds ? {} : { cwd: `{app}/skills/${s.id}` }), origen: { zip: o.nombre, sloth: o.sloth } }
+  const card: Partial<Card> = { id: s.id, title: s.titulo, description: s.descripcion, skill: s.id, icon: 'claqueta', ...(s.soloMds ? {} : { cwd: `{app}/skills/${s.id}` }), origen: { zip: o.nombre, lafabrica: o.lafabrica } }
   const lista = existsSync(o.tusCards) ? (JSON.parse(readFileSync(o.tusCards, 'utf8')) as Partial<Card>[]) : []
   lista.push(card)
   mkdirSync(dirname(o.tusCards), { recursive: true })
   guardar(o.tusCards, JSON.stringify(lista, null, 2) + '\n')
-  return { id: s.id, titulo: s.titulo, actualizado: false, adaptar: [], sloth: o.sloth, zip: true as const, ...(renombrado ? { renombrado } : {}) }
+  return { id: s.id, titulo: s.titulo, actualizado: false, adaptar: [], lafabrica: o.lafabrica, zip: true as const, ...(renombrado ? { renombrado } : {}) }
 }

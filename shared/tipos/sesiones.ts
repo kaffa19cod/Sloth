@@ -71,7 +71,7 @@ export interface Card {
   /**
    * Lo que el agente de Claude de esta card no ve: herramientas (`NotebookEdit`, `mcp__21st__bookmark`) o servidores MCP
    * enteros (`mcp__openseo`), también los del usuario. Sale de lo que sus hilos nunca usaron (`medidor economizar`, en
-   * sloth-medidor): menos herramientas ofrecidas, menos contexto en cada mensaje.
+   * lafabrica-medidor): menos herramientas ofrecidas, menos contexto en cada mensaje.
    */
   sinHerramientas?: string[]
   /**
@@ -196,7 +196,7 @@ export interface OrigenEstilo {
   /** Una skill de fuera que llegó en un zip (`server/estilos-zip.ts`): el nombre del archivo. */
   zip?: string
   /** La versión de La Fábrica donde se hizo. */
-  sloth: string
+  lafabrica: string
 }
 
 /** Un modelo con su esfuerzo. `medido` dice dónde se midió; sin él, es el de por defecto. */

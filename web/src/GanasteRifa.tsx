@@ -12,7 +12,7 @@ import './Rifa.css'
  * (`licencias/src/rifa.ts`). Al cerrarlo se anota que lo viste y no vuelve a salir. En Administrador, «Ver el aviso del
  * ganador» lo abre de prueba (`probarGanasteRifa`), sin anotar nada.
  */
-const GANASTE = 'sloth-rifa-ganaste'
+const GANASTE = 'lafabrica-rifa-ganaste'
 export const avisarGanasteRifa = (g: RifaGanada, prueba = false) => dispatchEvent(new CustomEvent(GANASTE, { detail: { g, prueba } }))
 
 /** El confeti, una sola vez: tiras y puntos del color de La Fábrica que caen a distintas velocidades. */
@@ -61,7 +61,7 @@ export function GanasteRifa() {
 
   function usar() {
     cerrar()
-    location.hash = '#/opciones/creacion/sloth'
+    location.hash = '#/opciones/creacion/lafabrica'
   }
 
   if (!aviso) return null

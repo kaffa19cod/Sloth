@@ -14,7 +14,7 @@ class Canal extends EventEmitter {
   terminate() {}
 }
 
-const cuenta = { clave: 'SLOTH-AAAA-BBBB-CCCC-DDDD', equipo: '0123456789abcdef0123456789abcdef' }
+const cuenta = { clave: 'FABRICA-AAAA-BBBB-CCCC-DDDD', equipo: '0123456789abcdef0123456789abcdef' }
 
 test('el dictado en vivo va por el cobro con tu cuenta, pasa los parciales y los finales y le manda «fin»', async () => {
   const cliente = new Canal(), remoto = new Canal()

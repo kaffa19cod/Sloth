@@ -1,6 +1,6 @@
 # Gratis hoy, extras de pago mañana
 
-La Fábrica parte de Sloth (MIT, de Vancci). Sloth era gratis pero cerraba varias cosas para quien no pagaba su «apoyo».
+La Fábrica parte de La Fábrica (MIT, de Vancci). La Fábrica era gratis pero cerraba varias cosas para quien no pagaba su «apoyo».
 En La Fábrica **todo está abierto**. Este documento dice dónde estaba cada cobro, cómo quedó apagado y cómo usar esa
 misma maquinaria para cobrar extras nuevos más adelante.
 
@@ -13,7 +13,7 @@ Todo lo cerrado se decidía en dos sitios, y cada uno tiene ahora su interruptor
 | La app (`shared/cobro.ts`) | `COBRAR` | `false` | Esconde el recordatorio de apoyar, los botones de pago de Opciones (la sección pasa a llamarse «Cuenta»), el fondo y la rifa de la comunidad, y nunca cierra lo instalado de la comunidad por falta de apoyo. |
 | El servidor (`licencias/wrangler.jsonc`) | `TODO_GRATIS` | `"1"` | `gratis()` en `licencias/src/base.ts`: `apoya()`, `apoyaHoy()` y `apoya()` de la comunidad dicen que sí a todos. Lo prueba `licencias/src/gratis.test.ts`. |
 
-Con los dos así no hay nada de pago. Para volver al modelo de Sloth tal cual: `COBRAR = true`, `TODO_GRATIS: "0"`, y
+Con los dos así no hay nada de pago. Para volver al modelo de La Fábrica tal cual: `COBRAR = true`, `TODO_GRATIS: "0"`, y
 poner los secretos de pago (abajo).
 
 ## Lo que estaba cerrado y cómo quedó
@@ -44,16 +44,16 @@ Mientras no lo despliegues, esas partes no responden; lo demás (hilos, agentes,
 1. Compra o elige tu dominio y cambia `lafabrica.invalid` por él en todo el repo (por ejemplo, `api.tudominio.com`).
    La dirección principal está en `shared/cobro.ts` (`COBRO`).
 2. En `licencias/wrangler.jsonc`, crea tu base D1 y tu bucket R2 y pon sus nombres e ids (los de ahora son de la
-   cuenta de Sloth). Aplica las migraciones: `npm run licencias -- d1 migrations apply <tu-base> --remote`.
+   cuenta de La Fábrica). Aplica las migraciones: `npm run licencias -- d1 migrations apply <tu-base> --remote`.
 3. Crea una llave Ed25519 nueva: la privada va al secreto `FIRMA` y la pública reemplaza a `PUBLICA` en
-   `server/licencia.ts` (con la de Sloth, tu servidor no podría firmar licencias que la app acepte).
+   `server/licencia.ts` (con la de La Fábrica, tu servidor no podría firmar licencias que la app acepte).
 4. Pon el secreto `ADMIN` (tu llave de creador; en tu computadora, en `%APPDATA%\lafabrica\licencias\admin.txt`), y
    los opcionales: `DEEPGRAM_API_KEY`, `YOUTUBE_CLIENT_ID`/`YOUTUBE_CLIENT_SECRET`, `VOICES_PK_LIVE`, y `RESEND_API_KEY`
    con `CORREO_DE`/`CORREO_RESPUESTA` de tu dominio para los correos.
 5. Para la app del celular (`.github/workflows/celular.yml`), tus propias llaves en los secretos de GitHub: un par para
-   firmar las actualizaciones (la privada en `SLOTH_CELULAR_ACTUALIZACIONES`, el certificado en
-   `movil/certificados/certificate.pem`) y un keystore de Android (`SLOTH_ANDROID_KEYSTORE` en base64 y
-   `SLOTH_ANDROID_CLAVE`, alias `sloth`). Sin ellos, el job `apk` de cada PR que toca `movil/` o `shared/` falla.
+   firmar las actualizaciones (la privada en `FABRICA_CELULAR_ACTUALIZACIONES`, el certificado en
+   `movil/certificados/certificate.pem`) y un keystore de Android (`FABRICA_ANDROID_KEYSTORE` en base64 y
+   `FABRICA_ANDROID_CLAVE`, alias `lafabrica`). Sin ellos, el job `apk` de cada PR que toca `movil/` o `shared/` falla.
 6. Despliega: `npm run licencias -- deploy`. La lista completa de secretos está en la cabecera de
    `licencias/wrangler.jsonc`, y los pasos de publicación en `docs/agents/publicacion.md`.
 
@@ -75,11 +75,11 @@ La forma más corta reusa lo que ya hay: quien paga tiene una licencia con `plan
    `NOMBRE_DE_PAGO` (`licencias/src/index.ts`, sin acentos: Mercado Pago los rechaza).
 5. **Pruébalo** con `npm test`: `licencias/src/gratis.test.ts` comprueba los dos modos; añade el de tu extra.
 
-## Lo que aún dice Sloth por dentro
+## Lo que aún dice La Fábrica por dentro
 
 Lo visible ya dice La Fábrica. Por dentro quedan nombres que nadie ve y que cambiar rompería cosas sin ganar nada:
-variables de entorno (`SLOTH_SKILLS`, `SLOTH_URL`…), las cabeceras `x-sloth-clave`/`x-sloth-equipo`, el formato de la
-clave (`SLOTH-XXXX-…`), `window.sloth`, el nombre del Worker y su base (`sloth-licencias`), archivos como
-`skills/video-base/scripts/sloth.py` y nombres en el código (`deSloth`, `SlothWeb`). La carpeta de datos, el instalador
-y el id de la app sí cambiaron (`lafabrica`, `LaFabrica-Setup`, `LaFabrica.App`), para no chocar con una Sloth instalada
+variables de entorno (`FABRICA_SKILLS`, `FABRICA_URL`…), las cabeceras `x-lafabrica-clave`/`x-lafabrica-equipo`, el formato de la
+clave (`FABRICA-XXXX-…`), `window.lafabrica`, el nombre del Worker y su base (`lafabrica-licencias`), archivos como
+`skills/video-base/scripts/lafabrica.py` y nombres en el código (`deFabrica`, `FabricaWeb`). La carpeta de datos, el instalador
+y el id de la app sí cambiaron (`lafabrica`, `LaFabrica-Setup`, `LaFabrica.App`), para no chocar con una La Fábrica instalada
 en la misma computadora. El logo (`web/public/icon.svg`, `assets/`, `movil/assets/`) es provisional.

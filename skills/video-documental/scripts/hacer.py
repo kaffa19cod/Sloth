@@ -36,8 +36,8 @@ SKILL = Path(__file__).resolve().parent.parent
 BASE = SKILL.parent / "video-base" / "scripts"
 RAIZ = Path.cwd()
 PY = [sys.executable, "-I", "-B", "-X", "utf8"]
-# Los scripts de la skill buscan video-base por SLOTH_SKILLS: que sea la de esta copia, no la de la app instalada.
-os.environ.setdefault("SLOTH_SKILLS", str(SKILL.parent))
+# Los scripts de la skill buscan video-base por FABRICA_SKILLS: que sea la de esta copia, no la de la app instalada.
+os.environ.setdefault("FABRICA_SKILLS", str(SKILL.parent))
 sys.path.insert(0, str(BASE))
 sys.path.insert(0, str(SKILL / "scripts"))
 sys.path.insert(0, str(SKILL / "components"))

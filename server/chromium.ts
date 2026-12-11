@@ -167,7 +167,7 @@ type Marca = { brand: string; version: string }
 type Marcas = { brands?: Marca[]; fullVersionList?: Marca[]; platform: string; platformVersion: string; architecture: string; model: string; mobile: boolean; bitness?: string; wow64?: boolean }
 type Identidad = { userAgent: string; userAgentMetadata: Marcas }
 const identidades = new WeakMap<Browser, Identidad>()
-const LOCAL = 'http://127.0.0.1/sloth-identidad'
+const LOCAL = 'http://127.0.0.1/lafabrica-identidad'
 
 export async function paginaNueva(b: Browser, vista?: { ancho: number; alto: number }): Promise<Page> {
   const page = await b.contexts()[0].newPage()

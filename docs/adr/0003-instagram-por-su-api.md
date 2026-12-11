@@ -22,7 +22,7 @@ obligaba a dejar la computadora encendida y el video en el disco hasta que salie
 
 ## Decisión
 
-Instagram sale desde la nube de La Fábrica (`nube/`): un Worker de Cloudflare (`sloth-redes`) con un bucket R2. Al programar,
+Instagram sale desde la nube de La Fábrica (`nube/`): un Worker de Cloudflare (`lafabrica-redes`) con un bucket R2. Al programar,
 La Fábrica sube el video al bucket (en partes de 50 MB: un Worker no recibe más de 100 MB de una vez) y le deja al Worker el
 texto y la hora. El cron del Worker corre cada minuto: 20 minutos antes de la hora le da a Instagram la dirección del
 video (`/v/<ref>.mp4`, una ruta al azar que solo sirve ese archivo), a la hora lo publica, y borra el video del bucket.
@@ -36,7 +36,7 @@ El token de Instagram vive en el Worker (`privado/token.json`), que lo prueba al
 cada renovación le da otros 60 días, así que no caduca mientras el cron corra. Solo cuenta como renovado si Instagram da
 un token nuevo; si falla, el de antes sigue sirviendo y se reintenta en 5 minutos, 10, 20… hasta cada 6 horas. El Worker
 guarda cuándo caduca (si Instagram lo dice) y Opciones avisa una semana antes. La Fábrica habla con el Worker con un secreto
-compartido: `SECRETO` en el Worker y `SLOTH_NUBE` / `SLOTH_NUBE_SECRETO` en las variables del usuario de Windows. Sin
+compartido: `SECRETO` en el Worker y `FABRICA_NUBE` / `FABRICA_NUBE_SECRETO` en las variables del usuario de Windows. Sin
 `SECRETO` puesto, el Worker no deja pasar a nadie.
 
 ## Consecuencias
@@ -44,7 +44,7 @@ compartido: `SECRETO` en el Worker y `SLOTH_NUBE` / `SLOTH_NUBE_SECRETO` en las 
 - La computadora puede estar apagada a la hora de cada Reel, y el video puede borrarse del disco en cuanto se programa. Si
   después falla, como ya no sale en la galería, se ve en Opciones → Redes, y se reintenta o se quita desde ahí.
 - Hace falta una cuenta de Cloudflare con R2 activado (pide tarjeta; el plan gratis da 10 GB, y cada video se borra al
-  salir). En otra computadora se escriben de nuevo `SLOTH_NUBE` y `SLOTH_NUBE_SECRETO`.
+  salir). En otra computadora se escriben de nuevo `FABRICA_NUBE` y `FABRICA_NUBE_SECRETO`.
 - El Worker vive en la cuenta de Cloudflare de La Fábrica y se despliega a mano con `npm run nube -- deploy`
   (`scripts/nube.mjs` le da a wrangler su propia sesión, sin tocar la de otras cuentas); cambiarlo no se aplica con
   «Reiniciar backend».
@@ -64,7 +64,7 @@ app de Meta compartidas (pasar la revisión de Meta y guardar los tokens de todo
 - La nube va en la cuenta de Cloudflare del cliente. Opciones → Redes → Instagram lo guía: crear la cuenta, activar R2
   y crear un token con un enlace que ya trae los permisos (Workers y R2). Al pegarlo, La Fábrica monta el Worker por la API
   de Cloudflare, sin wrangler (`server/redes/cloudflare.ts`): el bucket, el cron, la dirección en workers.dev y un
-  secreto nuevo. Guarda el token (`SLOTH_CLOUDFLARE_TOKEN`) y la versión que subió, y al arrancar vuelve a subir el
+  secreto nuevo. Guarda el token (`FABRICA_CLOUDFLARE_TOKEN`) y la versión que subió, y al arrancar vuelve a subir el
   Worker si la app trae otro. El compilador mete el Worker armado en `__NUBE__`.
 - Después pega el token de su propia app de Meta, en modo desarrollo: publica en público en su cuenta, sin revisión.
 - La nube del dueño no lleva token y se sigue desplegando con `npm run nube -- deploy`: esto no la toca.

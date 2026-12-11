@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { rutaPythonSloth } from '../requisitos.ts'
+import { rutaPythonFabrica } from '../requisitos.ts'
 
 /** Leer YouTube: yt-dlp para buscar y listar canales (sin llave ni cuota), y la API solo si hay llave. */
 
@@ -18,8 +18,8 @@ let lanzador: Lanzador | null = null
  */
 export function ytdlp(): Lanzador | null {
   if (lanzador) return lanzador
-  const sloth = rutaPythonSloth()
-  if (sloth) return (lanzador = { exe: sloth, args: ['-E', '-s', '-B', '-X', 'utf8'] })
+  const lafabrica = rutaPythonFabrica()
+  if (lafabrica) return (lanzador = { exe: lafabrica, args: ['-E', '-s', '-B', '-X', 'utf8'] })
   try {
     execFileSync('python', ['-c', 'import yt_dlp'], { stdio: 'ignore', timeout: 20000, windowsHide: true })
     return (lanzador = { exe: 'python', args: ['-X', 'utf8'] })

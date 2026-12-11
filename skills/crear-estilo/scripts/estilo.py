@@ -1,6 +1,6 @@
 """
 La card y la vara de un estilo tuyo, sin escribir JSON a mano ni leer los 30 requisitos uno por uno. Habla con La Fábrica
-(`SLOTH_URL`), que guarda la card en data/tus-cards.json y comprueba lo que se puede comprobar solo
+(`FABRICA_URL`), que guarda la card en data/tus-cards.json y comprueba lo que se puede comprobar solo
 (`server/estilos.ts`, `server/estilos-requisitos.ts`).
 
     python -B -X utf8 <esta skill>/scripts/estilo.py card <card.json>   # la guarda (crea o cambia), o dice qué está mal
@@ -16,9 +16,9 @@ import urllib.request
 
 
 def pedir(ruta: str, datos: dict) -> dict:
-    url = os.environ.get('SLOTH_URL')
+    url = os.environ.get('FABRICA_URL')
     if not url:
-        sys.exit('No está SLOTH_URL: corre esto desde un hilo de La Fábrica.')
+        sys.exit('No está FABRICA_URL: corre esto desde un hilo de La Fábrica.')
     req = urllib.request.Request(url + ruta, data=json.dumps(datos).encode('utf8'), headers={'content-type': 'application/json'}, method='POST')
     try:
         with urllib.request.urlopen(req, timeout=60) as r:

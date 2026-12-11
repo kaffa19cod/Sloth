@@ -170,7 +170,7 @@ def poner(video: Path, pista: Path | None, bajo: float, bpm: float = 92) -> None
         return
     dur = audio["duracion"]
     sintetizada = pista is None
-    with tempfile.TemporaryDirectory(prefix="sloth-musica-") as d:
+    with tempfile.TemporaryDirectory(prefix="lafabrica-musica-") as d:
         tmp = Path(d)
         voz = tmp / "voz.wav"
         ffmpeg("-v", "error", "-i", str(video), "-map", "0:a:0", "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(voz))

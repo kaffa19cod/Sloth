@@ -35,14 +35,14 @@ export function Candado() {
           <Image source={require('../../assets/splash-icon.png')} style={s.logo} />
           <Text style={s.titulo}>La Fábrica en el celular es para quienes apoyan La Fábrica</Text>
           <Text style={s.texto}>
-            Entra con tu clave de La Fábrica: empieza con «SLOTH-» y te llegó por correo. Si ya conectaste este celular a tu computadora con La Fábrica, usa la de ella sola.
+            Entra con tu clave de La Fábrica: empieza con «FABRICA-» y te llegó por correo. Si ya conectaste este celular a tu computadora con La Fábrica, usa la de ella sola.
           </Text>
           {deAntes ? <Aviso texto={deAntes} /> : null}
           <TextInput
             style={s.campo}
             value={texto}
             onChangeText={setTexto}
-            placeholder="SLOTH-XXXX-XXXX-XXXX-XXXX"
+            placeholder="FABRICA-XXXX-XXXX-XXXX-XXXX"
             placeholderTextColor={c.muted}
             autoCapitalize="characters"
             autoCorrect={false}

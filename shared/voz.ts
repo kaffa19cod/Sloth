@@ -6,7 +6,7 @@ import type { Card, FuenteVoz, VozStudio } from './types.ts'
  * los trozos que dan Fish Audio y ElevenLabs.
  */
 
-/** La guía que siguen las skills con la línea `Voz:` (en `SLOTH_SKILLS`). */
+/** La guía que siguen las skills con la línea `Voz:` (en `FABRICA_SKILLS`). */
 const GUIA = 'video-base/VOZ.md'
 
 /** El nombre de cada motor que no es AI Studio, como se ve en La Fábrica. */

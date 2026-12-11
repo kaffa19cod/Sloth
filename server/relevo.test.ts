@@ -39,7 +39,7 @@ test('un hilo enorme cabe: se queda con el encargo y lo más reciente', () => {
 })
 
 function preparar(t: test.TestContext, model = 'antigravity:x') {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-relevo-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-relevo-'))
   const eventos: AgentEvent[] = []
   const enviados: string[] = []
   const skills: (string | undefined)[] = []
@@ -51,7 +51,7 @@ function preparar(t: test.TestContext, model = 'antigravity:x') {
     reanudar.push(opts.resume)
     return { send(text, skill) { enviados.push(text); skills.push(skill?.name) }, steer() {}, async interrupt() {}, close() { cierres++ } }
   })
-  const meta = sessions.create({ cardId: 'sloth', cwd: dir, title: 'Prueba', model })
+  const meta = sessions.create({ cardId: 'lafabrica', cwd: dir, title: 'Prueba', model })
   t.after(() => { sessions.closeAll(); rmSync(dir, { recursive: true, force: true }) })
   return { sessions, meta, eventos, enviados, skills, reanudar, cierres: () => cierres, emitir: (e: AgentEvent) => opciones.onEvent(e), sesion: (id: string) => opciones.onProviderSession(id) }
 }

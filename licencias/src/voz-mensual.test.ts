@@ -7,7 +7,7 @@ import { idDe } from './voz.ts'
 import { APERTURA_VOZ, cuentaDeReparto, periodoVoz } from './voz-mensual.ts'
 
 const NOVIEMBRE = new Date('2026-11-07T12:00:00Z')
-const persona = { externo: 'cuenta-original', email: 'persona@example.com', clave: 'SLOTH-AAAA-BBBB-CCCC-DDDD' }
+const persona = { externo: 'cuenta-original', email: 'persona@example.com', clave: 'FABRICA-AAAA-BBBB-CCCC-DDDD' }
 
 /** Migraciones reales y D1 sobre SQLite; el proveedor y Resend no salen a internet. */
 function preparar(t: { after(fn: () => void): void }) {
@@ -30,7 +30,7 @@ function preparar(t: { after(fn: () => void): void }) {
   t.after(() => { globalThis.fetch = anterior; db.close() })
   const licencia = (id: string, email: string, plan: string, estado: string, modo = 'produccion', hasta: string | null = '2099-01-01', autorizada: string | null = '2026-11-01', monto = 15, moneda = 'USD') =>
     db.prepare('INSERT INTO licencias (id, clave, email, plan, monto, moneda, estado, modo, pagado_hasta, autorizada, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .run(id, `SLOTH-${id}`, email, plan, monto, moneda, estado, modo, hasta, autorizada, id === 'cuenta-original' ? '2026-10-01' : '2026-11-01')
+      .run(id, `FABRICA-${id}`, email, plan, monto, moneda, estado, modo, hasta, autorizada, id === 'cuenta-original' ? '2026-10-01' : '2026-11-01')
   return { db, env, objetos, licencia }
 }
 
@@ -50,7 +50,7 @@ test('solo terminar el actualizador de una versión con las voces las abre a tod
     put: async (k: string, valor: string) => { objetos[k] = JSON.parse(valor) }
   })
   p.env.PUBLICAR = 'publicar-prueba'
-  const subir = (archivo: string, vozMensual: boolean) => worker.fetch(new Request(`https://sloth.test/publicar/fin?archivo=${archivo}&upload=uno`, {
+  const subir = (archivo: string, vozMensual: boolean) => worker.fetch(new Request(`https://lafabrica.test/publicar/fin?archivo=${archivo}&upload=uno`, {
     method: 'POST', headers: { authorization: 'Bearer publicar-prueba' }, body: JSON.stringify({ partes: [], version: '0.4.1', vozMensual })
   }), p.env, { waitUntil() {} } as never)
   assert.equal((await subir('LaFabrica-Setup-0.4.1.exe.blockmap', true)).status, 200)
@@ -74,7 +74,7 @@ test('quien apoya ya no recibe créditos cada mes: abre sus voces con el saldo q
   const pedidos: string[] = []
   globalThis.fetch = (async (url: string, init: RequestInit) => {
     const headers = new Headers(init.headers)
-    assert.equal(headers.has('x-sloth-clave'), false)
+    assert.equal(headers.has('x-lafabrica-clave'), false)
     // Solo se lee su cuenta: ni se le suman créditos ni se le manda un correo.
     assert.ok(url.endsWith(`/users/${persona.externo}`), url)
     assert.equal(init.method ?? 'GET', 'GET')
@@ -83,7 +83,7 @@ test('quien apoya ya no recibe créditos cada mes: abre sus voces con el saldo q
   }) as typeof fetch
   const pendientes: Promise<unknown>[] = []
   const ctx = { waitUntil: (promesa: Promise<unknown>) => pendientes.push(promesa) } as never
-  const pedir = () => worker.fetch(new Request('https://sloth.test/voz', { headers: { 'x-sloth-clave': persona.clave, 'x-sloth-equipo': equipo } }), p.env, ctx)
+  const pedir = () => worker.fetch(new Request('https://lafabrica.test/voz', { headers: { 'x-lafabrica-clave': persona.clave, 'x-lafabrica-equipo': equipo } }), p.env, ctx)
   const cerrada = await pedir()
   assert.equal((await cerrada.json() as { disponible: boolean }).disponible, false)
   assert.equal(pedidos.length, 0)
@@ -97,7 +97,7 @@ test('quien apoya ya no recibe créditos cada mes: abre sus voces con el saldo q
   assert.equal(leido.creditos, 54)
   assert.equal(leido.usados, 46)
   assert.equal('mensuales' in leido, false)
-  assert.doesNotMatch(texto, /pk_live|SLOTH-/)
+  assert.doesNotMatch(texto, /pk_live|FABRICA-/)
   assert.equal(p.db.prepare('SELECT COUNT(*) AS n FROM voz_mensual').get()?.n, 0)
   assert.equal(p.db.prepare('SELECT llave FROM voz_cuentas').get()?.llave, await idDe('pk_live_segunda'))
   await Promise.all(pendientes)

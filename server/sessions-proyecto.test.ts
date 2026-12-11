@@ -7,7 +7,7 @@ import type { SessionMeta } from '../shared/types.ts'
 import { Sessions } from './sessions.ts'
 
 test('un hilo entra y sale de su carpeta de «Proyectos», se avisa a la interfaz y no cambia su fecha', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-proyecto-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-proyecto-'))
   const avisados: SessionMeta[] = []
   const sesiones = new Sessions(dir, () => {}, (s) => avisados.push({ ...s }), () => {}, () => {}, () => ({ send() {}, steer() {}, async interrupt() {}, close() {} }))
   try {

@@ -11,7 +11,7 @@ import { useSyncExternalStore } from 'react'
  * Un tema nuevo: su entrada en `TEMAS` y su archivo en `temas/`, importado en `main.tsx`.
  */
 export const TEMAS = {
-  sloth: { nombre: 'La Fábrica', descripcion: 'Oscuro cálido con acento ámbar, el de siempre.', fondos: false, movimiento: false },
+  lafabrica: { nombre: 'La Fábrica', descripcion: 'Oscuro cálido con acento ámbar, el de siempre.', fondos: false, movimiento: false },
   claro: { nombre: 'Claro', descripcion: 'Fondo claro y cálido con acento ámbar, para trabajar de día.', fondos: false, movimiento: false },
   cristal: { nombre: 'Cristal', descripcion: 'Grises neutros, controles de cristal con el color de cada agente, fondos de signos que siguen al puntero y transiciones suaves.', fondos: true, movimiento: true }
 } as const
@@ -23,9 +23,9 @@ const esTema = (t: unknown): t is Tema => typeof t === 'string' && Object.hasOwn
 function leido(): Tema {
   try {
     const t = localStorage.getItem(CLAVE)
-    return esTema(t) ? t : 'sloth'
+    return esTema(t) ? t : 'lafabrica'
   } catch {
-    return 'sloth'
+    return 'lafabrica'
   }
 }
 
@@ -34,10 +34,10 @@ const quienes = new Set<() => void>()
 
 /** Pone el tema en la raíz. Al arrancar (`main.tsx`), antes de dibujar nada, para que no se vea el otro un instante. */
 export function aplicarTema(tema: Tema = actual) {
-  if (tema === 'sloth') delete document.documentElement.dataset.tema
+  if (tema === 'lafabrica') delete document.documentElement.dataset.tema
   else document.documentElement.dataset.tema = tema
   // La barra de título y el fondo de la ventana (electron/main.ts), del color del tema.
-  window.sloth?.pintar?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), tema === 'claro')
+  window.lafabrica?.pintar?.(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), tema === 'claro')
 }
 
 /** Cambia de tema al instante y lo recuerda. */

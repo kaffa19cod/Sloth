@@ -137,8 +137,8 @@ export function Comunidad() {
   // Desde la tienda: «Completarlo», de un estilo tuyo al que le falta algo.
   useEffect(() => {
     const abrir = () => setCompartiendo(true)
-    addEventListener('sloth-compartir-tuyo', abrir)
-    return () => removeEventListener('sloth-compartir-tuyo', abrir)
+    addEventListener('lafabrica-compartir-tuyo', abrir)
+    return () => removeEventListener('lafabrica-compartir-tuyo', abrir)
   }, [])
   const [arrastrando, setArrastrando] = useState(false)
   const [vistas, setVistas] = useState(leerVistas)
@@ -269,8 +269,8 @@ export function Comunidad() {
     const t = setInterval(() => document.visibilityState === 'visible' && void cargar(), 60_000)
     const reloj = setInterval(() => setReloj((n) => n + 1), 60_000)
     const oir = () => void cargar(true)
-    addEventListener('sloth-comunidad', oir)
-    return () => (clearInterval(t), clearInterval(reloj), removeEventListener('sloth-comunidad', oir))
+    addEventListener('lafabrica-comunidad', oir)
+    return () => (clearInterval(t), clearInterval(reloj), removeEventListener('lafabrica-comunidad', oir))
   }, [seccion, orden])
 
   // Lo que llega de fuera: un video para compartir o una publicación para abrir.

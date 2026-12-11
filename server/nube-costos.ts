@@ -143,9 +143,9 @@ export function nubeCostos(o: {
   }
   const deLaCuenta = (cuenta: string, cuerpoConsulta: string) => `{ viewer { accounts(filter: { accountTag: ${JSON.stringify(cuenta)} }) { ${cuerpoConsulta} } } }`
 
-  /** La cuenta del token: la que se dio, la de `SLOTH_CLOUDFLARE_CUENTA` (la de desplegar) o la única que ve el token. */
+  /** La cuenta del token: la que se dio, la de `FABRICA_CLOUDFLARE_CUENTA` (la de desplegar) o la única que ve el token. */
   async function cuentaDe(token: string, dada?: string): Promise<string> {
-    const cuenta = dada?.trim() || process.env.SLOTH_CLOUDFLARE_CUENTA?.trim()
+    const cuenta = dada?.trim() || process.env.FABRICA_CLOUDFLARE_CUENTA?.trim()
     if (cuenta) return cuenta
     const r = await pedir(`${API}/accounts?per_page=5`, { headers: { authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20_000) })
     const j = (await r.json().catch(() => ({}))) as { result?: { id: string }[] }

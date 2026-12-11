@@ -12,7 +12,7 @@ import { registroDeImagen } from './flow/hilo-imagen.ts'
 import { Sessions } from './sessions.ts'
 
 test('el estudio lista solo imágenes terminadas y conserva su tipo al descargarlas', async () => {
-  const app = await mkdtemp(join(tmpdir(), 'sloth-imagenes-'))
+  const app = await mkdtemp(join(tmpdir(), 'lafabrica-imagenes-'))
   const sesiones = new Sessions(join(app, 'hilos'), () => {}, () => {}, () => {}, () => {})
   try {
     const servicio = flow(app, {
@@ -177,7 +177,7 @@ test('el estudio lista solo imágenes terminadas y conserva su tipo al descargar
 })
 
 test('una imagen subida entra a la galería lista para editarla, con su formato y sin salir de data/attachments', async () => {
-  const app = await mkdtemp(join(tmpdir(), 'sloth-subida-'))
+  const app = await mkdtemp(join(tmpdir(), 'lafabrica-subida-'))
   try {
     const servicio = flow(app, { cuenta: () => null, enEdge: async () => { throw new Error('No debe abrir Google Flow') }, abrirEnEdge: async () => {} })
     const pedir = async (ruta: string, cuerpo?: object) => {

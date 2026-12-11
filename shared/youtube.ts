@@ -14,9 +14,9 @@ export interface ConexionYoutube {
   /** El canal concedió el permiso para editar la fecha después de poner la miniatura. */
   programar?: boolean
   /** La app de Google de La Fábrica ya está lista; `apoya`, si esta computadora la puede usar (es para quien apoya). */
-  sloth?: { apoya: boolean }
+  lafabrica?: { apoya: boolean }
   /** El canal se conectó con la app de La Fábrica, no con la tuya. */
-  conSloth?: boolean
+  conFabrica?: boolean
 }
 
 export interface DatosYoutube {

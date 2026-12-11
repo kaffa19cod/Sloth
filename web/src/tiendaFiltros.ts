@@ -118,7 +118,7 @@ export function ordenar(estilos: EstiloTienda[], orden: OrdenTienda): EstiloTien
   })
 }
 
-const VISTOS = 'sloth-tienda-vistos'
+const VISTOS = 'lafabrica-tienda-vistos'
 // Lo visto antes de esta vez que se abrió La Fábrica: lo nuevo sigue marcado mientras la app esté abierta.
 let antes: Set<string> | null | undefined
 

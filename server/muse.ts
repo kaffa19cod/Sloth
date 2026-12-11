@@ -7,7 +7,7 @@ import type { AgentEvent, Model, Tokens } from '../shared/types.ts'
 import { conRutas, IMAGE_TYPES, type AgentOptions, type AgentRun, type SkillRef } from './agent.ts'
 import { rutaAgente } from './agentes.ts'
 import { cuentaConVentana } from './cuenta-ventana.ts'
-import { conSkill, instrucciones, mcpSloth } from './instrucciones.ts'
+import { conSkill, instrucciones, mcpFabrica } from './instrucciones.ts'
 import { RpcLineas } from './rpc-lineas.ts'
 
 /**
@@ -43,7 +43,7 @@ async function abrir(args: string[], cwd: string, eventos: Partial<ConstructorPa
   const exe = rutaAgente('muse')
   if (!exe) throw new Error('Muse Code aún no está descargado.')
   const r = new RpcLineas('Muse Code', exe, ['serve', ...args], { cwd, env: entorno() }, { alAvisar() {}, alPedir: () => ({}), alCerrar() {}, ...eventos })
-  const ini = await r.request('initialize', { clientInfo: { name: 'sloth', title: 'La Fábrica', version: '1' }, capabilities: { requestedCapabilities: ['sessionMcp'] } }, 60_000)
+  const ini = await r.request('initialize', { clientInfo: { name: 'lafabrica', title: 'La Fábrica', version: '1' }, capabilities: { requestedCapabilities: ['sessionMcp'] } }, 60_000)
   r.notify('initialized', {})
   return { r, ini }
 }
@@ -176,7 +176,7 @@ export function startMuse(opts: AgentOptions): AgentRun {
       }
     })
     rpc = r
-    const config = { mcpServers: Object.fromEntries(Object.entries(mcpSloth(opts.lote, opts.hilo)).map(([n, s]) => [n, { transport: 'stdio', mode: 'optional', ...s }])) }
+    const config = { mcpServers: Object.fromEntries(Object.entries(mcpFabrica(opts.lote, opts.hilo)).map(([n, s]) => [n, { transport: 'stdio', mode: 'optional', ...s }])) }
     if (opts.resume) {
       sesion = opts.resume
       const ok = await r.request('session/resume', { commandId: uuid7(), sessionId: sesion, excludeItems: true, config, permissionProfile: ':unrestricted', ...(modelo ? { modelId: modelo } : {}) }).then(
@@ -195,7 +195,7 @@ export function startMuse(opts: AgentOptions): AgentRun {
   void ready.catch(() => {})
 
   function partes(text: string, images: string[]) {
-    const texto = conRutas(primero ? `<sloth>\n${instrucciones()}\n</sloth>\n\n${text}` : text, images)
+    const texto = conRutas(primero ? `<lafabrica>\n${instrucciones()}\n</lafabrica>\n\n${text}` : text, images)
     primero = false
     return [{ type: 'text', text: texto }, ...images.map((p) => ({ type: 'image', mediaType: IMAGE_TYPES[extname(p).toLowerCase()] ?? 'image/png', base64Data: readFileSync(p).toString('base64') }))]
   }

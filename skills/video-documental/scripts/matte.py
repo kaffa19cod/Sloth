@@ -32,13 +32,13 @@ def medida(plate):
 
 
 def relanzar():
-    """El mismo comando con el Python de La Fábrica (video-base/scripts/sloth.py), en el turno de la GPU."""
+    """El mismo comando con el Python de La Fábrica (video-base/scripts/lafabrica.py), en el turno de la GPU."""
     import os
     from pathlib import Path
-    sys.path.insert(0, str(Path(os.environ.get('SLOTH_SKILLS') or Path.home() / '.claude' / 'skills') / 'video-base' / 'scripts'))
-    from sloth import sloth, turno_gpu
+    sys.path.insert(0, str(Path(os.environ.get('FABRICA_SKILLS') or Path.home() / '.claude' / 'skills') / 'video-base' / 'scripts'))
+    from lafabrica import lafabrica, turno_gpu
     with turno_gpu():
-        sys.exit(sloth(str(Path(__file__).resolve()), *sys.argv[1:]).returncode)
+        sys.exit(lafabrica(str(Path(__file__).resolve()), *sys.argv[1:]).returncode)
 
 
 def main():

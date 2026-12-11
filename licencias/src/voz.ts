@@ -14,7 +14,7 @@
  *   (se le quitan de la vieja, para que no cuenten dos veces) y se repite el pedido. Lo que clonó se queda en la vieja.
  * - Si su llave se quita del cobro, se busca o se da de alta otra vez.
  *
- * Aquí se sabe quién pide, como en la comunidad (`x-sloth-clave` y `x-sloth-equipo` de una cuenta o un apoyo activos,
+ * Aquí se sabe quién pide, como en la comunidad (`x-lafabrica-clave` y `x-lafabrica-equipo` de una cuenta o un apoyo activos,
  * o el creador con su llave, `ADMIN` o `PUBLICAR`), y se le pone su `X-Partner-User`, que nadie más puede elegir. Ese `external_id` es el
  * `id` de la primera licencia de su correo, así que su cuenta gratis y su apoyo son el mismo usuario y el correo no sale
  * de aquí; el del creador es `creador`.
@@ -502,8 +502,8 @@ async function cuentasDe(env: Env, externos: string[]): Promise<Record<string, {
  */
 export async function quien(req: Request, env: Env, pidio = 'pidió voces de Voices Cloning'): Promise<Quien> {
   if (delCreador(req, env)) return { externo: CREADOR_VOZ, creador: true }
-  const clave = (req.headers.get('x-sloth-clave') ?? '').replace(/\s+/g, '').toUpperCase()
-  const equipo = req.headers.get('x-sloth-equipo') ?? ''
+  const clave = (req.headers.get('x-lafabrica-clave') ?? '').replace(/\s+/g, '').toUpperCase()
+  const equipo = req.headers.get('x-lafabrica-equipo') ?? ''
   const fila =
     CLAVE.test(clave) && EQUIPO.test(equipo)
       ? await env.DB.prepare(

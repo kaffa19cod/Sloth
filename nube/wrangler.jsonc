@@ -1,15 +1,15 @@
 // La nube de La Fábrica (ver src/index.ts), en la cuenta de Cloudflare de La Fábrica. Se despliega con
 // `npm run nube -- deploy` desde la raíz (wrangler con la sesión de esa cuenta, ver scripts/nube.mjs); el secreto que
-// comparte con La Fábrica va con `npm run nube -- secret put SECRETO` y, del lado de La Fábrica, en SLOTH_NUBE_SECRETO.
+// comparte con La Fábrica va con `npm run nube -- secret put SECRETO` y, del lado de La Fábrica, en FABRICA_NUBE_SECRETO.
 {
-  "name": "sloth-redes",
+  "name": "lafabrica-redes",
   "main": "src/index.ts",
   "compatibility_date": "2026-10-01",
   "workers_dev": true,
   "observability": { "enabled": true },
   // Cada minuto: así cada Reel sale en el minuto de su hora.
   "triggers": { "crons": ["* * * * *"] },
-  "r2_buckets": [{ "binding": "VIDEOS", "bucket_name": "sloth-redes" }],
+  "r2_buckets": [{ "binding": "VIDEOS", "bucket_name": "lafabrica-redes" }],
   // Su dirección propia; la de workers.dev sigue atendiendo a las versiones que ya la tienen guardada.
   "routes": [{ "pattern": "nube.lafabrica.invalid", "custom_domain": true }],
   "vars": { "ORIGEN": "https://nube.lafabrica.invalid" }

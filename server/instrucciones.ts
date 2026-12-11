@@ -32,7 +32,7 @@ interface McpLocal {
  * Los MCP de La Fábrica para el agente de un hilo: su navegador, la voz de AI Studio y Google Flow. Las herramientas de Ideas corren
  * dentro del servidor de La Fábrica: como con Codex, solo llegan a Claude.
  */
-export function mcpSloth(lote?: boolean, hilo?: string): Record<string, McpLocal> {
+export function mcpFabrica(lote?: boolean, hilo?: string): Record<string, McpLocal> {
   const todos = { ...navegadorAgente(lote, hilo), ...mcpVoz(), ...mcpFlow(), ...mcpMeta() } as Record<string, { command: string; args?: string[]; env?: Record<string, string | undefined> }>
   return Object.fromEntries(
     Object.entries(todos).map(([nombre, s]) => [

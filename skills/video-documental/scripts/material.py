@@ -47,7 +47,7 @@ from formato import tamano  # noqa: E402
 AGENTE = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36",
           "Accept-Language": "es,en;q=0.8"}
 # Wikimedia pide un agente que diga quién es y dónde encontrarlo; a uno genérico le contesta 429 enseguida.
-API = {"User-Agent": os.environ.get("EV1_CONTACT_UA", "SlothDocumental/2.0 (https://lafabrica.invalid; edicion de video)")}
+API = {"User-Agent": os.environ.get("EV1_CONTACT_UA", "FabricaDocumental/2.0 (https://lafabrica.invalid; edicion de video)")}
 TIPOS = ("foto", "clip", "pagina", "post", "logo", "archivo")
 LOOKS_FOTO = ("natural", "mono", "teal", "warm", "deep", "invert")
 LOOKS_CLIP = tuple(ev1_clip.LOOKS)
@@ -364,9 +364,9 @@ def duracion_de(url: str) -> float:
 
 def de_youtube(id_: str, desde: float, dura: float, crudo: Path) -> str:
     """El tramo de un video de YouTube, con el yt-dlp del Python de La Fábrica (en su turno: va de uno en uno)."""
-    from sloth import sloth
+    from lafabrica import lafabrica
     salida = crudo.with_suffix(".mp4")
-    r = sloth("-m", "yt_dlp", "-q", "--no-warnings", "--no-playlist", "-f", "bv*[height<=1080][ext=mp4]/bv*[height<=1080]/b",
+    r = lafabrica("-m", "yt_dlp", "-q", "--no-warnings", "--no-playlist", "-f", "bv*[height<=1080][ext=mp4]/bv*[height<=1080]/b",
               "--download-sections", f"*{desde:.2f}-{desde + dura + 1:.2f}", "--force-keyframes-at-cuts", "-o", str(salida),
               f"https://www.youtube.com/watch?v={id_}", capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode or not salida.exists():

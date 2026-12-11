@@ -31,8 +31,8 @@ import { guardar } from './disco.ts'
 const ARCHIVO = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'data', 'agentes.json')
 const ENTORNO = { claude: 'ANTHROPIC_API_KEY', codex: 'CODEX_API_KEY' } as const
 /** El proveedor de Codex con la llave, y la variable de donde la lee. */
-const CODEX_API = 'sloth-api'
-const CODEX_ENV = 'SLOTH_OPENAI_API_KEY'
+const CODEX_API = 'lafabrica-api'
+const CODEX_ENV = 'FABRICA_OPENAI_API_KEY'
 
 /** `prestar`: el agente (Pi) usa las llaves que guardaste para los demás (`entornoAgente`). */
 type Guardado = Partial<Record<Proveedor, { llave?: string; api?: boolean; prestar?: boolean; direccion?: string }>>

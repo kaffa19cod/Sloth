@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, renameSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Card } from '../shared/types.ts'
 import { guardar } from './disco.ts'
-import { baseDe, type DeSloth } from './estilos.ts'
+import { baseDe, type DeFabrica } from './estilos.ts'
 import { nombreCopia } from './originales.ts'
 
 /**
@@ -25,7 +25,7 @@ const HEREDA = ['icon', 'etapas', 'voz', 'clips', 'musica', 'editor'] as const
 
 interface Rutas {
   app: string
-  /** Las skills como las trae esta versión (`SLOTH_SKILLS_ORIGINALES`): lo que está ahí es de La Fábrica. */
+  /** Las skills como las trae esta versión (`FABRICA_SKILLS_ORIGINALES`): lo que está ahí es de La Fábrica. */
   originales: string
 }
 
@@ -58,18 +58,18 @@ export function mudarTuyas(o: Rutas): string[] {
 /** Devuelve su card a cada estilo de `<app>/skills` que se quedó sin ella. Devuelve sus ids. */
 export function recuperarEstilos(o: Rutas): string[] {
   const { cardsJson, tusCards, skills } = rutas(o.app)
-  const deSloth = leer(cardsJson) ?? []
+  const deFabrica = leer(cardsJson) ?? []
   const propias = existsSync(tusCards) ? leer(tusCards) : []
-  const todas = [...deSloth, ...(propias ?? [])]
+  const todas = [...deFabrica, ...(propias ?? [])]
   const usadas = new Set(todas.flatMap((c) => [c.id, c.skill]))
   const sinCard = carpetas(skills).filter(
     (s) => ID.test(s) && !usadas.has(s) && !existsSync(join(o.originales, s)) && /video-base/.test(texto(join(skills, s, 'SKILL.md')))
   )
   if (!sinCard.length) return []
   const lista = propias ?? abrirTusCards(tusCards)
-  const estilos: DeSloth[] = deSloth.filter((c) => c.skill && c.etapas?.length && existsSync(join(skills, c.skill))).map((c) => ({ skill: c.skill!, carpeta: join(skills, c.skill!) }))
+  const estilos: DeFabrica[] = deFabrica.filter((c) => c.skill && c.etapas?.length && existsSync(join(skills, c.skill))).map((c) => ({ skill: c.skill!, carpeta: join(skills, c.skill!) }))
   for (const id of sinCard) {
-    const { cwd: _cwd, tuya: _tuya, ...card } = deHilos(join(o.app, 'data', 'sessions'), id) ?? rehecha(id, join(skills, id), estilos, deSloth)
+    const { cwd: _cwd, tuya: _tuya, ...card } = deHilos(join(o.app, 'data', 'sessions'), id) ?? rehecha(id, join(skills, id), estilos, deFabrica)
     lista.push({ ...card, id, skill: id })
   }
   guardar(tusCards, JSON.stringify(lista, null, 2) + '\n')
@@ -152,7 +152,7 @@ function cierra(s: string, ini: number): number {
 }
 
 /** Una card hecha con lo que hay: el título y la descripción de su SKILL.md, y lo demás del estilo de La Fábrica del que partió. */
-function rehecha(id: string, carpeta: string, estilos: DeSloth[], deSloth: Partial<Card>[]): Partial<Card> {
+function rehecha(id: string, carpeta: string, estilos: DeFabrica[], deFabrica: Partial<Card>[]): Partial<Card> {
   const md = texto(join(carpeta, 'SKILL.md'))
   const fin = md.startsWith('---') ? md.indexOf('\n---', 3) : -1
   const cabeza = fin < 0 ? '' : md.slice(0, fin)
@@ -161,7 +161,7 @@ function rehecha(id: string, carpeta: string, estilos: DeSloth[], deSloth: Parti
   const desc = (/^description:\s*(.*)$/m.exec(cabeza)?.[1] ?? '').trim().replace(/^["']|["']$/g, '')
   const description = (/^.+?\.(?=\s|$)/.exec(desc)?.[0] ?? desc).slice(0, 300)
   const basadoEn = baseDe({ id, skill: id } as Card, carpeta, estilos)
-  const base = deSloth.find((c) => c.skill === basadoEn)
+  const base = deFabrica.find((c) => c.skill === basadoEn)
   const hereda = Object.fromEntries(HEREDA.filter((k) => base?.[k] !== undefined).map((k) => [k, base![k]]))
   return { title, description, icon: 'video', ...hereda, version: '1.0', ...(basadoEn ? { basadoEn } : {}) }
 }

@@ -128,7 +128,7 @@ async function unaFila(env: Env, f: Fila, precio: number): Promise<Hecho> {
   return h
 }
 
-const PRODUCTO_STRIPE = 'sloth-apoyo-mensual'
+const PRODUCTO_STRIPE = 'lafabrica-apoyo-mensual'
 
 /**
  * Deja la suscripción cobrando `precio` desde su siguiente cobro, sin cobrar ni abonar la diferencia. `deStripe`: lo

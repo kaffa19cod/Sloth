@@ -21,7 +21,7 @@ interface Caso {
 
 /** La computadora del creador, con los estilos que esperan en la comunidad (`llave` es la de su paquete). */
 function creador(esperan: Record<string, string>, o: Caso = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-revision-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-revision-'))
   const hilos: (SessionMeta & { texto?: string })[] = []
   const bajados: string[] = []
   /** Lo que contestó el agente de cada hilo, lo que le llegó a cada autor, lo aprobado y si la comunidad no contesta. */
@@ -384,7 +384,7 @@ test('quien lee algo ajeno solo tiene con qué leer: ni escribir, ni ejecutar, n
 })
 
 test('en modo solo lectura, solo se pueden leer archivos dentro de la carpeta de revisión y de video-base', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'sloth-solo-leer-'))
+  const dir = mkdtempSync(join(tmpdir(), 'lafabrica-solo-leer-'))
   try {
     const rev = join(dir, 'estilos-por-revisar')
     const base = join(dir, 'video-base')

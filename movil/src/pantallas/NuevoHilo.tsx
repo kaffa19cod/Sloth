@@ -19,7 +19,7 @@ import { Icono } from '../Icono'
 import { esIconoValido } from '../iconos'
 import { recordar, recordado } from '../recordar'
 import type { Rutas } from '../rutas'
-import { useSloth } from '../sloth'
+import { useFabrica } from '../lafabrica'
 import { c, radio } from '../tema'
 import { Segmento, Titulo, Vacio } from '../ui'
 
@@ -41,7 +41,7 @@ function useSinClaude(models: { id: string }[]): Proveedor | false | undefined {
 }
 
 export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, 'Nuevo'>) {
-  const { cards, models } = useSloth()
+  const { cards, models } = useFabrica()
   const card = cards.find((x) => x.id === route.params.cardId)
   const abajo = useSafeAreaInsets().bottom
   const id = route.params.cardId

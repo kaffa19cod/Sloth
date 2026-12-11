@@ -37,15 +37,15 @@ export function YoutubeOpciones() {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)) }
     finally { setOcupado(false); if (fichero.current) fichero.current.value = '' }
   }
-  /** `conSloth`: con la app de Google de La Fábrica (si apoyas); si no, con la tuya. */
-  async function conectar(conSloth: boolean) {
+  /** `conFabrica`: con la app de Google de La Fábrica (si apoyas); si no, con la tuya. */
+  async function conectar(conFabrica: boolean) {
     // Abre la pestaña en el clic para que el navegador no bloquee la autorización como ventana emergente.
     const ventana = window.open('about:blank', '_blank')
     if (ventana) ventana.opener = null
     setOcupado(true)
     setError('')
     try {
-      const r = await api<{ url: string }>('/api/youtube/conectar', { sloth: conSloth })
+      const r = await api<{ url: string }>('/api/youtube/conectar', { lafabrica: conFabrica })
       setEnlace(r.url)
       if (ventana) ventana.location.href = r.url
       setConexion(await api<ConexionYoutube>('/api/youtube'))
@@ -59,7 +59,7 @@ export function YoutubeOpciones() {
     catch (e) { setError(e instanceof Error ? e.message : String(e)) }
     finally { setOcupado(false) }
   }
-  const conSloth = !!conexion?.sloth?.apoya
+  const conFabrica = !!conexion?.lafabrica?.apoya
   return (
     <div className="item" data-red="youtube">
       <div className="fila">
@@ -72,23 +72,23 @@ export function YoutubeOpciones() {
         <span className={`estado ${conexion?.conectando ? 'moviendo' : conexion?.cuenta ? '' : 'apagado'}`}>
           {conexion?.conectando ? 'Esperando a Google…' : conexion?.cuenta?.nombre ?? 'Sin conectar'}
         </span>
-        {conexion?.cuenta && (conexion.conSloth || conexion.cliente) ? (
-          <button className="boton" disabled={ocupado} onClick={() => conectar(!!conexion.conSloth && (conSloth || !conexion.cliente))}>{conexion.programar ? 'Cambiar canal' : 'Autorizar programación'}</button>
-        ) : conSloth ? (
+        {conexion?.cuenta && (conexion.conFabrica || conexion.cliente) ? (
+          <button className="boton" disabled={ocupado} onClick={() => conectar(!!conexion.conFabrica && (conFabrica || !conexion.cliente))}>{conexion.programar ? 'Cambiar canal' : 'Autorizar programación'}</button>
+        ) : conFabrica ? (
           <button className="primary" disabled={ocupado} onClick={() => conectar(true)}>Conectar canal</button>
         ) : conexion?.cliente ? (
           <button className="boton" disabled={ocupado} onClick={() => conectar(false)}>Conectar canal</button>
         ) : <button className="primary" disabled={ocupado || !conexion} onClick={() => setAbierto(true)}>Configurar</button>}
       </div>
-      {conSloth && !conexion?.conSloth && <div className="fila-extra small"><p><Legal /></p></div>}
-      {conexion?.conSloth && conexion.sloth && !conexion.sloth.apoya && (
+      {conFabrica && !conexion?.conFabrica && <div className="fila-extra small"><p><Legal /></p></div>}
+      {conexion?.conFabrica && conexion.lafabrica && !conexion.lafabrica.apoya && (
         <p className="fila-extra small">Tu canal está conectado con la app de La Fábrica, que es para quienes apoyan. Vuelve a apoyar para seguir subiendo, o conéctalo con tu propia app de Google en «Conexión y ayuda».</p>
       )}
       {abierto && (
         <div className="fila-extra">
-          {conexion?.sloth && <p>{conexion.sloth.apoya ? 'Con tu apoyo, tu canal se conecta con la app de La Fábrica, sin estos pasos.' : 'Quienes apoyan a La Fábrica conectan su canal con la app de La Fábrica, sin estos pasos.'}</p>}
-          {conSloth && conexion?.cuenta && !conexion.conSloth && <div className="opcion-fila"><button className="boton" disabled={ocupado} onClick={() => conectar(true)}>Pasar a la app de La Fábrica</button></div>}
-          <p>{conexion?.sloth ? 'O con tu propia app de Google: es gratis y se hace una sola vez.' : 'Subes con tu propia app de Google: es gratis y se hace una sola vez.'}</p>
+          {conexion?.lafabrica && <p>{conexion.lafabrica.apoya ? 'Con tu apoyo, tu canal se conecta con la app de La Fábrica, sin estos pasos.' : 'Quienes apoyan a La Fábrica conectan su canal con la app de La Fábrica, sin estos pasos.'}</p>}
+          {conFabrica && conexion?.cuenta && !conexion.conFabrica && <div className="opcion-fila"><button className="boton" disabled={ocupado} onClick={() => conectar(true)}>Pasar a la app de La Fábrica</button></div>}
+          <p>{conexion?.lafabrica ? 'O con tu propia app de Google: es gratis y se hace una sola vez.' : 'Subes con tu propia app de Google: es gratis y se hace una sola vez.'}</p>
           <ol className="youtube-pasos">
             <li>
               En Google Cloud, <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noreferrer">crea un proyecto</a> (por ejemplo,
@@ -110,7 +110,7 @@ export function YoutubeOpciones() {
               Pulsa «Conectar canal» y elige tu canal. Google avisa «no ha verificado esta app»: es la tuya, así que entra con «Configuración avanzada» → «Ir a…».
             </li>
           </ol>
-          {conexion?.cliente && conexion.conSloth && <div className="opcion-fila"><button className="boton" disabled={ocupado} onClick={() => conectar(false)}>Pasar a mi app</button></div>}
+          {conexion?.cliente && conexion.conFabrica && <div className="opcion-fila"><button className="boton" disabled={ocupado} onClick={() => conectar(false)}>Pasar a mi app</button></div>}
           <div className="opcion-fila">
             <input ref={fichero} type="file" accept=".json,application/json" hidden aria-label="Credenciales OAuth de YouTube" onChange={(e) => importar(e.target.files?.[0])} />
             <button className="boton" disabled={ocupado || conexion?.conectando} onClick={() => fichero.current?.click()}>{conexion?.cliente ? 'Cambiar JSON OAuth' : 'Importar JSON OAuth'}</button>

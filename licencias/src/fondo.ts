@@ -13,7 +13,7 @@
  * - `GET /comunidad/fondo`: el periodo y lo que se lleva la comunidad, por moneda.
  *
  * Lo cobrado sale de los movimientos del saldo de Stripe (`balance_transactions`) del periodo, que ya vienen sin su
- * comisión, y solo de los que son de La Fábrica (`deSloth`). El IVA no viene ahí: los precios lo llevan dentro (Stripe Tax, `tax_behavior: inclusive`), así que se saca
+ * comisión, y solo de los que son de La Fábrica (`deFabrica`). El IVA no viene ahí: los precios lo llevan dentro (Stripe Tax, `tax_behavior: inclusive`), así que se saca
  * qué parte de lo cobrado en el mes fue impuesto, de las sesiones de los pagos sueltos y de las facturas de los
  * mensuales (`proporcionDeImpuesto`), y se quita en esa misma proporción. Se lee a lo más cada minuto (en la memoria del
  * isolate).
@@ -48,7 +48,7 @@ export interface Movimiento {
  * cuenta de Stripe, que no entran al fondo (decisión del creador, 20 de noviembre de 2026). Las comisiones sueltas
  * (`fee`, de Stripe Tax y Billing) no dicen de qué cobro son y se quitan igual.
  */
-export function deSloth(m: Pick<Movimiento, 'reporting_category' | 'source'>, pagos: Set<string>): boolean {
+export function deFabrica(m: Pick<Movimiento, 'reporting_category' | 'source'>, pagos: Set<string>): boolean {
   if (m.reporting_category === 'fee') return true
   const pago = m.source && typeof m.source === 'object' ? m.source.payment_intent : null
   return !!pago && pagos.has(pago)
@@ -219,7 +219,7 @@ export interface Factura {
  * mensuales (el primero y cada renovación) en las facturas de sus suscripciones. La sesión de un mensual no: su factura
  * ya lo cuenta. De ellos, `pagos` (para reconocer los movimientos) y, los del tramo, su impuesto.
  */
-export function pagosDeSloth(sesiones: Sesion[], facturas: Factura[], tramo: { desde: number; hasta: number }): { pagos: Set<string>; cobrados: Cobrado[] } {
+export function pagosDeFabrica(sesiones: Sesion[], facturas: Factura[], tramo: { desde: number; hasta: number }): { pagos: Set<string>; cobrados: Cobrado[] } {
   const sueltos = sesiones.filter((s) => s.client_reference_id && !s.payment_link && s.mode === 'payment' && s.payment_status === 'paid')
   const mensuales = facturas.filter((f) => f.subscription_details?.metadata?.licencia)
   const enTramo = (c: number) => c >= tramo.desde && c < tramo.hasta
@@ -263,9 +263,9 @@ export async function fondoDe(env: Env, periodo: string, ahora = new Date()): Pr
       todos<Sesion>(env, '/v1/checkout/sessions', antes, { status: 'complete' }),
       todos<Factura>(env, '/v1/invoices', antes, { status: 'paid' }, VERSION)
     ])
-    const { pagos, cobrados } = pagosDeSloth(sesiones, facturas, tramo)
+    const { pagos, cobrados } = pagosDeFabrica(sesiones, facturas, tramo)
     const cuentas = cuentasDelFondo(
-      movimientos.filter((m) => deSloth(m, pagos)),
+      movimientos.filter((m) => deFabrica(m, pagos)),
       proporcionDeImpuesto(cobrados)
     )
     return { ...vacio, montos: montosDe(cuentas), cuentas }

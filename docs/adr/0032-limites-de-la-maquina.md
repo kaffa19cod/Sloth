@@ -32,8 +32,8 @@ Nada de esto es de un hilo: cada uno se porta bien por su cuenta. Por eso los l�
   `abrirChrome` pide sitio con un archivo por navegador en %TEMP%, con el pid de su dueño. Los render de Remotion no pasan
   por aquí: ya van de uno en uno.
 - **Whisper se carga antes de hacer falta** (`server/voz-viva.ts`): al trabajar un video, La Fábrica lo carga con
-  `sloth.py calentar-voz`, en cuanto hay turno de la GPU, y un ping por minuto lo mantiene mientras haya videos.
-- **La fila de la GPU va en orden** (`_Fila` de `sloth.py`): primero la voz del usuario (`transcribir.py`), luego el material;
+  `lafabrica.py calentar-voz`, en cuanto hay turno de la GPU, y un ping por minuto lo mantiene mientras haya videos.
+- **La fila de la GPU va en orden** (`_Fila` de `lafabrica.py`): primero la voz del usuario (`transcribir.py`), luego el material;
   entre iguales, quien llegó antes. Un archivo con candado por cada uno que espera: si muere, el siguiente lo quita.
 
 ## Consecuencias

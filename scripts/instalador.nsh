@@ -17,9 +17,9 @@
 ; Después de elegir la carpeta. Siempre una que se llame La Fábrica: al desinstalar se borra lo que hay en ella, y eligiendo
 ; D:\ se borraría todo el disco. Si La Fábrica ya estaba instalada, no se deja cambiar: sus videos se quedarían allá.
 !macro customPageAfterChangeDir
-  Page custom carpetaSloth
+  Page custom carpetaFabrica
 
-  Function carpetaSloth
+  Function carpetaFabrica
     Push $0
     Push $1
     ${GetFileName} $INSTDIR $0
@@ -111,7 +111,7 @@
     RMDir /r "$INSTDIR\app\modulos"
     RMDir /r "$INSTDIR\app\piezas"
     ; Los node_modules compartidos de los videos (skills/video-base/scripts/espacio.py y comun.py de El Diff).
-    RMDir /r "$LOCALAPPDATA\sloth-modulos"
+    RMDir /r "$LOCALAPPDATA\lafabrica-modulos"
     RMDir /r "$LOCALAPPDATA\video-el-diff\modulos"
     ; En silencio (/S) no se pregunta, y se quedan.
     ${GetParameters} $R0
@@ -122,10 +122,10 @@
         RMDir /r "$INSTDIR\app\trabajo"
         RMDir /r "$INSTDIR\app\data"
       quedan:
-      ; La IA local: el Python que instaló La Fábrica (`*-sloth`, server/requisitos.ts) y sus modelos. Se vuelve a bajar.
+      ; La IA local: el Python que instaló La Fábrica (`*-lafabrica`, server/requisitos.ts) y sus modelos. Se vuelve a bajar.
       IfFileExists "$APPDATA\youtube\piezas\python\*.*" 0 sinIA
       MessageBox MB_YESNO|MB_ICONQUESTION "¿Borrar también la IA local que bajó La Fábrica (unos 5 a 10 GB)?$\n$\nSi vuelves a instalar La Fábrica, se baja otra vez." IDNO sinIA
-        FindFirst $0 $1 "$APPDATA\youtube\piezas\python\*-sloth"
+        FindFirst $0 $1 "$APPDATA\youtube\piezas\python\*-lafabrica"
         ${DoWhile} $1 != ""
           RMDir /r "$APPDATA\youtube\piezas\python\$1"
           FindNext $0 $1

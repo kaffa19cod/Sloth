@@ -18,13 +18,13 @@ import './Navegador.css'
  * tiene: es una sola página, la que maneja La Fábrica al publicar.
  */
 
-const puente = window.sloth?.navegador ?? (enLaWeb ? puenteWeb() : undefined)
+const puente = window.lafabrica?.navegador ?? (enLaWeb ? puenteWeb() : undefined)
 export const hayNavegador = !!puente
 
-const CLAVE = 'sloth-navegador'
-const CLAVE_PANTALLAS = 'sloth-navegador-pantallas'
-const CLAVE_ANCHO = 'sloth-navegador-ancho'
-const CLAVE_PESTANAS = 'sloth-navegador-pestanas'
+const CLAVE = 'lafabrica-navegador'
+const CLAVE_PANTALLAS = 'lafabrica-navegador-pantallas'
+const CLAVE_ANCHO = 'lafabrica-navegador-ancho'
+const CLAVE_PESTANAS = 'lafabrica-navegador-pestanas'
 /** El panel no baja de esto, ni deja menos que esto al chat. */
 const PANEL_MINIMO = 360
 /** El aire alrededor de una página de tamaño fijo: ahí van sus bordes, que la página taparía. */

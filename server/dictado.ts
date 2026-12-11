@@ -18,9 +18,9 @@ import type { Credencial } from './comunidad.ts'
 /** Con qué se habla al cobro. */
 export type CredencialDictado = () => Credencial | undefined | Promise<Credencial | undefined>
 
-export const NUBE = process.env.SLOTH_COBRO || COBRO
+export const NUBE = process.env.FABRICA_COBRO || COBRO
 export const cabecerasDe = (c: Credencial): Record<string, string> =>
-  'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-sloth-clave': c.clave, 'x-sloth-equipo': c.equipo }
+  'llave' in c ? { authorization: `Bearer ${c.llave}` } : { 'x-lafabrica-clave': c.clave, 'x-lafabrica-equipo': c.equipo }
 
 export async function dictado(credencial: CredencialDictado, req: IncomingMessage, res: ServerResponse) {
   if (req.method !== 'GET') return json(res, 405, { error: 'El dictado va por /api/dictado/vivo.' })

@@ -22,7 +22,7 @@ const camino = [dirname(process.execPath), join(APP, 'node_modules', '.bin')]
  * Fuera de Windows, lo que allí es %APPDATA% (el Python de La Fábrica y sus modelos, la llave de publicar) es
  * ~/Library/Application Support en Mac y ~/.config en Linux. Va en APPDATA para que el servidor, los agentes y los
  * scripts de las skills lo busquen igual en los tres. Ahí deja La Fábrica el Python y el FFmpeg que instala, en
- * sloth/piezas/bin (server/requisitos.ts), y las llaves de Opciones, en sloth/variables.json (server/opciones.ts). Una
+ * lafabrica/piezas/bin (server/requisitos.ts), y las llaves de Opciones, en lafabrica/variables.json (server/opciones.ts). Una
  * app abierta desde el Finder no hereda el PATH de la terminal: sin Homebrew, no vería lo que se instaló con él.
  */
 if (process.platform !== 'win32') {

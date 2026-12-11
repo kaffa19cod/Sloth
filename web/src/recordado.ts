@@ -7,7 +7,7 @@ import { api } from './api'
  * que se supo (en memoria y en esta computadora) y solo cambia si el servidor dice otra cosa.
  */
 const enMemoria = new Map<string, unknown>()
-const CLAVE = (clave: string) => `sloth-recordado:${clave}`
+const CLAVE = (clave: string) => `lafabrica-recordado:${clave}`
 
 /**
  * Lo guardado solo vale si tiene la forma de `inicial`: lista donde va una lista, el mismo tipo, y un objeto con cada

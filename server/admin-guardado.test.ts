@@ -19,7 +19,7 @@ async function pedir(vc: ReturnType<typeof voicesCloning>, ruta: string, json?: 
 }
 
 test('el Administrador guarda el panel de la primera página y lo da sin preguntar al cobro', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const pedidos: string[] = []
   const fetchDeVerdad = globalThis.fetch
@@ -47,7 +47,7 @@ test('el Administrador guarda el panel de la primera página y lo da sin pregunt
 })
 
 test('en una computadora que no es la del creador, no hay nada guardado que dar', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const vc = voicesCloning(carpeta, { credencial: () => undefined, creador: () => undefined })
   assert.equal((await pedir(vc, '/api/admin/voz/guardado')).status, 404)
@@ -55,7 +55,7 @@ test('en una computadora que no es la del creador, no hay nada guardado que dar'
 })
 
 test('solo lo cambiado desde Administrador se puede deshacer: se anota con su id, y deshacerlo lo marca', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const mandado: unknown[] = []
   const fetchDeVerdad = globalThis.fetch
@@ -91,7 +91,7 @@ test('solo lo cambiado desde Administrador se puede deshacer: se anota con su id
 })
 
 test('la ficha de cada quien se guarda al leerla y se da sin preguntar al cobro', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const fetchDeVerdad = globalThis.fetch
   globalThis.fetch = (async () => new Response(JSON.stringify({ usuario: { status: 200, datos: { credits: 7 } }, registro: [] }), { status: 200, headers: { 'content-type': 'application/json' } })) as typeof fetch
@@ -110,7 +110,7 @@ test('la ficha de cada quien se guarda al leerla y se da sin preguntar al cobro'
 })
 
 test('deshacer pide el contrario exacto, y dos a la vez no pasan las dos', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   let llegaron = 0
   const fetchDeVerdad = globalThis.fetch
@@ -132,7 +132,7 @@ test('deshacer pide el contrario exacto, y dos a la vez no pasan las dos', async
 })
 
 test('el panel junta a los usuarios de todas las páginas de cada llave', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const pagina = (n: number) => ({ llaves: [{ id: 'L1', usuarios: { status: 200, datos: { total: 150, per_page: 100, users: n === 1 ? [{ external_id: 'a' }] : [{ external_id: 'b' }] } } }], cuentas: n === 1 ? { a: { email: 'a@x.mx' } } : { b: { email: 'b@x.mx' } } })
   const fetchDeVerdad = globalThis.fetch
@@ -148,7 +148,7 @@ test('el panel junta a los usuarios de todas las páginas de cada llave', async 
 })
 
 test('nadie sale en el panel sin su ficha: las de quien nunca se ha leído se leen antes de darlo', async (t) => {
-  const carpeta = mkdtempSync(join(tmpdir(), 'sloth-admin-'))
+  const carpeta = mkdtempSync(join(tmpdir(), 'lafabrica-admin-'))
   t.after(() => rmSync(carpeta, { recursive: true, force: true }))
   const panel = { llaves: [{ id: 'L1', usuarios: { status: 200, datos: { total: 2, per_page: 100, users: [{ external_id: 'a' }, { external_id: 'b' }] } } }], cuentas: {} }
   const fetchDeVerdad = globalThis.fetch

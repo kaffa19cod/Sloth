@@ -16,13 +16,13 @@ import tempfile
 import time
 from pathlib import Path
 
-from sloth import turno
+from lafabrica import turno
 
 TEMP = Path(tempfile.gettempdir())
 # Un render deja varios GB de temporales; con el disco lleno se cae todo (el render, los agentes y La Fábrica).
 DISCO_MINIMO_GB = 8
 # Las carpetas node_modules compartidas, una por plantilla y versión de su package-lock.
-MODULOS = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "sloth-modulos"
+MODULOS = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".cache") / "lafabrica-modulos"
 # Las cachés de webpack que se guardan por carpeta de módulos: Remotion hace una nueva (~210 MB) cada vez que cambia su
 # configuración y no borra nunca las viejas. En nuevo-12 llegaron a 27 (5.7 GB).
 CACHES_QUE_QUEDAN = 2
@@ -123,7 +123,7 @@ def _compartidos(estilo: str, plantilla: Path, vecinos: list[Path], casa: Path |
 def enlazar_modulos(raiz: Path, estilo: str, plantilla: Path, vecinos: list[Path] = (), casa: Path | None = None) -> None:
     """
     Que el proyecto tenga su `node_modules`: una unión (junction) a la carpeta que comparten todos los videos de la
-    plantilla, en %LOCALAPPDATA%/sloth-modulos/<estilo>-<huella>. Antes cada video copiaba el suyo (~1 GB): 14 videos
+    plantilla, en %LOCALAPPDATA%/lafabrica-modulos/<estilo>-<huella>. Antes cada video copiaba el suyo (~1 GB): 14 videos
     explicativos eran 17 GB. Si alguien lo borró para hacer espacio, se vuelve a enlazar. Un video con su propia carpeta
     completa se queda como está (La Fábrica la cambia por el enlace al liberar espacio, si su package-lock es el mismo).
     `vecinos`: node_modules de otros videos de donde copiarlo la primera vez, en vez de bajarlo.

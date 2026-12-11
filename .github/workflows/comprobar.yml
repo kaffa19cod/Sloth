@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         # La de macOS 12 sale en un Mac con Intel, con Electron 43 y Node 22: Electron 44 y Node 24 ya no abren ahí
-        # (SLOTH_MAC12, scripts/compilar.mjs).
+        # (FABRICA_MAC12, scripts/compilar.mjs).
         include:
           - { os: windows-latest, node: 24.18.0 }
           - { os: macos-15-intel, node: 24.18.0 }
@@ -63,8 +63,8 @@ jobs:
       # En Windows se arma y se ejecuta el NSIS real: empaquetar sin instalar no descubre fallos del extractor.
       - run: npm run compilar -- ${{ runner.os != 'Windows' && '--sin-instalador' || '' }}
         env:
-          SLOTH_MAC12: ${{ matrix.mac12 }}
-          SLOTH_TUYO: ${{ secrets.SLOTH_TUYO }}
+          FABRICA_MAC12: ${{ matrix.mac12 }}
+          FABRICA_TUYO: ${{ secrets.FABRICA_TUYO }}
           # Reproduce también los secretos vacíos que GitHub entrega cuando faltan.
           # Mac usa la firma ad hoc; esta comprobación no necesita credenciales.
           CSC_LINK: ''

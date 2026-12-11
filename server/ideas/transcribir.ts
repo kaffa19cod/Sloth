@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { esOutlier, idiomaDe, urlVertical } from '../../shared/ideas.ts'
 import type { Transcripcion, VideoYT } from '../../shared/types.ts'
 import { guardar } from '../disco.ts'
-import { rutaPythonSloth } from '../requisitos.ts'
+import { rutaPythonFabrica } from '../requisitos.ts'
 import type { Ctx } from './investigar.ts'
 import { dormir } from './navegador-investigacion.ts'
 import { enLineas } from './resumen.ts'
@@ -66,7 +66,7 @@ export async function transcribirVideos(carpeta: string, videos: VideoYT[], ctx:
       } catch {}
   if (marcadas) ctx.guardar?.()
 
-  const python = rutaPythonSloth()
+  const python = rutaPythonFabrica()
   const terminos = terminosDelNicho(videos)
   const faltan = videos.filter((v) => !existsSync(ruta(v.id)))
   const sinEnlace = faltan.filter((v) => v.red === 'instagram' && !enlaces.has(v.id)).length
@@ -104,7 +104,7 @@ export async function transcribirVideos(carpeta: string, videos: VideoYT[], ctx:
     marcar(v, t)
   }
 
-  const tmp = mkdtempSync(join(tmpdir(), 'sloth-transcribir-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'lafabrica-transcribir-'))
   let hechos = 0
   let sinVoz = 0
   let sinSubtitulos = 0
@@ -451,9 +451,9 @@ async function whisper(python: string, wavs: string[], ctx: CtxTranscribir, term
  * montaje final, no del guion. El mismo Whisper (o Parakeet) de la investigación; sin voz, la lista va vacía.
  */
 export async function transcribirArchivo(ruta: string, signal: AbortSignal): Promise<Segmento[]> {
-  const python = rutaPythonSloth()
+  const python = rutaPythonFabrica()
   if (!python) throw new Error('Falta el Python de La Fábrica para escuchar el video.')
-  const tmp = mkdtempSync(join(tmpdir(), 'sloth-capitulos-'))
+  const tmp = mkdtempSync(join(tmpdir(), 'lafabrica-capitulos-'))
   try {
     const wav = join(tmp, 'voz.wav')
     await lanzar('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', ruta, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', wav], signal, { plazo: 10 * 60_000 })

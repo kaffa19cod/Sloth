@@ -160,8 +160,8 @@ export function Ideas(props: {
       if (t) setTrabajando((ids) => (t.estado === 'trabajando' ? [...new Set([...ids, t.canalId])] : ids.filter((i) => i !== t.canalId)))
       else leerLista()
     }
-    addEventListener('sloth-ideas', on)
-    return () => removeEventListener('sloth-ideas', on)
+    addEventListener('lafabrica-ideas', on)
+    return () => removeEventListener('lafabrica-ideas', on)
   }, [])
 
   /** La entrevista: Claude pregunta en un hilo lo que no sabes poner, y lo va guardando en el canal. */
@@ -497,8 +497,8 @@ function CanalVista(props: {
       clearTimeout(espera.current)
       espera.current = setTimeout(() => ((ultima.current = Date.now()), leer()), p.trabajo.estado === 'trabajando' ? Math.max(0, falta) : 0)
     }
-    addEventListener('sloth-ideas', on)
-    return () => (removeEventListener('sloth-ideas', on), clearTimeout(espera.current))
+    addEventListener('lafabrica-ideas', on)
+    return () => (removeEventListener('lafabrica-ideas', on), clearTimeout(espera.current))
   }, [id])
 
   // El hilo que propone: al terminar su turno se vuelve a leer todo.

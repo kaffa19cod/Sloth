@@ -25,7 +25,7 @@ para un proveedor nuevo (`docs/internals/adding-a-provider.md`) y su adaptador d
   su llave, y la versión gratis no debe cobrar nada.
 - **Como en T3 Code, un solo servidor para todos los hilos.** Cada hilo es una sesión en su carpeta (`location`). Lo de
   cada hilo va en su sesión: las instrucciones de La Fábrica (`session.instructions.entry.put`), las reglas de permisos y su
-  navegador, un MCP con nombre propio (`sloth-<hilo>-playwright`, con `mcp.add`) que las reglas dejan usar solo a ese
+  navegador, un MCP con nombre propio (`lafabrica-<hilo>-playwright`, con `mcp.add`) que las reglas dejan usar solo a ese
   hilo. Un servidor por hilo chocaría en la base SQLite que comparten (T3 Code reintenta al arrancar por `SQLITE_BUSY`).
 - **Sus datos van en `data/opencode`** (las variables `XDG_*`), no en el OpenCode que tenga el usuario: OpenCode 2
   convierte la base de 1.x al abrirla, y no se debe tocar la suya. Sin formateadores, LSP ni copias de la carpeta del

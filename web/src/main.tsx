@@ -7,7 +7,7 @@ import { App } from './App'
 import { ConexionWeb } from './ConexionWeb'
 import { ErrorBoundary } from './ErrorBoundary'
 import { Recordatorio } from './Licencia'
-import { TraerSloth } from './Respaldo'
+import { TraerFabrica } from './Respaldo'
 import { VentanasRemotas } from './VentanasRemotas'
 import './styles.css'
 // Los temas (`temas.ts`): cada uno cambia la interfaz solo bajo su atributo en la raíz, que se pone antes de dibujar.
@@ -15,6 +15,13 @@ import './temas/cristal.css'
 import './temas/claro.css'
 import { aplicarTema } from './temas'
 import { Movimiento } from './Movimiento'
+
+// Lo que el navegador guardaba con el nombre de antes pasa al de ahora, una vez.
+for (const k of ['creador', 'cuentas']) {
+  const viejo = localStorage.getItem(`sloth-${k}`)
+  if (viejo !== null && localStorage.getItem(`lafabrica-${k}`) === null) localStorage.setItem(`lafabrica-${k}`, viejo)
+  localStorage.removeItem(`sloth-${k}`)
+}
 
 aplicarTema()
 
@@ -25,7 +32,7 @@ createRoot(document.getElementById('root')!).render(
     <Movimiento />
     {VENTA && COBRAR && <Recordatorio />}
     {/* Con la misma clave en otra computadora, ofrece traer lo de allá. */}
-    <TraerSloth />
+    <TraerFabrica />
     {/* Desde la web, si se pierde la conexión con la computadora. */}
     {enLaWeb && <ConexionWeb />}
     {/* Desde la web, los inicios de sesión que se abren en la pantalla de la computadora. */}

@@ -65,7 +65,7 @@ jobs:
       matrix:
         # Tres de Mac, cada una con su última versión en el cobro (docs/adr/0006): Intel, Apple Silicon y macOS 12.
         # La de macOS 12 sale en un Mac con Intel, con Electron 43 y Node 22: Electron 44 y Node 24 ya no abren ahí
-        # (SLOTH_MAC12, scripts/compilar.mjs).
+        # (FABRICA_MAC12, scripts/compilar.mjs).
         include:
           - { os: windows-latest, node: 24.18.0 }
           - { os: macos-15-intel, node: 24.18.0 }
@@ -87,8 +87,8 @@ jobs:
           VERSION: ${{ needs.version.outputs.version }}
       - run: npm run compilar
         env:
-          SLOTH_MAC12: ${{ matrix.mac12 }}
-          SLOTH_TUYO: ${{ secrets.SLOTH_TUYO }}
+          FABRICA_MAC12: ${{ matrix.mac12 }}
+          FABRICA_TUYO: ${{ secrets.FABRICA_TUYO }}
           # Solo a las de Mac: con el certificado de Apple, electron-builder también firmaba el de Windows, que no confía
           # en él, y la 0.4.0 y la 0.4.1 de Windows se quedaron sin poder actualizarse solas (scripts/compilar.mjs).
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.CSC_LINK || '' }}
@@ -104,7 +104,7 @@ jobs:
         run: node scripts/comprobar-instalacion.mjs
       - run: npm run publicar
         env:
-          SLOTH_MAC12: ${{ matrix.mac12 }}
+          FABRICA_MAC12: ${{ matrix.mac12 }}
           PUBLICAR: ${{ secrets.PUBLICAR }}
           PARA_TODOS: ${{ (inputs.para_todos || contains(github.event.head_commit.message, '[para todos]')) && '1' || '' }}
           # Para que el cobro sepa si la de Mac se abre a la primera.

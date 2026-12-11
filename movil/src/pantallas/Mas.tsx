@@ -6,7 +6,7 @@ import { versionDeLaApp } from '../actualizacion'
 import { olvidarConexion, useConexion } from '../conexion'
 import { Icono, type NombreIcono } from '../Icono'
 import type { Rutas } from '../rutas'
-import { apagar, useSloth } from '../sloth'
+import { apagar, useFabrica } from '../lafabrica'
 import { elegirModo } from '../modo'
 import { c, radio } from '../tema'
 import { Punto, Titulo } from '../ui'
@@ -14,7 +14,7 @@ import { Punto, Titulo } from '../ui'
 export function Mas() {
   const navigation = useNavigation<NativeStackNavigationProp<Rutas>>()
   const conexion = useConexion()
-  const { enLinea, sessions } = useSloth()
+  const { enLinea, sessions } = useFabrica()
   const trabajando = sessions.filter((x) => x.running).length
 
   function desconectar() {

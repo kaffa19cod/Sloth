@@ -7,7 +7,7 @@ Fecha: 2026-11-28
 Instalar un estilo de la tienda ya era de quien apoya: el cobro solo le da el paquete a esa persona. Pero al acabarse el
 apoyo, su card se cerraba (`Card.bloqueada`) y su skill se quedaba en el disco: en `<app>/skills`, enlazada en
 `~/.claude/skills`, donde la sigue usando Claude Code fuera de La Fábrica. Además, «O guárdalo como archivo» la sacaba a
-Descargas como `.sloth-estilo`, que se volvía a importar como un estilo propio, sin candado. También dejaban copias el
+Descargas como `.lafabrica-estilo`, que se volvía a importar como un estilo propio, sin candado. También dejaban copias el
 respaldo (ADR 0020) y `data/skills-tuyas` al ponerla al día o borrarla.
 
 El creador pidió que vivieran «en la RAM». Eso no se puede: Claude, Codex y los scripts de los estilos (Python,
@@ -37,5 +37,5 @@ también los que cada quien hace con «Nuevo estilo».
 - No es un candado completo. Mientras apoya, quien quiera puede copiar la carpeta, o pedirle al agente que la imprima.
   Si deja de apoyar y no vuelve a abrir La Fábrica, su skill sigue en `<app>/skills` hasta que la abra: para usarla fuera
   de La Fábrica tiene que saber dónde está. Una variante
-  hecha con «Nuevo estilo» a partir de uno de la comunidad es suya y no se cierra. Un `.sloth-estilo` que ya sacó antes
+  hecha con «Nuevo estilo» a partir de uno de la comunidad es suya y no se cierra. Un `.lafabrica-estilo` que ya sacó antes
   de esto se sigue importando.

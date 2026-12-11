@@ -12,7 +12,7 @@ if (!aviso) {
   process.exit(1)
 }
 const llave = (
-  process.env.SLOTH_ADMIN ||
+  process.env.FABRICA_ADMIN ||
   ['admin.txt', 'publicar.txt'].map((a) => join(process.env.APPDATA ?? '', 'lafabrica', 'licencias', a)).flatMap((r) => (existsSync(r) ? [readFileSync(r, 'utf8')] : []))[0] ||
   ''
 ).trim()

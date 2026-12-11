@@ -34,8 +34,8 @@ function preparar(t: { after(fn: () => void): void }) {
     db.close()
   })
   const miembro = (id: string, insignia: Miembro['insignia'] = null): Miembro => {
-    db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto) VALUES (?, ?, ?, '2026-11-01', '2026-11-01')").run(id, `SLOTH-${id}`, id)
-    return { id, clave: `SLOTH-${id}`, nombre: id, foto: null, creado: '2026-11-01', visto: '2026-11-01', creditos: 0, insignia }
+    db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto) VALUES (?, ?, ?, '2026-11-01', '2026-11-01')").run(id, `FABRICA-${id}`, id)
+    return { id, clave: `FABRICA-${id}`, nombre: id, foto: null, creado: '2026-11-01', visto: '2026-11-01', creditos: 0, insignia }
   }
   const estilo = (id: string, autor: string, aprobada: number) =>
     db.prepare("INSERT INTO publicaciones (id, autor, categoria, titulo, texto, adjuntos, creada, actividad, aprobada) VALUES (?, ?, 'estilos', ?, '', ?, ?, ?, ?)").run(
@@ -58,12 +58,12 @@ test('quien apoya puede instalar la tienda entera en un día sin quedar vigilado
   const { db, env, miembro, estilo } = preparar(t)
   miembro('ana')
   const beto = miembro('beto', 'apoya')
-  db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, estado, modo, creada) VALUES ('l-beto', 'SLOTH-beto', 'beto@example.com', 'mensual', 15, 'pagado', 'produccion', '2026-11-29')").run()
+  db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, estado, modo, creada) VALUES ('l-beto', 'FABRICA-beto', 'beto@example.com', 'mensual', 15, 'pagado', 'produccion', '2026-11-29')").run()
   const ids = Array.from({ length: 40 }, (_, i) => `e${String(i).padStart(2, '0')}`)
   for (const id of ids) estilo(id, 'ana', 1)
   // Como la app: un aviso por cada estilo que instala, desde su computadora.
   const instalar = (publicacion: string) =>
-    usos(new Request('https://x/', { method: 'POST', headers: { 'x-sloth-equipo': 'pc-beto' }, body: JSON.stringify({ usos: [{ publicacion, tipo: 'descarga' }] }) }), env, beto)
+    usos(new Request('https://x/', { method: 'POST', headers: { 'x-lafabrica-equipo': 'pc-beto' }, body: JSON.stringify({ usos: [{ publicacion, tipo: 'descarga' }] }) }), env, beto)
   for (const id of ids) assert.deepEqual(await instalar(id), { ok: true, contados: 1 })
   // Instalar otra vez el mismo en la misma computadora no suma.
   assert.deepEqual(await instalar('e00'), { ok: true, contados: 0 })

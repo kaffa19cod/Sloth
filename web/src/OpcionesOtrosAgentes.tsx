@@ -436,13 +436,13 @@ export function CuentaAgente({ p, aviso = false, onFalta }: { p: OtroAgente; avi
         </p>
       )}
       {!cuenta?.conectada && !espera && !pegando && o.como === 'ventana' && o.ayuda && !aviso && <p className="fila-extra muted small"><span>{o.ayuda}</span></p>}
-      {cuenta?.llavesSloth && !!cuenta.llavesSloth.de.length && !aviso && (
+      {cuenta?.llavesFabrica && !!cuenta.llavesFabrica.de.length && !aviso && (
         <div className="fila-extra pago">
           <span className="muted small">
-            Tienes en La Fábrica llaves de {cuenta.llavesSloth.de.join(', ')}.{' '}
-            {cuenta.llavesSloth.usar ? `${o.titulo} las usa, y lo que hagas con esos modelos se cobra por uso en ellas.` : `${o.titulo} no las ve: así no cobra en ellas sin que lo elijas.`}
+            Tienes en La Fábrica llaves de {cuenta.llavesFabrica.de.join(', ')}.{' '}
+            {cuenta.llavesFabrica.usar ? `${o.titulo} las usa, y lo que hagas con esos modelos se cobra por uso en ellas.` : `${o.titulo} no las ve: así no cobra en ellas sin que lo elijas.`}
           </span>
-          <Interruptor on={cuenta.llavesSloth.usar} disabled={c.ocupado} onCambiar={(usar) => void c.pedir(`/api/${p}/llaves`, { usar })} etiqueta="Usarlas en Pi" />
+          <Interruptor on={cuenta.llavesFabrica.usar} disabled={c.ocupado} onCambiar={(usar) => void c.pedir(`/api/${p}/llaves`, { usar })} etiqueta="Usarlas en Pi" />
         </div>
       )}
       <Fallo error={c.error || error || a?.error} />

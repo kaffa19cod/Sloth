@@ -700,8 +700,8 @@ export function mcpVoz(): Record<string, McpStdioServerConfig> {
   const aqui = dirname(fileURLToPath(import.meta.url))
   // Compilada (`scripts/compilar.mjs`), el servidor va en un solo archivo, server/index.mjs, y el MCP a su lado.
   const script = VENTA ? join(aqui, 'voz', 'mcp.mjs') : join(aqui, 'mcp.mjs')
-  if (!existsSync(script) || !process.env.SLOTH_URL) return {}
-  return { voz: { type: 'stdio', command: process.execPath, args: [script], env: { SLOTH_URL: process.env.SLOTH_URL } } }
+  if (!existsSync(script) || !process.env.FABRICA_URL) return {}
+  return { voz: { type: 'stdio', command: process.execPath, args: [script], env: { FABRICA_URL: process.env.FABRICA_URL } } }
 }
 
 /**

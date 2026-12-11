@@ -320,7 +320,7 @@ export function casaDe(skill: string, plantilla: string): string | undefined {
     return
   }
   const huella = createHash('sha1').update(lock).digest('hex').slice(0, 10)
-  return skill === 'video-el-diff' ? join(LOCAL, 'video-el-diff', 'modulos', huella) : join(LOCAL, 'sloth-modulos', `${skill}-${huella}`)
+  return skill === 'video-el-diff' ? join(LOCAL, 'video-el-diff', 'modulos', huella) : join(LOCAL, 'lafabrica-modulos', `${skill}-${huella}`)
 }
 
 /**
@@ -328,7 +328,7 @@ export function casaDe(skill: string, plantilla: string): string | undefined {
  * instalada y la del repo, que trabaja en `TRABAJO_DEV`), que no salen en las cards de esta.
  */
 function enlacesDeOtrasCopias(): string[] {
-  return [join(LOCAL, 'Programs', 'sloth', 'app', 'trabajo'), TRABAJO_DEV]
+  return [join(LOCAL, 'Programs', 'lafabrica', 'app', 'trabajo'), TRABAJO_DEV]
     .flatMap((raiz) => listar(raiz).flatMap((card) => listar(join(raiz, card)).map((v) => join(raiz, card, v, 'node_modules'))))
     .map(enlace)
     .filter((e): e is string => !!e)
@@ -336,7 +336,7 @@ function enlacesDeOtrasCopias(): string[] {
 }
 
 function casasCompartidas(): string[] {
-  return [join(LOCAL, 'sloth-modulos'), join(LOCAL, 'video-el-diff', 'modulos')].flatMap((d) => listar(d).map((n) => join(d, n)).filter(esCarpeta))
+  return [join(LOCAL, 'lafabrica-modulos'), join(LOCAL, 'video-el-diff', 'modulos')].flatMap((d) => listar(d).map((n) => join(d, n)).filter(esCarpeta))
 }
 
 /** Lo que instala un package-lock, sin la raíz (que cambia con package.json aunque el árbol no), en orden. */

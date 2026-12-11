@@ -7,15 +7,15 @@ import { join } from 'node:path'
 import { after, test } from 'node:test'
 import { WebSocket, WebSocketServer } from 'ws'
 import type { Celular } from '../shared/types.ts'
-import { cabecerasParaSloth, celular, direcciones, enlaceDe, llaveDe, mismaLlave } from './celular.ts'
+import { cabecerasParaFabrica, celular, direcciones, enlaceDe, llaveDe, mismaLlave } from './celular.ts'
 
 test('a La Fábrica le llega como un script de esta computadora: sin origen, sin llave y con su host', () => {
-  const h = cabecerasParaSloth(
+  const h = cabecerasParaFabrica(
     { host: '192.168.1.5:4849', origin: 'http://x', referer: 'http://x/', authorization: 'Bearer abc', 'sec-fetch-site': 'cross-site', range: 'bytes=0-', connection: 'keep-alive', 'x-a': ['1', '2'] },
     4848
   )
   assert.deepEqual(h, { host: '127.0.0.1:4848', range: 'bytes=0-', 'x-a': '1, 2' })
-  const ws = cabecerasParaSloth({ connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-key': 'k' }, 4848, true)
+  const ws = cabecerasParaFabrica({ connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-key': 'k' }, 4848, true)
   assert.equal(ws.upgrade, 'websocket')
   assert.equal(ws.connection, 'Upgrade')
 })
@@ -43,22 +43,22 @@ test('las direcciones de la casa van primero, luego Tailscale; las internas y la
 
 test('el QR lleva todas las direcciones y la llave', () => {
   const e = new URL(enlaceDe(['192.168.1.20', '100.1.1.1'], 4849, 'a-b_c'))
-  assert.equal(e.protocol, 'slothmovil:')
+  assert.equal(e.protocol, 'lafabricamovil:')
   assert.equal(e.searchParams.get('d'), '192.168.1.20:4849,100.1.1.1:4849')
   assert.equal(e.searchParams.get('llave'), 'a-b_c')
 })
 
-// De punta a punta: un La Fábrica de mentira que dice qué le llegó, y la puerta del celular delante.
-const app = mkdtempSync(join(tmpdir(), 'sloth-celular-'))
+// De punta a punta: una Fábrica de mentira que dice qué le llegó, y la puerta del celular delante.
+const app = mkdtempSync(join(tmpdir(), 'lafabrica-celular-'))
 const visto: { url?: string; headers?: IncomingMessage['headers']; cuerpo?: string } = {}
-const sloth = createServer(async (req: IncomingMessage, res: ServerResponse) => {
+const lafabrica = createServer(async (req: IncomingMessage, res: ServerResponse) => {
   let cuerpo = ''
   for await (const t of req) cuerpo += t
   Object.assign(visto, { url: req.url, headers: req.headers, cuerpo })
   res.writeHead(200, { 'content-type': 'application/json' }).end('{"ok":true}')
 })
 const wss = new WebSocketServer({ noServer: true })
-sloth.on('upgrade', (req, socket, head) => {
+lafabrica.on('upgrade', (req, socket, head) => {
   if (req.headers.host?.startsWith('127.0.0.1:') && !req.headers.origin) wss.handleUpgrade(req, socket, head, (ws) => ws.on('message', (m) => ws.send(`eco ${m}`)))
   else socket.destroy()
 })
@@ -68,22 +68,22 @@ sloth.on('upgrade', (req, socket, head) => {
  */
 async function conSiguienteLibre(): Promise<number> {
   for (;;) {
-    await new Promise<void>((ok) => sloth.listen(0, '127.0.0.1', ok))
-    const p = (sloth.address() as AddressInfo).port
+    await new Promise<void>((ok) => lafabrica.listen(0, '127.0.0.1', ok))
+    const p = (lafabrica.address() as AddressInfo).port
     const prueba = createServer()
     const libre = await new Promise<boolean>((ok) => prueba.once('error', () => ok(false)).listen(p + 1, '0.0.0.0', () => ok(true)))
     if (libre) {
       await new Promise((ok) => prueba.close(ok))
       return p
     }
-    await new Promise((ok) => sloth.close(ok))
+    await new Promise((ok) => lafabrica.close(ok))
   }
 }
 const puerto = await conSiguienteLibre()
 const puerta = celular({ app, puerto, version: '9.9.9' })
 after(async () => {
   await pedirLocal('/api/celular', { activo: false })
-  sloth.close()
+  lafabrica.close()
   rmSync(app, { recursive: true, force: true })
 })
 
@@ -112,7 +112,7 @@ test('encendida, solo deja pasar con la llave y reenvía /api a La Fábrica', as
   assert.equal((await fetch(`${base}/api/state`, { headers: { authorization: 'Bearer otra' } })).status, 401)
 
   const hola = await (await fetch(`${base}/api/celular/hola?llave=${e.llave}`)).json()
-  assert.equal(hola.sloth, true)
+  assert.equal(hola.lafabrica, true)
   assert.equal(hola.version, '9.9.9')
 
   // La ventana de La Fábrica es la única que la apaga o cambia la llave.

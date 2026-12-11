@@ -139,9 +139,9 @@ function esbuildDe(folder: string): Promise<any> {
 const REMOTION = `
 export * from 'remotion'
 const g = globalThis
-export const registerRoot = (raiz) => { g.__slothRaiz = raiz }
-export const Composition = (props) => { (g.__slothComposiciones ??= []).push(props); return null }
-export const Still = (props) => { (g.__slothComposiciones ??= []).push({ ...props, durationInFrames: 1, fps: 30, still: true }); return null }
+export const registerRoot = (raiz) => { g.__lafabricaRaiz = raiz }
+export const Composition = (props) => { (g.__lafabricaComposiciones ??= []).push(props); return null }
+export const Still = (props) => { (g.__lafabricaComposiciones ??= []).push({ ...props, durationInFrames: 1, fps: 30, still: true }); return null }
 export const Folder = ({ children }) => children
 `
 
@@ -149,19 +149,19 @@ export const Folder = ({ children }) => children
 async function contexto(m: Motor) {
   const esbuild = await esbuildDe(m.folder)
   const plugin = {
-    name: 'sloth-motor',
+    name: 'lafabrica-motor',
     setup(b: any) {
-      b.onResolve({ filter: /^sloth:raiz$/ }, () => ({ path: m.entrada }))
+      b.onResolve({ filter: /^lafabrica:raiz$/ }, () => ({ path: m.entrada }))
       // El `remotion` del proyecto pasa por la página; el de las librerías y el de la propia página, no.
       b.onResolve({ filter: /^remotion$/ }, (args: any) =>
-        args.namespace === 'sloth' || /[\\/]node_modules[\\/]/.test(args.importer) ? undefined : { path: 'remotion', namespace: 'sloth' }
+        args.namespace === 'lafabrica' || /[\\/]node_modules[\\/]/.test(args.importer) ? undefined : { path: 'remotion', namespace: 'lafabrica' }
       )
-      b.onLoad({ filter: /.*/, namespace: 'sloth' }, () => ({ contents: REMOTION, resolveDir: m.folder, loader: 'js' }))
+      b.onLoad({ filter: /.*/, namespace: 'lafabrica' }, () => ({ contents: REMOTION, resolveDir: m.folder, loader: 'js' }))
     }
   }
   const imagenes = Object.fromEntries(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.woff', '.woff2', '.ttf', '.otf'].map((e) => [e, 'dataurl']))
   return esbuild.context({
-    stdin: { contents: readFileSync(PAGINA, 'utf8'), resolveDir: m.folder, sourcefile: 'sloth-motor.jsx', loader: 'jsx' },
+    stdin: { contents: readFileSync(PAGINA, 'utf8'), resolveDir: m.folder, sourcefile: 'lafabrica-motor.jsx', loader: 'jsx' },
     absWorkingDir: m.folder,
     bundle: true,
     write: false,

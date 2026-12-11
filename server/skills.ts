@@ -12,7 +12,7 @@ import { cambiosDe, nombreCopia, respaldar, restaurar } from './originales.ts'
 /**
  * Donde los agentes buscan las skills. En la app que se vende, ~/.claude/skills, donde las enlaza `enlazarSkills`. Desde
  * el repo, las del repo: su Claude tiene su propia configuración (`configClaudeDev`) y no toca ~/.claude, que es de
- * La Fábrica instalada en esta computadora; así esa funciona igual que en la de cualquier cliente. `SLOTH_SKILLS`, si ya viene
+ * La Fábrica instalada en esta computadora; así esa funciona igual que en la de cualquier cliente. `FABRICA_SKILLS`, si ya viene
  * puesta, manda (las pruebas imitan así la app que se vende).
  */
 /** Donde la app que se vende enlaza sus skills (`enlazarSkills`, `enlazarSkillsCodex`): la carpeta de Claude del usuario. */
@@ -22,7 +22,7 @@ const CASA = join(homedir(), '.claude', 'skills')
  * comunidad, que no se enlazan donde las buscan los agentes (ADR 0030): La Fábrica les da su ruta (`skillRef`).
  */
 const DE_LA_APP = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
-export const SKILLS = process.env.SLOTH_SKILLS || (VENTA ? CASA : DE_LA_APP)
+export const SKILLS = process.env.FABRICA_SKILLS || (VENTA ? CASA : DE_LA_APP)
 
 /**
  * Las skills de los estilos instalados de la comunidad (`origen.publicacion` en `data/tus-cards.json`). No se enlazan en
@@ -221,7 +221,7 @@ export function conSkill(text: string, skill?: SkillRef): string {
 }
 
 /** En la app que se vende, las skills como las trae esta versión (`server/originales.ts`). En el repo no hay. */
-const ORIGINALES = process.env.SLOTH_SKILLS_ORIGINALES
+const ORIGINALES = process.env.FABRICA_SKILLS_ORIGINALES
 
 /**
  * Las skills de una card que tienen original: la suya y las bases que nombra su SKILL.md (video-base, modelos-3d), que

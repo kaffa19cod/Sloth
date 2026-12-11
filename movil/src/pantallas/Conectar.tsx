@@ -105,7 +105,7 @@ export function Conectar({ error: errorDeFuera }: { error?: string }) {
                 keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'url'}
               />
               <Text style={s.etiqueta}>Llave (con «Copiar el enlace» también vale el enlace entero)</Text>
-              <TextInput style={s.campo} value={llave} onChangeText={setLlave} placeholder="La llave o el enlace slothmovil://…" placeholderTextColor={c.muted} autoCapitalize="none" autoCorrect={false} />
+              <TextInput style={s.campo} value={llave} onChangeText={setLlave} placeholder="La llave o el enlace lafabricamovil://…" placeholderTextColor={c.muted} autoCapitalize="none" autoCorrect={false} />
               <Boton
                 texto="Conectar"
                 tipo="primario"

@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-SKILLS = Path(os.environ["SLOTH_SKILLS"]) if os.environ.get("SLOTH_SKILLS") else SKILL.parent
+SKILLS = Path(os.environ["FABRICA_SKILLS"]) if os.environ.get("FABRICA_SKILLS") else SKILL.parent
 BASE = SKILLS / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
 import portada_ia  # noqa: E402  (pedir, con_chatgpt, con_flow y Falla: el mismo camino que la portada)

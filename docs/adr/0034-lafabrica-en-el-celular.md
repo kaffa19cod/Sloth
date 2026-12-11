@@ -36,7 +36,7 @@ ahí, con el teléfono caliente y la batería en minutos, y solo en Android.
   Reenvía `/api` y `/ws` a La Fábrica como un script de esta computadora; la interfaz de escritorio y `/api/celular` no
   pasan, así que el celular no se puede apagar ni cambiar la llave. Cambiar la llave desconecta a los que tenían la
   de antes. Treinta intentos fallidos en 10 minutos desde una dirección y deja de contestarle un rato.
-- **El QR es un enlace** (`slothmovil://conectar?d=<ip:puerto>,…&llave=…`): lo lee la app, y la cámara del celular
+- **El QR es un enlace** (`lafabricamovil://conectar?d=<ip:puerto>,…&llave=…`): lo lee la app, y la cámara del celular
   también abre la app con él. Lleva todas las direcciones de la computadora (la de casa primero, luego Tailscale) y la
   app se queda con la primera que contesta. Fuera de casa funciona con una red privada como Tailscale; La Fábrica no abre
   nada a internet.

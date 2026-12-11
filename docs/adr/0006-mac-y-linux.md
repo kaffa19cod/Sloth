@@ -20,8 +20,8 @@ con macOS 12 (cada uno con su `.zip`, con el que se actualiza) y un AppImage par
 `/descargar`, `/descargar?so=mac` (que deja elegir entre las de Mac), `/descargar?so=mac-arm64`,
 `/descargar?so=mac12` y `/descargar?so=linux`.
 
-- **Tus datos.** Un `.app` y un AppImage no se pueden escribir: el servidor viaja en `resources/sloth` y la app lo copia
-  al estrenar cada versión a `~/Library/Application Support/La Fábrica` (Mac) o `~/.local/share/sloth` (Linux), donde viven
+- **Tus datos.** Un `.app` y un AppImage no se pueden escribir: el servidor viaja en `resources/lafabrica` y la app lo copia
+  al estrenar cada versión a `~/Library/Application Support/La Fábrica` (Mac) o `~/.local/share/lafabrica` (Linux), donde viven
   también `data`, `trabajo` y `skills`, igual que en `app\` en Windows (`prepararApp` en electron/main.ts).
 - **%APPDATA%.** Fuera de Windows, scripts/start.mjs lo pone en `~/Library/Application Support` o `~/.config`: el
   servidor, los agentes y los scripts de las skills buscan ahí el Python de La Fábrica y sus modelos igual en los tres.
@@ -67,7 +67,7 @@ con macOS 12 (cada uno con su `.zip`, con el que se actualiza) y un AppImage par
   2027: entonces la de Intel saldrá de la de ARM o será universal.
 - La de macOS 12 (Monterey), desde el 5-nov-2026: Electron 44 y Node 24 ya no abren ahí («requiere macOS 13.0»), así
   que sale aparte con Electron 43 (`ELECTRON_MAC12` en scripts/compilar.mjs) y Node 22, en `macos-15-intel` con
-  `SLOTH_MAC12=1`. Solo de Intel: todo Mac con Apple Silicon llega a macOS 13. Es otro sistema en el cobro (`mac12`,
+  `FABRICA_MAC12=1`. Solo de Intel: todo Mac con Apple Silicon llega a macOS 13. Es otro sistema en el cobro (`mac12`,
   `La Fábrica-<versión>-mac12-x64.dmg`, su canal `latest-mac12` y `latest-mac12-mac.yml`), para que nunca se actualice a la de
   Intel, que ahí no abre. El servidor se arma para Node 22 y `comprobar.yml` corre las pruebas con él. Cada vez que se
   abre, un aviso a pantalla completa (`web/src/AvisoMacViejo.tsx`) dice que es probable que algunas funciones no anden:

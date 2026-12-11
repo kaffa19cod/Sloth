@@ -9,7 +9,7 @@ import { cuerpo, json as enviar } from './http.ts'
 
 /**
  * Los modelos 3D de la comunidad, en esta computadora (ADR 0031). «Compartir», en la ficha de un modelo tuyo de «Modelos
- * 3D» (o «Compartir todos»), lo empaqueta (un paquete `.fabrica-modelo`; el tipo interno sigue siendo `application/x-sloth-modelo`), sube su foto y lo publica en la sección Modelos 3D de la
+ * 3D» (o «Compartir todos»), lo empaqueta (un paquete `.fabrica-modelo`; el tipo interno sigue siendo `application/x-lafabrica-modelo`), sube su foto y lo publica en la sección Modelos 3D de la
  * comunidad, donde sale cuando el creador lo aprueba (`licencias/src/comunidad.ts`). Para verlo ahí, la app manda antes el
  * modelo quieto en su foto como `.glb` (lo exporta su visor, `web/src/exportarGlb.ts`) y se gira en la publicación; sin
  * él (sin visor, o si no salió), va su vuelta en video, como antes. Quien apoya los instala uno a uno o todos de una vez.
@@ -25,7 +25,7 @@ import { cuerpo, json as enviar } from './http.ts'
  *   `DE_UNA` por petición (`/comunidad/modelos/paquetes`), no uno por petición.
  * - La sección de la comunidad se lee al abrir «Modelos 3D» y vale `CATALOGO` (el cobro la arma una vez para todos).
  *
- * Los agentes los usan como los de su biblioteca: `modelos.py buscar` y `usar` le preguntan a La Fábrica (`SLOTH_URL`), y
+ * Los agentes los usan como los de su biblioteca: `modelos.py buscar` y `usar` le preguntan a La Fábrica (`FABRICA_URL`), y
  * `usar` copia el modelo al proyecto del video, que lo necesita para renderizar. Esas copias se quedan, como los videos.
  * `guardar` no mete en tu biblioteca uno de la comunidad.
  *
@@ -45,7 +45,7 @@ import { cuerpo, json as enviar } from './http.ts'
  *   los instalados y los archivos de uno (en base64). Sin apoyo no hay fichas (solo los ids `cerrados`) y los archivos dan 402.
  */
 
-export const TIPO = 'application/x-sloth-modelo'
+export const TIPO = 'application/x-lafabrica-modelo'
 export const FORMATO = 1
 /** Lo más que pesa un paquete ya comprimido (lo mismo topa el Worker) y lo que ocupa abierto. */
 export const PESO = 10 * 1024 * 1024
@@ -106,7 +106,7 @@ export interface Pieza {
 interface Manifiesto {
   formato: number
   /** La versión de La Fábrica donde se compartió. */
-  sloth: string
+  lafabrica: string
   /** El que se comparte; los demás son los que usa. */
   id: string
   modelos: { id: string; ficha: Ficha; archivos: { ruta: string; bytes: number }[] }[]
@@ -159,7 +159,7 @@ function comprobar(p: Pieza, ids: Set<string>, plantilla: Set<string>) {
 }
 
 /** Un modelo de tu biblioteca (`<biblioteca>/modelos/<id>`) y los que usa, en un paquete. El que se comparte va primero. */
-export function empaquetar(biblioteca: string, id: string, sloth: string): { paquete: Buffer; piezas: Pieza[] } {
+export function empaquetar(biblioteca: string, id: string, lafabrica: string): { paquete: Buffer; piezas: Pieza[] } {
   const plantilla = deLaPlantilla(biblioteca)
   const piezas: Pieza[] = []
   const junta = (x: string, de?: string) => {
@@ -185,7 +185,7 @@ export function empaquetar(biblioteca: string, id: string, sloth: string): { paq
   if (rutas.length > MAX_ARCHIVOS) throw new ModeloMalo(`Lleva ${rutas.length} archivos; un modelo lleva hasta ${MAX_ARCHIVOS}.`)
   const manifiesto: Manifiesto = {
     formato: FORMATO,
-    sloth,
+    lafabrica,
     id,
     modelos: piezas.map((p) => ({ id: p.id, ficha: p.ficha, archivos: [...p.archivos].map(([ruta, b]) => ({ ruta, bytes: b.length })) }))
   }
@@ -333,7 +333,7 @@ export function modelos3dComunidad(o: {
   app: string
   /** La skill `modelos-3d`, la biblioteca de esta computadora. */
   biblioteca: string
-  sloth: string
+  lafabrica: string
   /** Si esta computadora ya no apoya (la del creador, nunca). */
   sinApoyo(): boolean
   /** Una petición al Worker, con quién eres (`nube` de `server/comunidad.ts`). */
@@ -505,7 +505,7 @@ export function modelos3dComunidad(o: {
   }
 
   async function compartir(id: string, texto?: unknown, glb?: unknown): Promise<PublicacionComunidad> {
-    const { paquete, piezas } = empaquetar(o.biblioteca, id, o.sloth)
+    const { paquete, piezas } = empaquetar(o.biblioteca, id, o.lafabrica)
     const carpeta = join(o.biblioteca, 'modelos', id)
     const vista = join(carpeta, 'vista.webp')
     if (!existsSync(vista)) throw new ModeloMalo('A este modelo aún le falta su foto: espera a que salga y vuelve a intentarlo.')

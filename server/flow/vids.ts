@@ -63,12 +63,12 @@ async function entrar(page: Page, archivo: string | undefined): Promise<string> 
 }
 
 /**
- * Marca con `data-sloth` los botones visibles que no lo estaban: así se halla el que abre un clic sin leer su texto. Los
+ * Marca con `data-lafabrica` los botones visibles que no lo estaban: así se halla el que abre un clic sin leer su texto. Los
  * evaluados van sin funciones con nombre: tsx les pone `__name`, que en la página no existe.
  */
 const marcarVisibles = (page: Page, marca: string) =>
   page.evaluate((m) => {
-    for (const b of document.querySelectorAll('button')) if (b.getBoundingClientRect().width > 0 && !b.dataset.sloth) b.dataset.sloth = m
+    for (const b of document.querySelectorAll('button')) if (b.getBoundingClientRect().width > 0 && !b.dataset.lafabrica) b.dataset.lafabrica = m
   }, marca)
 
 /**
@@ -81,7 +81,7 @@ async function subir(page: Page, ruta: string, n: number) {
   await marcarVisibles(page, 'antes')
   await page.locator('.videoGenCreationViewFileInputsInputSelectButton').first().click({ force: true, timeout: 10_000 })
   await page.waitForTimeout(1200)
-  const nuevos = page.locator('button:not([data-sloth]):visible')
+  const nuevos = page.locator('button:not([data-lafabrica]):visible')
   if ((await nuevos.count()) < 2) throw new Error('Google Vids no enseñó de dónde subir la imagen. No se generó nada.')
   const eleccion = page.waitForEvent('filechooser', { timeout: 20_000 })
   await nuevos.last().click({ timeout: 10_000 })
@@ -91,12 +91,12 @@ async function subir(page: Page, ruta: string, n: number) {
     throw new Error(`Google Vids no dejó subir la referencia ${ruta}. No se generó nada.`)
   })
   const ext = extname(ruta).toLowerCase()
-  await selector.setFiles({ name: `sloth-${randomBytes(4).toString('hex')}${ext}`, mimeType: ext === '.png' ? 'image/png' : 'image/jpeg', buffer: readFileSync(ruta) })
+  await selector.setFiles({ name: `lafabrica-${randomBytes(4).toString('hex')}${ext}`, mimeType: ext === '.png' ? 'image/png' : 'image/jpeg', buffer: readFileSync(ruta) })
   const entro = await page
     .waitForFunction((k) => document.querySelectorAll('.promptTextAreaPromptRichTextInputInternal .appsElementsRichTextInputInputChip').length >= k, n, { timeout: 60_000 })
     .then(() => true, () => false)
   if (!entro) throw new Error(`Google Vids no tomó la referencia ${ruta}. No se generó nada.`)
-  await page.evaluate(() => document.querySelectorAll('[data-sloth]').forEach((b) => delete (b as HTMLElement).dataset.sloth))
+  await page.evaluate(() => document.querySelectorAll('[data-lafabrica]').forEach((b) => delete (b as HTMLElement).dataset.lafabrica))
 }
 
 /** Elige la orientación y la duración en el menú de la generación, y comprueba lo que dice su botón. Lo cierra. */

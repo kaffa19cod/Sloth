@@ -35,12 +35,12 @@ function base() {
 test('cinco computadoras que piden a la vez con la misma clave: solo entran dos', async () => {
   const { env } = base()
   const ahora = Date.now()
-  const entran = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((x) => recordarEquipo(env, 'SLOTH-AAAA-AAAA-AAAA-AAAA', `compu-${x}-123`, ahora)))
+  const entran = await Promise.all(['a', 'b', 'c', 'd', 'e'].map((x) => recordarEquipo(env, 'FABRICA-AAAA-AAAA-AAAA-AAAA', `compu-${x}-123`, ahora)))
   assert.equal(entran.filter(Boolean).length, 2)
-  assert.equal(await recordarEquipo(env, 'SLOTH-AAAA-AAAA-AAAA-AAAA', 'compu-a-123', ahora + 1000), true, 'una que ya estaba sigue entrando')
-  assert.equal(await recordarEquipo(env, 'SLOTH-AAAA-AAAA-AAAA-AAAA', 'compu-f-123', ahora + 1000), false)
+  assert.equal(await recordarEquipo(env, 'FABRICA-AAAA-AAAA-AAAA-AAAA', 'compu-a-123', ahora + 1000), true, 'una que ya estaba sigue entrando')
+  assert.equal(await recordarEquipo(env, 'FABRICA-AAAA-AAAA-AAAA-AAAA', 'compu-f-123', ahora + 1000), false)
   // Pasado un mes sin verse, la de antes deja su lugar.
-  assert.equal(await recordarEquipo(env, 'SLOTH-AAAA-AAAA-AAAA-AAAA', 'compu-f-123', ahora + 31 * 864e5), true)
+  assert.equal(await recordarEquipo(env, 'FABRICA-AAAA-AAAA-AAAA-AAAA', 'compu-f-123', ahora + 31 * 864e5), true)
 })
 
 test('el paquete de un estilo lo baja quien lo trae de adjunto, no quien escribió su llave en el nombre', async () => {
@@ -66,7 +66,7 @@ test('armar 300 publicaciones de una vez (la tienda) no pasa del tope de D1', as
     db.prepare("INSERT INTO publicaciones (id, autor, categoria, titulo, texto, creada, actividad) VALUES (?, 'autor', 'estilos', 't', 't', '2026-11-01', '2026-11-01')").run(`p${i}`)
   db.prepare("INSERT INTO likes (publicacion, miembro) VALUES ('p250', 'yo')").run()
   const filas = db.prepare('SELECT * FROM publicaciones ORDER BY id').all() as never[]
-  const pubs = await armar(env, { id: 'yo', clave: 'SLOTH-AAAA-AAAA-AAAA-AAAA' } as never, filas)
+  const pubs = await armar(env, { id: 'yo', clave: 'FABRICA-AAAA-AAAA-AAAA-AAAA' } as never, filas)
   assert.equal(pubs.length, 300)
   assert.deepEqual(pubs.filter((p) => p.megusta).map((p) => p.id), ['p250'])
 })
@@ -80,10 +80,10 @@ test('tres cuentas recién hechas no ocultan nada, y lo del creador no se oculta
   const pedir = (ruta: string, cabeceras: Record<string, string>, cuerpo?: unknown) =>
     worker.fetch(new Request(`https://cobro.x${ruta}`, { method: cuerpo ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...cabeceras }, ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {}) }), env, ctx)
   const cuenta = (n: number) => {
-    const clave = `SLOTH-${'ABCDEFGHJK'[n].repeat(4)}-AAAA-AAAA-AAAA`
+    const clave = `FABRICA-${'ABCDEFGHJK'[n].repeat(4)}-AAAA-AAAA-AAAA`
     db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES (?, ?, ?, 'gratis', 0, 0, 'gratis', '2026-11-01', 'produccion')").run(clave, clave, `c${n}@x.mx`)
     db.prepare('INSERT INTO equipos (clave, equipo, visto) VALUES (?, ?, ?)').run(clave, equipo, new Date().toISOString())
-    return { 'x-sloth-clave': clave, 'x-sloth-equipo': equipo }
+    return { 'x-lafabrica-clave': clave, 'x-lafabrica-equipo': equipo }
   }
   const autora = cuenta(0)
   assert.equal((await pedir('/comunidad', autora)).status, 200)
@@ -92,7 +92,7 @@ test('tres cuentas recién hechas no ocultan nada, y lo del creador no se oculta
   const idDe = (clave: string) => (db.prepare('SELECT id FROM miembros WHERE clave = ?').get(clave) as { id: string }).id
   const pub = (id: string, autor: string) =>
     db.prepare("INSERT INTO publicaciones (id, autor, categoria, titulo, texto, creada, actividad) VALUES (?, ?, 'general', 't', 't', '2026-11-01', '2026-11-01')").run(id, autor)
-  pub('suya', idDe(autora['x-sloth-clave']))
+  pub('suya', idDe(autora['x-lafabrica-clave']))
   pub('anuncio', idDe('admin'))
   const reportes = (id: string) => (db.prepare('SELECT reportes FROM publicaciones WHERE id = ?').get(id) as { reportes: number }).reportes
   const reportan = []

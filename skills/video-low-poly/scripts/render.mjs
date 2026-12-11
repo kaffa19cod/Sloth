@@ -16,7 +16,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const SKILL = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const BASE = process.env.SLOTH_SKILLS ? join(process.env.SLOTH_SKILLS, 'video-base', 'scripts') : join(SKILL, '..', 'video-base', 'scripts')
+const BASE = process.env.FABRICA_SKILLS ? join(process.env.FABRICA_SKILLS, 'video-base', 'scripts') : join(SKILL, '..', 'video-base', 'scripts')
 const url = (p) => 'file://' + p.replaceAll('\\', '/')
 const { opciones, uso } = await import(url(join(BASE, 'ffmpeg.mjs')))
 const { renderizarKit } = await import(url(join(BASE, 'render-kit.mjs')))

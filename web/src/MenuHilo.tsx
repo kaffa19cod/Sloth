@@ -1,7 +1,7 @@
 import { memo, type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import type { AvanceCorto, Card, SessionMeta } from '../../shared/types'
 import { VENTA } from '../../shared/venta'
-import { ActualizarSloth } from './Actualizar'
+import { ActualizarFabrica } from './Actualizar'
 import { api } from './api'
 import { TituloDeFila, vistaDeVideo, type Vista } from './Barra'
 import { Icon } from './Composer'
@@ -334,7 +334,7 @@ export function Pie({ running, connected, enOpciones, fallo, plegada, onOpciones
       </button>
       {VENTA ? (
         <>
-          <ActualizarSloth />
+          <ActualizarFabrica />
           {!connected && yaConecto.current && <span className="muted small pie-nota">Reconectando…</span>}
         </>
       ) : (

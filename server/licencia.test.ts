@@ -9,7 +9,7 @@ import test from 'node:test'
 import { equipoDeEstaComputadora, licencia, sinApoyoCon } from './licencia.ts'
 
 test('saber qué computadora es no detiene el arranque, y quien lo necesita espera a saberlo', async (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-licencia-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-licencia-'))
   t.after(() => rmSync(app, { recursive: true, force: true }))
   const lanzar = t.mock.method(proceso, 'execFileSync')
   syncBuiltinESMExports()
@@ -20,11 +20,11 @@ test('saber qué computadora es no detiene el arranque, y quien lo necesita espe
 })
 
 test('al abrir con lo guardado ya vencido, la credencial espera a lo que diga el cobro: quien apoya no pregunta por lo nuevo sin su clave', async (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-licencia-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-licencia-'))
   t.after(() => rmSync(app, { recursive: true, force: true }))
   mkdirSync(join(app, 'data'))
   // Una semana sin abrir La Fábrica: la clave sigue ahí, pero lo que firmó el cobro ya no vale.
-  writeFileSync(join(app, 'data', 'licencia.json'), JSON.stringify({ clave: 'SLOTH-AAAA-BBBB-CCCC-DDDD' }))
+  writeFileSync(join(app, 'data', 'licencia.json'), JSON.stringify({ clave: 'FABRICA-AAAA-BBBB-CCCC-DDDD' }))
   let contestar = (_: Response) => {}
   let pedidas = 0
   t.mock.method(globalThis, 'fetch', () => (pedidas++, new Promise<Response>((ok) => (contestar = ok))))
@@ -51,10 +51,10 @@ test('los estilos instalados de la comunidad se cierran cuando el cobro dice que
 })
 
 test('avisa que ya no se apoya solo cuando contesta la primera pregunta al cobro, y una vez', async (t) => {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-licencia-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-licencia-'))
   t.after(() => rmSync(app, { recursive: true, force: true }))
   mkdirSync(join(app, 'data'))
-  writeFileSync(join(app, 'data', 'licencia.json'), JSON.stringify({ clave: 'SLOTH-AAAA-BBBB-CCCC-DDDD' }))
+  writeFileSync(join(app, 'data', 'licencia.json'), JSON.stringify({ clave: 'FABRICA-AAAA-BBBB-CCCC-DDDD' }))
   let contestar = (_: Response) => {}
   let pedidas = 0
   t.mock.method(globalThis, 'fetch', () => (pedidas++, new Promise<Response>((ok) => (contestar = ok))))
@@ -72,5 +72,5 @@ test('avisa que ya no se apoya solo cuando contesta la primera pregunta al cobro
 test('en Windows, el equipo sigue saliendo del MachineGuid: si cambia, ninguna licencia vale', { skip: process.platform !== 'win32' }, async () => {
   const salida = execFileSync('reg', ['query', 'HKLM\\SOFTWARE\\Microsoft\\Cryptography', '/v', 'MachineGuid'], { encoding: 'utf8', windowsHide: true })
   const guid = /MachineGuid\s+REG_SZ\s+(\S+)/.exec(salida)![1]
-  assert.equal(await equipoDeEstaComputadora(), createHash('sha256').update(`sloth:${guid}`).digest('hex').slice(0, 32))
+  assert.equal(await equipoDeEstaComputadora(), createHash('sha256').update(`lafabrica:${guid}`).digest('hex').slice(0, 32))
 })

@@ -169,7 +169,7 @@
     </g>
 
     <!-- La Fábrica de reguetonero: gorra, lentes oscuros, cadena de oro con su martillito y el martillo en la mano -->
-    <g id="sloth-perreo">
+    <g id="lafabrica-perreo">
       <path d="M150 412 C 168 560 344 560 362 412" fill="none" stroke="#171719" stroke-width="30" stroke-linecap="round"/>
       <path d="M150 412 C 168 560 344 560 362 412" fill="none" stroke="#e8a33d" stroke-width="15" stroke-linecap="round" stroke-dasharray=".1 21"/>
       <use href="#cara"/>
@@ -336,7 +336,7 @@
           <rect x="560" y="536" width="360" height="60" fill="#e8a33d" fill-opacity=".55"/>
         </g>
         <g class="dj">
-          <g transform="translate(740 436) scale(.42) translate(-256 -265)"><use href="#sloth-perreo"/></g>
+          <g transform="translate(740 436) scale(.42) translate(-256 -265)"><use href="#lafabrica-perreo"/></g>
         </g>
         <rect class="barrido-i izq" x="560" y="236" width="40" height="360" fill="url(#estelaScan)"/>
       </g>
@@ -495,7 +495,7 @@
     <use href="#panel"/>
     <g clip-path="url(#clipPanel)">
       <g clip-path="url(#clipVentana)">
-        <g class="ventana-sloth"></g>
+        <g class="ventana-lafabrica"></g>
         <g class="ventana-cristal"></g>
         <g class="trozos"></g>
         <g class="grietas-v"></g>
@@ -558,8 +558,8 @@ const NS = 'http://www.w3.org/2000/svg';
 const svg = document.getElementById('lienzo');
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Dentro de La Fábrica (web/src/Novedades.tsx, en un iframe): el final cierra la guía en vez de volver a empezar.
-const enSloth = window.parent !== window;
-const cerrarGuia = () => parent.postMessage('sloth-novedades-cerrar', location.origin);
+const enFabrica = window.parent !== window;
+const cerrarGuia = () => parent.postMessage('lafabrica-novedades-cerrar', location.origin);
 const escenas = [...svg.querySelectorAll('.escena')];
 const N = escenas.length, FIN = N - 1;
 const C = { amber: '#e8a33d', amber2: '#f4b04a', ok: '#8fc177', bad: '#e06c55', text: '#ede6d6', muted: '#9a907f', line: '#2e2a24', crema: '#f2e7cf', p2: '#221f1b' };
@@ -739,7 +739,7 @@ addEventListener('message', (ev) => {
 });
 function ahora() {
   if (tYT !== null) return pausaYT ? tYT : tYT + (performance.now() - tYTen) / 1000;
-  return YT_DESDE + Math.max(0, (performance.now() - inicioPagina) / 1000 - (enSloth ? 1.5 : 0));
+  return YT_DESDE + Math.max(0, (performance.now() - inicioPagina) / 1000 - (enFabrica ? 1.5 : 0));
 }
 const compas = () => (ahora() - T0) / TIEMPO;
 // Espera hasta el tiempo n (puede ser fraccionario); con «reducir movimiento», no espera.
@@ -792,7 +792,7 @@ function bocina(t, x0) {
   el('path', { d: `M${x0 + 22} 266 H${x0 + 158} L${x0 + 128} 322 H${x0 + 52} Z`, fill: '#0b0a09', stroke: '#2e2a24', 'stroke-width': 2 }, b);
   el('path', { d: `M${x0 + 62} 284 H${x0 + 118} L${x0 + 104} 312 H${x0 + 76} Z`, fill: '#171512' }, b);
   el('rect', { x: x0, y: 334, width: 180, height: 20, rx: 4, fill: C.amber }, b);
-  el('text', { x: x0 + 90, y: 349, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, 'letter-spacing': 1.5, fill: '#1b1408' }, b).textContent = 'SONIDO SLOTH';
+  el('text', { x: x0 + 90, y: 349, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 900, 'letter-spacing': 1.5, fill: '#1b1408' }, b).textContent = 'SONIDO FABRICA';
   for (const y of [356, 502]) {
     el('rect', { x: x0, y, width: 180, height: 144, rx: 8, fill: '#171512', stroke: C.line, 'stroke-width': 3 }, b);
     for (const [dx, dy] of [[12, 12], [168, 12], [12, 132], [168, 132]]) el('circle', { cx: x0 + dx, cy: y + dy, r: 3.5, fill: C.line }, b);
@@ -887,7 +887,7 @@ function tablado(e, texto) {
   el('ellipse', { class: 'sombra-idol a', cx: 540, cy: 594, rx: 110, ry: 13, fill: '#000', opacity: 0.55 }, t);
   const idol = el('g', { class: 'sube-idol' }, el('g', { transform: 'translate(540 466) scale(.5) translate(-256 -270)' }, t));
   const cuerpo = el('g', { class: 'cuerpo-idol abajo' }, idol);
-  el('use', { href: '#sloth-perreo' }, cuerpo);
+  el('use', { href: '#lafabrica-perreo' }, cuerpo);
   const mazo = el('g', { class: 'mazo-idol' }, el('g', { transform: 'translate(540 520)' }, cuerpo));
   giratorio(mazo);
   el('use', { href: '#martillo', transform: 'scale(.62)' }, mazo);
@@ -1201,7 +1201,7 @@ function cuentas(e) {
   el('circle', { class: 'punto-act a', cx: ux, cy: uy, r: 8, fill: C.amber, stroke: '#12110f', 'stroke-width': 3 }, gr);
 }
 // 8 · La misma ventana de La Fábrica en sus dos temas: La Fábrica (ámbar) y Cristal (sus grises y el acento de cada agente)
-const TEMA_SLOTH = { bg: '#0f0e0c', panel: '#171512', p2: '#221f1b', line: '#2e2a24', text: '#ede6d6', muted: '#9a907f', acento: '#e8a33d', sobre: '#1b1408', acentos: ['#e8a33d', '#e8a33d', '#e8a33d'], radio: 12 };
+const TEMA_FABRICA = { bg: '#0f0e0c', panel: '#171512', p2: '#221f1b', line: '#2e2a24', text: '#ede6d6', muted: '#9a907f', acento: '#e8a33d', sobre: '#1b1408', acentos: ['#e8a33d', '#e8a33d', '#e8a33d'], radio: 12 };
 const TEMA_CRISTAL = { bg: '#0d0d0d', panel: '#1a1a1a', p2: '#272727', line: '#404040', text: '#f5f5f5', muted: '#a3a3a3', acento: '#d3d3d3', sobre: '#0d0d0d', acentos: ['#d99b80', '#8cbcff', '#b5a2f6'], radio: 17, vidrio: true };
 function ventana(g, T, cristal) {
   const caja = (x, y, w, h, r = T.radio, relleno = T.p2) => {
@@ -1250,7 +1250,7 @@ function ventana(g, T, cristal) {
   });
 }
 // Los pedazos en que se rompe la ventana ámbar al martillazo: un anillo de triángulos alrededor del golpe y otro de
-// pedazos hasta la orilla; cada uno es la misma ventana recortada (`#dibujo-sloth`)
+// pedazos hasta la orilla; cada uno es la misma ventana recortada (`#dibujo-lafabrica`)
 const GOLPE_V = [832, 400];
 function trozos(e) {
   const defs = svg.querySelector('defs'), g = en(e, '.trozos'), gr = en(e, '.grietas-v'), [px, py] = GOLPE_V;
@@ -1276,7 +1276,7 @@ function trozos(e) {
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length, cy = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     const t = el('g', { class: 'trozo', 'data-cx': cx.toFixed(1), 'data-cy': cy.toFixed(1) }, g);
     origen(t, cx, cy);
-    el('use', { href: '#dibujo-sloth', 'clip-path': `url(#trozo${k})` }, t);
+    el('use', { href: '#dibujo-lafabrica', 'clip-path': `url(#trozo${k})` }, t);
     el('polygon', { points: pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' '), fill: 'none', stroke: C.crema, 'stroke-opacity': 0.5, 'stroke-width': 1.5 }, t);
   });
   const lineas = [...fuera.map((f, k) => `M${px} ${py} L${anillo[k][0].toFixed(1)} ${anillo[k][1].toFixed(1)} L${f[0].toFixed(1)} ${f[1].toFixed(1)}`), `M${anillo.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join(' L')} Z`];
@@ -1311,11 +1311,11 @@ function construir() {
     el('stop', { offset: 0, 'stop-color': c, 'stop-opacity': 0.5 }, g);
     el('stop', { offset: 1, 'stop-color': c, 'stop-opacity': 0 }, g);
   });
-  tablado(escenas[0], 'SLOTH'); publico(escenas[0], 1050);
+  tablado(escenas[0], 'FABRICA'); publico(escenas[0], 1050);
   tablado(escenas[FIN], document.title.replace('La Fábrica ', '')); publico(escenas[FIN], 1075);
   todos(svg, '.giro').forEach(giratorio);
   carrusel(escenas[1]); redes(escenas[2]); mosaico(escenas[3]); motion(escenas[4]); dictado(escenas[5]); voces(escenas[6]); cuentas(escenas[7]);
-  ventana(el('g', { id: 'dibujo-sloth' }, en(escenas[8], '.ventana-sloth')), TEMA_SLOTH, false); ventana(en(escenas[8], '.ventana-cristal'), TEMA_CRISTAL, true);
+  ventana(el('g', { id: 'dibujo-lafabrica' }, en(escenas[8], '.ventana-lafabrica')), TEMA_FABRICA, false); ventana(en(escenas[8], '.ventana-cristal'), TEMA_CRISTAL, true);
   trozos(escenas[8]);
   lista(escenas[9], [
     ['Estilos: todos en una página, con su descripción y un buscador', 'Estilos', 'i-claqueta'],
@@ -1745,9 +1745,9 @@ const guiones = [
   // pedazos y debajo queda la de vidrio; dos compases después «La Fábrica» la vuelve a armar, y otra vez
   async (e, vivo) => {
     textos(e);
-    const cur = en(e, '.cursor'), cristal = en(e, '.ventana-cristal'), sloth = en(e, '.ventana-sloth'), piezas = todos(e, '.trozo'), grietas = todos(e, '.grieta-v'), mazo = en(e, '.mazo-chico');
+    const cur = en(e, '.cursor'), cristal = en(e, '.ventana-cristal'), lafabrica = en(e, '.ventana-lafabrica'), piezas = todos(e, '.trozo'), grietas = todos(e, '.grieta-v'), mazo = en(e, '.mazo-chico');
     const [px, py] = GOLPE_V;
-    A(sloth, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 80, easing: REBOTE });
+    A(lafabrica, [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 80, easing: REBOTE });
     oculto(cristal); oculto(cur); oculto(mazo);
     piezas.forEach(oculto);
     grietas.forEach((g) => A(g, [{ strokeDashoffset: 1 }, { strokeDashoffset: 1 }], { duration: 1 }));
@@ -1756,7 +1756,7 @@ const guiones = [
       const ok = await clavaEn(n, mazo, px, py - 8, 0.3, vivo, () => {
         clic(e, cur, px, py);
         A(cur, [{ opacity: 1 }, { opacity: 0 }], { duration: 200 });
-        A(sloth, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
+        A(lafabrica, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
         A(cristal, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 });
         piezas.forEach((p) => A(p, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'none' }], { duration: 1 }));
         grietas.forEach((g, k) => A(g, [{ strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, opacity: 1 }], { duration: 160, delay: k * 6, easing: 'ease-out' }));
@@ -1783,7 +1783,7 @@ const guiones = [
         A(p, [{ opacity: 0, transform: `translate(${(cx - px) * 0.4}px, 460px) rotate(${azar(-70, 70)}deg) scale(.85)` }, { opacity: 1, transform: 'none' }], { duration: BEAT * 1.4, delay: Math.max(0, 600 - d) * 0.4, easing: 'cubic-bezier(.2,.9,.3,1)' });
       });
       if (!await aTiempo(n + 10, vivo)) return;
-      A(sloth, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 });
+      A(lafabrica, [{ opacity: 1 }, { opacity: 1 }], { duration: 1 });
       A(cristal, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 });
       piezas.forEach((p) => A(p, [{ opacity: 0 }, { opacity: 0 }], { duration: 1 }));
       await mover(cur, [739, 400], [px, py], 500);
@@ -1858,7 +1858,7 @@ const darSonido = () => {
   removeEventListener('pointerdown', darSonido, true); removeEventListener('keydown', darSonido, true);
   if (yt.src) ordenar('playVideo');
 };
-if (!enSloth) { addEventListener('pointerdown', darSonido, true); addEventListener('keydown', darSonido, true); }
+if (!enFabrica) { addEventListener('pointerdown', darSonido, true); addEventListener('keydown', darSonido, true); }
 function musica(i) {
   const suena = true;
   for (const el of [sonando, baile]) {
@@ -1876,8 +1876,8 @@ function musica(i) {
 function interfaz(i, antes) {
   musica(i);
   antBtn.classList.toggle('oculto', i === 0);
-  sigTxt.textContent = i === 0 ? 'Ver lo nuevo' : i === FIN - 1 ? 'Terminar' : i === FIN ? (enSloth ? 'Empezar a crear' : 'Ver otra vez') : 'Siguiente';
-  sigIco.setAttribute('href', i === FIN && !enSloth ? '#i-reabrir' : '#i-flecha');
+  sigTxt.textContent = i === 0 ? 'Ver lo nuevo' : i === FIN - 1 ? 'Terminar' : i === FIN ? (enFabrica ? 'Empezar a crear' : 'Ver otra vez') : 'Siguiente';
+  sigIco.setAttribute('href', i === FIN && !enFabrica ? '#i-reabrir' : '#i-flecha');
   cuenta.textContent = i >= 1 && i < FIN ? `${i} de ${FIN - 1}` : '';
   brilloStops.forEach((s) => (s.style.stopColor = TONO[i]));
   document.getElementById('rayos').style.opacity = i === 0 || i === FIN ? 0 : 0.3;
@@ -1906,15 +1906,15 @@ function ir(i, dir = 1) {
   interfaz(i, antes);
   guiones[i](e, vivo);
 }
-const siguiente = () => (actual === N - 1 ? (enSloth ? cerrarGuia() : ir(0, 1)) : ir(actual + 1, 1));
-if (enSloth) document.querySelector('.despedida').textContent = 'Gracias por crear con La Fábrica.';
+const siguiente = () => (actual === N - 1 ? (enFabrica ? cerrarGuia() : ir(0, 1)) : ir(actual + 1, 1));
+if (enFabrica) document.querySelector('.despedida').textContent = 'Gracias por crear con La Fábrica.';
 const anterior = () => ir(actual - 1, -1);
 sigBtn.addEventListener('click', siguiente);
 antBtn.addEventListener('click', anterior);
 addEventListener('keydown', (ev) => {
   if (ev.key === 'ArrowRight' || ev.key === 'PageDown') { ev.preventDefault(); siguiente(); }
   if (ev.key === 'ArrowLeft' || ev.key === 'PageUp') { ev.preventDefault(); anterior(); }
-  if (ev.key === 'Escape' && enSloth) cerrarGuia();
+  if (ev.key === 'Escape' && enFabrica) cerrarGuia();
 });
 // Deslizar con el dedo
 let x0 = null;

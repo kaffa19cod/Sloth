@@ -17,7 +17,7 @@ function preparar(t: { after(fn: () => void): void }) {
   })
   const env = { DB: { prepare: (sql: string) => consulta(sql, []) }, MONEDA: 'USD', PRECIO_MENSUAL: '10', PRECIO_MENSUAL_MXN: '199', FUNDADORES: '25' } as unknown as Env
   t.after(() => db.close())
-  const precio = async () => (await worker.fetch(new Request('https://sloth.test/precio'), env, { waitUntil() {} } as never)).json() as Promise<{ mensual: number; estilos?: number }>
+  const precio = async () => (await worker.fetch(new Request('https://lafabrica.test/precio'), env, { waitUntil() {} } as never)).json() as Promise<{ mensual: number; estilos?: number }>
   return { db, precio }
 }
 

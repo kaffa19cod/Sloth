@@ -10,13 +10,13 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-# El Python de La Fábrica, sus modelos, sus procesos, los turnos, el disco y FFmpeg son los de video-base (`sloth.py`,
+# El Python de La Fábrica, sus modelos, sus procesos, los turnos, el disco y FFmpeg son los de video-base (`lafabrica.py`,
 # `espacio.py`), que saben dónde deja todo la app en cada computadora. Al final de la ruta: los scripts de esta skill
 # ganan a los de igual nombre de la base.
 sys.path.append(str(Path(__file__).resolve().parents[2] / "video-base" / "scripts"))
 from espacio import (DISCO_MINIMO_GB, TEMP, comprobar_disco, enlazar_modulos as _enlazar_modulos,  # noqa: E402,F401
                      limpiar_temporales)
-from sloth import (BANDERAS, MODELOS, PROCESOS, ffmpeg, ffmpeg_h264, proceso, python_sloth, sloth,  # noqa: E402,F401
+from lafabrica import (BANDERAS, MODELOS, PROCESOS, ffmpeg, ffmpeg_h264, proceso, python_lafabrica, lafabrica,  # noqa: E402,F401
                    turno, turno_gpu, turno_youtube, wav16k)
 
 

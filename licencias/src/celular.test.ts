@@ -32,22 +32,22 @@ function cobro(cobra: boolean) {
 test('apagado, abre para todos; encendido, solo apoya quien paga hoy', async () => {
   const apagado = cobro(false)
   assert.equal((await apagado.pregunta({ equipo: 'celular-uno' })).cobra, false)
-  const sinClave = await apagado.pregunta({ equipo: 'celular-uno', clave: 'SLOTH-ZZZZ-ZZZZ-ZZZZ-ZZZZ' })
+  const sinClave = await apagado.pregunta({ equipo: 'celular-uno', clave: 'FABRICA-ZZZZ-ZZZZ-ZZZZ-ZZZZ' })
   assert.deepEqual([sinClave.status, sinClave.cobra], [200, false], 'apagado, una clave que ya no existe no cierra nada')
 
   const c = cobro(true)
-  c.fila('SLOTH-AAAA-AAAA-AAAA-AAAA', 'apoya@x.com', 'mensual', 'authorized', manana)
-  c.fila('SLOTH-BBBB-BBBB-BBBB-BBBB', 'cuenta@x.com', 'cuenta', 'gratis', null)
+  c.fila('FABRICA-AAAA-AAAA-AAAA-AAAA', 'apoya@x.com', 'mensual', 'authorized', manana)
+  c.fila('FABRICA-BBBB-BBBB-BBBB-BBBB', 'cuenta@x.com', 'cuenta', 'gratis', null)
   assert.deepEqual(await c.pregunta({ equipo: 'celular-uno' }).then((r) => [r.cobra, r.apoya]), [true, undefined])
-  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'SLOTH-AAAA-AAAA-AAAA-AAAA' })).apoya, true)
-  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'sloth-bbbb-bbbb-bbbb-bbbb' })).apoya, false, 'la cuenta gratis no apoya')
-  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'SLOTH-ZZZZ-ZZZZ-ZZZZ-ZZZZ' })).status, 404)
+  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'FABRICA-AAAA-AAAA-AAAA-AAAA' })).apoya, true)
+  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'fabrica-bbbb-bbbb-bbbb-bbbb' })).apoya, false, 'la cuenta gratis no apoya')
+  assert.equal((await c.pregunta({ equipo: 'celular-uno', clave: 'FABRICA-ZZZZ-ZZZZ-ZZZZ-ZZZZ' })).status, 404)
   assert.equal((await c.pregunta({}, { authorization: 'Bearer llave-del-creador' })).apoya, true, 'el creador, con su llave')
 })
 
 test('una clave abre en dos celulares, sin quitarle lugar a sus computadoras', async () => {
   const c = cobro(true)
-  const clave = 'SLOTH-AAAA-AAAA-AAAA-AAAA'
+  const clave = 'FABRICA-AAAA-AAAA-AAAA-AAAA'
   c.fila(clave, 'apoya@x.com', 'mensual', 'authorized', manana)
   c.db.prepare('INSERT INTO equipos (clave, equipo, visto) VALUES (?, ?, ?), (?, ?, ?)').run(clave, 'compu-uno', manana, clave, 'compu-dos', manana)
   assert.equal((await c.pregunta({ equipo: 'celular-uno', clave })).apoya, true)

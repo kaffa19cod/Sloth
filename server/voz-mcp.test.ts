@@ -9,7 +9,7 @@ import { test } from 'node:test'
 // El MCP de la voz (`voz/mcp.mjs`) contra un servidor de La Fábrica de mentira: lo que el agente ve al pedir una voz.
 test('el MCP de la voz pide la voz, espera su turno y dice dónde quedó', async (t) => {
   const pedidos: string[] = []
-  const sloth = createServer(async (req, res) => {
+  const lafabrica = createServer(async (req, res) => {
     let cuerpo = ''
     for await (const p of req) cuerpo += p
     pedidos.push(`${req.method} ${req.url} ${cuerpo}`)
@@ -20,9 +20,9 @@ test('el MCP de la voz pide la voz, espera su turno y dice dónde quedó', async
     res.statusCode = 404
     res.end('{}')
   })
-  await new Promise<void>((r) => sloth.listen(0, '127.0.0.1', r))
-  t.after(() => sloth.close())
-  const mcp = spawn(process.execPath, [join(import.meta.dirname, 'voz', 'mcp.mjs')], { env: { ...process.env, SLOTH_URL: `http://127.0.0.1:${(sloth.address() as AddressInfo).port}` } })
+  await new Promise<void>((r) => lafabrica.listen(0, '127.0.0.1', r))
+  t.after(() => lafabrica.close())
+  const mcp = spawn(process.execPath, [join(import.meta.dirname, 'voz', 'mcp.mjs')], { env: { ...process.env, FABRICA_URL: `http://127.0.0.1:${(lafabrica.address() as AddressInfo).port}` } })
   t.after(() => mcp.kill())
   const respuestas = createInterface({ input: mcp.stdout })[Symbol.asyncIterator]()
   let n = 0

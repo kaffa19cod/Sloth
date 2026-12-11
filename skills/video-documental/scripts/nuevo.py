@@ -32,11 +32,11 @@ import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parent.parent
-# Los demás scripts de la skill buscan video-base por SLOTH_SKILLS: que sea la de esta copia.
-os.environ.setdefault("SLOTH_SKILLS", str(SKILL.parent))
+# Los demás scripts de la skill buscan video-base por FABRICA_SKILLS: que sea la de esta copia.
+os.environ.setdefault("FABRICA_SKILLS", str(SKILL.parent))
 sys.path.insert(0, str(SKILL.parent / "video-base" / "scripts"))
 from espacio import enlazar_modulos  # noqa: E402
-from sloth import ffmpeg_h264  # noqa: E402  la NVIDIA si hay, o x264
+from lafabrica import ffmpeg_h264  # noqa: E402  la NVIDIA si hay, o x264
 
 
 def modulos(destino: Path) -> None:

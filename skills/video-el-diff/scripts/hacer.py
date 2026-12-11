@@ -319,7 +319,7 @@ def imagen(nombre: str, datos: dict) -> str | None:
 
 
 def pedir(ruta: str, datos: dict | None = None) -> dict:
-    url = os.environ.get("SLOTH_URL", "http://127.0.0.1:4848").rstrip("/") + ruta
+    url = os.environ.get("FABRICA_URL", "http://127.0.0.1:4848").rstrip("/") + ruta
     pedido = urllib.request.Request(url, data=json.dumps(datos).encode() if datos else None, headers={"content-type": "application/json"})
     try:
         with urllib.request.urlopen(pedido, timeout=120) as r:

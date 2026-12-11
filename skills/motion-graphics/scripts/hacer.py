@@ -25,7 +25,7 @@ import time
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-SKILLS = Path(os.environ["SLOTH_SKILLS"]) if os.environ.get("SLOTH_SKILLS") else SKILL.parent
+SKILLS = Path(os.environ["FABRICA_SKILLS"]) if os.environ.get("FABRICA_SKILLS") else SKILL.parent
 BASE = SKILLS / "video-base" / "scripts"
 sys.path.insert(0, str(BASE))
 from momentos import Reloj, anclar, con_imagenes, esperar_portada, guardar, hoja, normal, opcion, palabras_de, parar, pedir_portada  # noqa: E402

@@ -77,7 +77,7 @@ def main() -> None:
     # El modelo de vectores de huellas.py, cargándose ya (~11 s) para cuando se busque si el tema ya se hizo.
     sys.path.insert(0, str(SKILL.parent / "video-base" / "scripts"))
     from espacio import enlazar_modulos
-    from sloth import calentar_vectores
+    from lafabrica import calentar_vectores
 
     # La carpeta, lo primero: el agente escribe ahí guion.md y momentos.json mientras esto sigue.
     shutil.copytree(SKILL / "plantilla", destino, ignore=shutil.ignore_patterns("__pycache__"))

@@ -15,7 +15,7 @@ const ejecutar = promisify(execFile)
 
 export async function quitarFondo(app: string, referencia: string, marcas: MarcaImagen[]) {
   const script = join(SKILLS, 'video-base', 'scripts', 'recorte.py')
-  const carpeta = await mkdtemp(join(tmpdir(), 'sloth-recorte-'))
+  const carpeta = await mkdtemp(join(tmpdir(), 'lafabrica-recorte-'))
   const salida = join(carpeta, 'sin-fondo.png')
   try {
     await ejecutar('python', ['-B', '-X', 'utf8', script, referencia, salida, '--lienzo', `--conservar=${JSON.stringify(marcas)}`], {

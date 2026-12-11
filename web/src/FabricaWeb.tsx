@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { type CodigoWeb, ENTRADA, type EstadoWeb, verCodigo } from '../../shared/web'
 import { api } from './api'
 import { Icono } from './Iconos'
-import './SlothWeb.css'
+import './FabricaWeb.css'
 
 /**
  * Opciones → La Fábrica en la web (ADR 0025, `server/web.ts`): encenderla, conectar un dispositivo (un enlace o un código corto
@@ -19,7 +19,7 @@ function hace(iso: string) {
   return `hace ${Math.floor(min / 60 / 24)} días`
 }
 
-export function SlothWebOpciones() {
+export function FabricaWebOpciones() {
   const [e, setE] = useState<EstadoWeb>()
   const [error, setError] = useState('')
   const [codigo, setCodigo] = useState<CodigoWeb | null>(null)

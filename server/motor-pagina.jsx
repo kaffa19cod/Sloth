@@ -1,5 +1,5 @@
 // La página del motor en vivo (server/motor.ts): el video del hilo en el Player de Remotion, tal cual saldrá, sin
-// renderizarlo. La arma el esbuild del proyecto: `react`, `@remotion/player` y `sloth:raiz` (su `src/index.ts`) salen de
+// renderizarlo. La arma el esbuild del proyecto: `react`, `@remotion/player` y `lafabrica:raiz` (su `src/index.ts`) salen de
 // la carpeta del video, no de La Fábrica. Es JavaScript a propósito: se arma con los paquetes del proyecto, que La Fábrica no trae.
 //
 // El monitor de La Fábrica (web/src/Monitor.tsx) la mueve con mensajes:
@@ -13,7 +13,7 @@ import { Player, PlayerInternals } from '@remotion/player'
 import { lazy, useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
-import 'sloth:raiz'
+import 'lafabrica:raiz'
 
 const avisar = (m) => parent.postMessage(m, '*')
 // Los errores sueltos ya los avisa la página (server/motor.ts), desde antes de que cargue el proyecto; aquí, los de React.
@@ -24,13 +24,13 @@ const fallo = (e) => avisar({ vivo: 'error', mensaje: String(e?.message ?? e ?? 
  * primero que no es una imagen fija, con lo que diga su `calculateMetadata`.
  */
 async function composicion() {
-  const Raiz = globalThis.__slothRaiz
+  const Raiz = globalThis.__lafabricaRaiz
   if (!Raiz) throw new Error('El proyecto no llama a registerRoot.')
-  globalThis.__slothComposiciones = []
+  globalThis.__lafabricaComposiciones = []
   const r = createRoot(document.createElement('div'))
   flushSync(() => r.render(<Raiz />))
   r.unmount()
-  const todas = globalThis.__slothComposiciones
+  const todas = globalThis.__lafabricaComposiciones
   const c = todas.find((x) => !x.still) ?? todas[0]
   if (!c) throw new Error('El proyecto no registra ningún video (<Composition>).')
   const props = c.defaultProps ?? {}

@@ -41,11 +41,11 @@ function cobro() {
   const env = { MP_MODO: 'produccion', MONEDA: 'USD', ORIGEN: 'https://cobro.x', ADMIN: 'admin', DB, DESCARGAS }
   /** Un miembro con su cuenta gratis en esta computadora. */
   const miembro = (id: string) => {
-    const clave = `SLOTH-${id[0].toUpperCase().repeat(4)}-AAAA-AAAA-AAAA`
+    const clave = `FABRICA-${id[0].toUpperCase().repeat(4)}-AAAA-AAAA-AAAA`
     db.prepare("INSERT INTO licencias (id, clave, email, plan, monto, fundador, estado, creada, modo) VALUES (?, ?, ?, 'cuenta', 0, 0, 'gratis', '2026-11-01', 'produccion')").run(clave, clave, `${id}@x.com`)
     db.prepare('INSERT INTO equipos (clave, equipo, visto) VALUES (?, ?, ?)').run(clave, EQUIPO, '2026-11-19')
     db.prepare("INSERT INTO miembros (id, clave, nombre, creado, visto) VALUES (?, ?, ?, '2026-11-01', '2026-11-19')").run(id, clave, id)
-    return { 'x-sloth-clave': clave, 'x-sloth-equipo': EQUIPO }
+    return { 'x-lafabrica-clave': clave, 'x-lafabrica-equipo': EQUIPO }
   }
   const creador = { authorization: 'Bearer admin' }
   const pedir = async <T>(quien: Record<string, string>, ruta: string, cuerpo?: unknown): Promise<{ status: number; json: T }> => {

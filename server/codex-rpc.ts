@@ -41,7 +41,7 @@ export class CodexRpc {
     this.proc.on('error', (e) => this.finalizar(e))
     this.proc.on('exit', (code) => this.finalizar(new Error(`El proceso de Codex se cerró (código ${code}).`), false))
     this.proc.stdin.on('error', (e) => this.finalizar(e))
-    this.ready = this.request('initialize', { clientInfo: { name: 'sloth', title: 'La Fábrica', version: '0.1.0' } })
+    this.ready = this.request('initialize', { clientInfo: { name: 'lafabrica', title: 'La Fábrica', version: '0.1.0' } })
       .then(() => { this.proc.stdin.write(JSON.stringify({ method: 'initialized' }) + '\n') })
     // Puede fallar antes de que el llamador llegue a esperar la inicialización.
     void this.ready.catch(() => {})

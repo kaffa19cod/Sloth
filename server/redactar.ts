@@ -75,7 +75,7 @@ function conOtro(model: string, prompt: string, nombre: string): Promise<string>
   const p = proveedorDe(model)
   const start = OTROS[p]?.start
   if (!start) return Promise.reject(new Error(`${nombre} no puede escribir esto.`))
-  const cwd = mkdtempSync(join(tmpdir(), 'sloth-redactar-'))
+  const cwd = mkdtempSync(join(tmpdir(), 'lafabrica-redactar-'))
   return new Promise((ok, mal) => {
     let texto = ''
     let hecho = false

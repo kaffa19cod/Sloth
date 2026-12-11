@@ -327,7 +327,7 @@ test('la clave que no salió se reintenta hasta que Resend la acepta, y a la hor
     ['cuenta-gratis', 'cuenta', hace(30), null]
   ]
   for (const [id, plan, autorizada, enviada] of filas)
-    db.prepare("INSERT INTO licencias VALUES (?, 'SLOTH-X', ?, ?, 20, 'MXN', 'authorized', '2026-12-06', ?, 'pre', ?)").run(id, `${id}@x.com`, plan, autorizada, enviada)
+    db.prepare("INSERT INTO licencias VALUES (?, 'FABRICA-X', ?, ?, 20, 'MXN', 'authorized', '2026-12-06', ?, 'pre', ?)").run(id, `${id}@x.com`, plan, autorizada, enviada)
   // D1 con la misma forma que usa el Worker: prepare(sql).bind(...).all/first/run.
   const DB = {
     prepare: (sql: string) => {

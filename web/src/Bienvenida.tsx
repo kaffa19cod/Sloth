@@ -8,7 +8,7 @@ import './Bienvenida.css'
 import { enLaNube, enLaWeb } from './web'
 
 const VISTA = 'bienvenida'
-const EVENTO = 'sloth-bienvenida'
+const EVENTO = 'lafabrica-bienvenida'
 
 /** Todos los agentes, según haya que pagar para usarlos. Los del rango gratis no son gratis: su uso gratis tiene límites. */
 const OPCIONES = [
@@ -52,7 +52,7 @@ export const bienvenidaPendiente = () => {
     return false
   }
 }
-export const BIENVENIDA_CERRADA = 'sloth-bienvenida-cerrada'
+export const BIENVENIDA_CERRADA = 'lafabrica-bienvenida-cerrada'
 
 /**
  * La bienvenida: sale la primera vez que se abre La Fábrica y luego desde Opciones. Dice qué hace, qué hace falta (con lo
@@ -74,7 +74,7 @@ export function Bienvenida({ models }: { models: Model[] }) {
     return () => removeEventListener(EVENTO, abrir)
   }, [])
   useEffect(() => {
-    if (abierta) void window.sloth?.anclada().then(setAnclada, () => {})
+    if (abierta) void window.lafabrica?.anclada().then(setAnclada, () => {})
   }, [abierta])
   useEffect(() => {
     if (!abierta) return
@@ -86,7 +86,7 @@ export function Bienvenida({ models }: { models: Model[] }) {
   /** Windows pregunta en su ventana; si no deja pedirlo, se dice cómo hacerlo a mano. */
   async function anclar() {
     setAnclando(true)
-    const r = await window.sloth!.anclar().catch(() => 'windows' as const)
+    const r = await window.lafabrica!.anclar().catch(() => 'windows' as const)
     setAnclando(false)
     if (r === 'anclada') setAnclada(true)
     setSinPermiso(r === 'windows')

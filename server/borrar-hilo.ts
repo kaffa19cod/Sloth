@@ -6,7 +6,7 @@ import type { SessionMeta } from '../shared/types.ts'
 import { guardar } from './disco.ts'
 
 /** El nombre de lo apartado para borrarse (`moverProyectos`). */
-const PREFIJO = '.sloth-borrando-'
+const PREFIJO = '.lafabrica-borrando-'
 
 export function dentroDe(carpeta: string, ruta: string) {
   const rel = relative(carpeta, ruta)
@@ -68,7 +68,7 @@ export function moverProyectos(carpetas: string[]) {
 /**
  * Lo apartado que no se pudo borrar (un video abierto en otro programa, un archivo que Windows aún tiene tomado): se anota
  * en `archivo` y `reintentar` lo vuelve a intentar al arrancar el servidor y en cada borrado, hasta que se va. Solo borra
- * lo que es de `moverProyectos` (su nombre empieza por `.sloth-borrando-`): un archivo editado a mano no borra nada más.
+ * lo que es de `moverProyectos` (su nombre empieza por `.lafabrica-borrando-`): un archivo editado a mano no borra nada más.
  */
 export function pendientes(archivo: string) {
   const leer = (): string[] => {

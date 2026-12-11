@@ -16,8 +16,8 @@ export function Ritmos() {
   const ver = (base: string) => (si: boolean) => setHay((h) => ({ ...h, [base]: si }))
   return (
     <div className="ritmos">
-      <RitmoDe base="/api/redes" titulo="Verticales: TikTok, Instagram y Shorts" logos={['tiktok', 'instagram', 'youtube']} evento="sloth-redes" onConectada={ver('/api/redes')} />
-      <RitmoDe base="/api/youtube" titulo="Largos de YouTube" logos={['youtube']} evento="sloth-youtube" onConectada={ver('/api/youtube')} />
+      <RitmoDe base="/api/redes" titulo="Verticales: TikTok, Instagram y Shorts" logos={['tiktok', 'instagram', 'youtube']} evento="lafabrica-redes" onConectada={ver('/api/redes')} />
+      <RitmoDe base="/api/youtube" titulo="Largos de YouTube" logos={['youtube']} evento="lafabrica-youtube" onConectada={ver('/api/youtube')} />
       {Object.keys(hay).length === 2 && !hay['/api/redes'] && !hay['/api/youtube'] && (
         <p className="muted small">Conecta TikTok, Instagram o YouTube en Opciones → Redes para elegir a qué ritmo salen.</p>
       )}

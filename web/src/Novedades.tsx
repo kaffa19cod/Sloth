@@ -6,16 +6,16 @@ import './Novedades.css'
 
 /**
  * La guía de lo nuevo de una versión (`web/public/novedades/<VERSION>.html`, una página animada con «Siguiente»): sale
- * una sola vez, a toda la pantalla, al abrir la app instalada (`window.sloth`) después de actualizar. Quien instala de
+ * una sola vez, a toda la pantalla, al abrir la app instalada (`window.lafabrica`) después de actualizar. Quien instala de
  * cero tiene la bienvenida y no la ve. La guía avisa que terminó con `postMessage`; también se cierra con la X, Escape o
  * un clic fuera. Lo que sale al abrir La Fábrica después (`EstiloCambio.tsx`) espera a `NOVEDADES_CERRADAS`.
  * «Ver novedades» en Opciones la abre de nuevo, también en el navegador de desarrollo.
  * Para la guía de otra versión: su página en `web/public/novedades/` y su número aquí.
  */
 const VERSION = '0.5.0'
-const VISTA = 'sloth-novedades-vistas'
-const ABRIR = 'sloth-novedades-abrir'
-export const NOVEDADES_CERRADAS = 'sloth-novedades-cerradas'
+const VISTA = 'lafabrica-novedades-vistas'
+const ABRIR = 'lafabrica-novedades-abrir'
+export const NOVEDADES_CERRADAS = 'lafabrica-novedades-cerradas'
 export const abrirNovedades = () => dispatchEvent(new Event(ABRIR))
 
 const vista = () => {
@@ -34,11 +34,11 @@ const marcar = () => {
 }
 
 /** Si la guía va a salir al abrir La Fábrica. */
-export const novedadesPendiente = () => !!window.sloth && !vista() && !bienvenidaPendiente()
+export const novedadesPendiente = () => !!window.lafabrica && !vista() && !bienvenidaPendiente()
 
 export function Novedades() {
   const [abierta, setAbierta] = useState(() => {
-    if (!window.sloth || vista()) return false
+    if (!window.lafabrica || vista()) return false
     // Instaló de cero: lo nuevo para ella es todo, y eso lo cuenta la bienvenida.
     if (bienvenidaPendiente()) return (marcar(), false)
     return true
@@ -54,7 +54,7 @@ export function Novedades() {
   useEffect(() => {
     if (!abierta) return
     const alMensaje = (e: MessageEvent) => {
-      if (e.source === marco.current?.contentWindow && e.data === 'sloth-novedades-cerrar') cerrar()
+      if (e.source === marco.current?.contentWindow && e.data === 'lafabrica-novedades-cerrar') cerrar()
     }
     const alPulsar = (e: KeyboardEvent) => {
       if (e.key === 'Escape') cerrar()

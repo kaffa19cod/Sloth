@@ -16,7 +16,7 @@ export const esPestanaAdmin = (x: string | undefined): x is PestanaAdmin => PEST
 export function useEsCreador(): boolean {
   const [si, setSi] = useState(() => {
     try {
-      return localStorage.getItem('sloth-creador') === '1'
+      return localStorage.getItem('lafabrica-creador') === '1'
     } catch {
       return false
     }
@@ -25,7 +25,7 @@ export function useEsCreador(): boolean {
     const saber = (s: boolean) => {
       setSi(s)
       try {
-        localStorage.setItem('sloth-creador', s ? '1' : '0')
+        localStorage.setItem('lafabrica-creador', s ? '1' : '0')
       } catch {}
     }
     void api<{ creador: boolean }>('/api/admin').then(

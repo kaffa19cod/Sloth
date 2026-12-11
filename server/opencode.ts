@@ -150,7 +150,7 @@ async function abrir(): Promise<Servidor> {
       clearTimeout(s.reloj)
       process.off('exit', cerrar)
       corte.abort()
-      for (const oye of s.oyentes.values()) oye({ type: 'sloth.caida', data: {} } as never)
+      for (const oye of s.oyentes.values()) oye({ type: 'lafabrica.caida', data: {} } as never)
       s.oyentes.clear()
     })
     void (async () => {
@@ -246,11 +246,11 @@ export function startOpenCode(opts: AgentOptions, conectar: () => Promise<Servid
   let compactando = false
   const { providerID, id: modelo } = modeloDe(opts.model)
   let ventana = 0
-  // El nombre de los MCP del hilo: `sloth-<hilo>-<nombre>`. OpenCode esconde los nombres de más de 64 letras.
-  const mcp = `sloth-${(opts.hilo ?? randomBytes(4).toString('hex')).replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 24)}`
+  // El nombre de los MCP del hilo: `lafabrica-<hilo>-<nombre>`. OpenCode esconde los nombres de más de 64 letras.
+  const mcp = `lafabrica-${(opts.hilo ?? randomBytes(4).toString('hex')).replace(/[^a-zA-Z0-9-]/g, '-').slice(0, 24)}`
   // El navegador y la voz: las herramientas de Ideas corren dentro del servidor de La Fábrica (como con Codex, no llegan).
   const servidoresMcp = { ...navegadorAgente(opts.lote, opts.hilo), ...mcpVoz(), ...mcpFlow(), ...mcpMeta() }
-  const reglas = [...REGLAS, { action: 'sloth-*', resource: '*', effect: 'deny' as const }, { action: `${mcp}-*`, resource: '*', effect: 'allow' as const }]
+  const reglas = [...REGLAS, { action: 'lafabrica-*', resource: '*', effect: 'deny' as const }, { action: `${mcp}-*`, resource: '*', effect: 'allow' as const }]
   const emit = opts.onEvent
   // Lo que va llegando a trozos, por id; las herramientas, con su nombre hasta que llega su entrada.
   const textos = new Map<string, string>()
@@ -272,7 +272,7 @@ export function startOpenCode(opts: AgentOptions, conectar: () => Promise<Servid
 
   function oir(e: Evento) {
     const d = e.data
-    if (e.type === ('sloth.caida' as string)) {
+    if (e.type === ('lafabrica.caida' as string)) {
       const turno = busy
       terminar(false, 'Se cerró OpenCode.', true)
       opts.onExit?.(cerrado ? undefined : { error: 'Se cerró OpenCode.', turno })
@@ -412,7 +412,7 @@ export function startOpenCode(opts: AgentOptions, conectar: () => Promise<Servid
     sesion = viva
     if (cerrado) return
     s.oyentes.set(sesion, oir)
-    await c.session.instructions.entry.put({ sessionID: sesion, key: 'sloth', value: instrucciones() })
+    await c.session.instructions.entry.put({ sessionID: sesion, key: 'lafabrica', value: instrucciones() })
     // Si el navegador no arranca, el hilo sigue sin él.
     await Promise.all(
       Object.entries(servidoresMcp).map(([nombre, srv]) =>
@@ -590,14 +590,14 @@ export async function redactarOpenCode(model: string | undefined, cwd: string, p
           const d = e.data
           if (e.type === 'session.text.ended') textos.set(`${d.assistantMessageID}:${d.ordinal}`, d.text)
           if (e.type === 'session.execution.succeeded') (clearTimeout(reloj), ok([...textos.values()].join('\n').trim()))
-          if (e.type === 'session.execution.failed' || e.type === 'session.execution.interrupted' || e.type === ('sloth.caida' as string)) {
+          if (e.type === 'session.execution.failed' || e.type === 'session.execution.interrupted' || e.type === ('lafabrica.caida' as string)) {
             clearTimeout(reloj)
             mal(new Error(errorDe(d.error, 'OpenCode no pudo responder. Intenta otra vez.')))
           }
         })
       })
       void listo.catch(() => {})
-      await c.session.instructions.entry.put({ sessionID: sesion.id, key: 'sloth', value: instruccion })
+      await c.session.instructions.entry.put({ sessionID: sesion.id, key: 'lafabrica', value: instruccion })
       await c.session.prompt({ sessionID: sesion.id, text: prompt, files: imagenes.filter((p) => existsSync(p)).map((p) => ({ uri: pathToFileURL(p).href })) })
       return await listo
     } finally {

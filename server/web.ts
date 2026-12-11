@@ -62,7 +62,7 @@ export const CLOUDFLARED = {
 }
 
 /** La cookie de la sesión de la web. Solo vale en el túnel, que es https. */
-export const COOKIE = 'sloth_web'
+export const COOKIE = 'lafabrica_web'
 /** Lo que dura una sesión: al cambiar el túnel se pierde antes, y la entrada da otra sin pedir nada. */
 const VIDA_SESION = 30 * 24 * 3600_000
 /** Lo más que se espera a que cloudflared dé su dirección y a que conteste por ella. */
@@ -184,7 +184,7 @@ export function cookies(req: Pick<IncomingMessage, 'headers'>): Record<string, s
   return fuera
 }
 
-export function slothWeb(o: OpcionesWeb) {
+export function lafabricaWeb(o: OpcionesWeb) {
   const archivo = join(o.app, 'data', 'web.json')
   const carpetaGuardado = join(o.app, 'data', 'web')
   const cobro = o.cobro ?? COBRO_WEB
@@ -607,7 +607,7 @@ export function slothWeb(o: OpcionesWeb) {
   }
 }
 
-export type SlothWeb = ReturnType<typeof slothWeb>
+export type FabricaWeb = ReturnType<typeof lafabricaWeb>
 
 /** Que el túnel ya lleve aquí: por él contesta `/api/web/hola` con el id de esta computadora. */
 async function llegaPorElTunel(url: string, equipo: string): Promise<boolean> {

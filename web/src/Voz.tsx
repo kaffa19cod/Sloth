@@ -105,7 +105,7 @@ export function useVoz() {
     errorVc,
     quitarVc: (id: string) => aProveedor(api('/api/voz/vc/quitar', { id })),
     releerVc: () => aProveedor(api('/api/voz/vc', {})),
-    claveSloth: async (clave: string) => {
+    claveFabrica: async (clave: string) => {
       await api('/api/licencia/clave', { clave })
       claveEscrita()
       await aProveedor(api('/api/voz/vc', {}))
@@ -247,9 +247,9 @@ export function GenerarVoz({ onGenerar }: { onGenerar(texto: string): Promise<vo
  * Opciones → Voz: la cuenta de Google con que La Fábrica genera las voces en AI Studio y las llaves de Fish Audio y
  * ElevenLabs. `voz` es el de Opciones, que comparte con Google Flow.
  */
-export function VozOpciones({ voz, vista }: { voz: UsoVoz; vista: 'google' | 'sloth' | 'externos' }) {
+export function VozOpciones({ voz, vista }: { voz: UsoVoz; vista: 'google' | 'lafabrica' | 'externos' }) {
   const e = voz.estado
-  if (vista === 'sloth') return <VoicesCloningOpciones voz={voz} />
+  if (vista === 'lafabrica') return <VoicesCloningOpciones voz={voz} />
   if (vista === 'externos') return <>{PROVEEDORES.map(p => <ProveedorOpciones key={p} p={p} voz={voz} />)}</>
   return (
       <div className="item">
@@ -316,9 +316,9 @@ function VoicesCloningOpciones({ voz }: { voz: UsoVoz }) {
   const total = disponibles !== undefined && usados !== undefined ? disponibles + usados : undefined
   const consumo = total ? (usados! / total) * 100 : 0
   return (
-    <div className="item" id="voces-de-sloth">
+    <div className="item" id="voces-de-lafabrica">
       <div className="fila">
-        <Logo de="sloth" nombre="La Fábrica" />
+        <Logo de="lafabrica" nombre="La Fábrica" />
         <div className="fila-nombre">
           <strong>Voces de La Fábrica</strong>
           <span>
@@ -346,7 +346,7 @@ function VoicesCloningOpciones({ voz }: { voz: UsoVoz }) {
         ) : <button className="primary" disabled={!voz.estado || !!ocupado} onClick={() => setPegando(true)}>Añadir clave de La Fábrica</button>}
       </div>
       {disponibles !== undefined && (
-        <div className="fila-extra creditos-sloth">
+        <div className="fila-extra creditos-lafabrica">
           <div className="limite-nombre">
             <span>Créditos disponibles</span>
             <strong>{disponibles.toLocaleString('es-MX')}</strong>
@@ -368,10 +368,10 @@ function VoicesCloningOpciones({ voz }: { voz: UsoVoz }) {
       {pegando && (
         <form className="fila-extra" onSubmit={(ev) => {
           ev.preventDefault()
-          if (clave.trim()) void hacer('Conectando…', voz.claveSloth(clave)).then((ok) => ok && (setPegando(false), setClave('')))
+          if (clave.trim()) void hacer('Conectando…', voz.claveFabrica(clave)).then((ok) => ok && (setPegando(false), setClave('')))
         }}>
           <div className="opcion-fila">
-            <input type="password" autoFocus aria-label="Clave personal de La Fábrica" placeholder="SLOTH-…" value={clave} onChange={(ev) => setClave(ev.target.value)} autoComplete="off" />
+            <input type="password" autoFocus aria-label="Clave personal de La Fábrica" placeholder="FABRICA-…" value={clave} onChange={(ev) => setClave(ev.target.value)} autoComplete="off" />
             <button className="primary" disabled={!!ocupado || !clave.trim()}>{ocupado || 'Conectar La Fábrica'}</button>
             <button type="button" className="ghost" disabled={!!ocupado} onClick={() => (setPegando(false), setClave(''))}>Cancelar</button>
           </div>

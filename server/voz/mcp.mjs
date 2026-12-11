@@ -1,7 +1,7 @@
 /**
  * El MCP `voz`: las herramientas con que un agente (Claude, Codex u OpenCode) pide la voz de un video a La Fábrica, que la
  * genera en Google AI Studio con la cuenta del usuario, o con Fish Audio o ElevenLabs con su llave (`index.ts`). Solo
- * habla con la API del servidor (`SLOTH_URL`): ni la sesión de Google ni las llaves pasan por aquí. Es JavaScript sin paquetes, para que el Node de La Fábrica lo corra igual en el repo
+ * habla con la API del servidor (`FABRICA_URL`): ni la sesión de Google ni las llaves pasan por aquí. Es JavaScript sin paquetes, para que el Node de La Fábrica lo corra igual en el repo
  * y en la app compilada (`scripts/compilar.mjs` lo copia tal cual). Habla MCP por stdio, un JSON por renglón.
  *
  * Cada herramienta espera como mucho 40 s a que acabe la voz: Codex corta una herramienta a los 60. Si no acabó, dice
@@ -9,7 +9,7 @@
  */
 import { createInterface } from 'node:readline'
 
-const URL_SLOTH = process.env.SLOTH_URL ?? 'http://127.0.0.1:4848'
+const URL_FABRICA = process.env.FABRICA_URL ?? 'http://127.0.0.1:4848'
 const ESPERA = 40
 
 const HERRAMIENTAS = [
@@ -45,7 +45,7 @@ const HERRAMIENTAS = [
 ]
 
 async function pedir(ruta, datos) {
-  const r = await fetch(`${URL_SLOTH}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
+  const r = await fetch(`${URL_FABRICA}${ruta}`, datos ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(datos) } : {})
   const json = await r.json().catch(() => ({}))
   if (!r.ok) throw new Error(json.error ?? `La Fábrica respondió ${r.status}`)
   return json

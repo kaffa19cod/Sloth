@@ -24,13 +24,13 @@ function preparar(t: { after(fn: () => void): void }) {
     run: async () => (corridas.push(sql), { meta: { changes: Number(db.prepare(sql).run(...(args as never[])).changes) } })
   })
   const DB = { prepare: (sql: string) => consulta(sql, []), batch: (varias: { all(): Promise<unknown> }[]) => Promise.all(varias.map((c) => c.all())) }
-  const env = { DB, MONEDA: 'USD', PRECIO_MENSUAL: '10', PRECIO_MENSUAL_MXN: '199', FUNDADORES: '25', ORIGEN: 'https://sloth.test' } as unknown as Env
+  const env = { DB, MONEDA: 'USD', PRECIO_MENSUAL: '10', PRECIO_MENSUAL_MXN: '199', FUNDADORES: '25', ORIGEN: 'https://lafabrica.test' } as unknown as Env
   t.after(() => db.close())
   const pedir = async <T>(ruta: string, clave?: string, cuerpo?: unknown) =>
     (await worker.fetch(
-      new Request(`https://sloth.test${ruta}`, {
+      new Request(`https://lafabrica.test${ruta}`, {
         method: cuerpo ? 'POST' : 'GET',
-        headers: { ...(clave ? { 'x-sloth-clave': clave, 'x-sloth-equipo': EQUIPO } : {}), ...(cuerpo ? { 'content-type': 'application/json' } : {}) },
+        headers: { ...(clave ? { 'x-lafabrica-clave': clave, 'x-lafabrica-equipo': EQUIPO } : {}), ...(cuerpo ? { 'content-type': 'application/json' } : {}) },
         ...(cuerpo ? { body: JSON.stringify(cuerpo) } : {})
       }),
       env,
@@ -51,8 +51,8 @@ function preparar(t: { after(fn: () => void): void }) {
 }
 
 const EQUIPO = '0f8fad5bd9cb469fa16570867728950e'
-const ANA = 'SLOTH-AAAA-AAAA-AAAA-AAAA'
-const BETO = 'SLOTH-BBBB-BBBB-BBBB-BBBB'
+const ANA = 'FABRICA-AAAA-AAAA-AAAA-AAAA'
+const BETO = 'FABRICA-BBBB-BBBB-BBBB-BBBB'
 interface Feed {
   miembros: number
   activos: number

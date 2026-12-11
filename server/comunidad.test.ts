@@ -91,7 +91,7 @@ test('cuenta lo último que dijo la revisión, no lo que comente cualquiera', ()
 
 /** La comunidad de esta computadora, con un Worker de mentira que contesta `rutas` (lo demás, 404). */
 async function revisados(o: { credencial: Credencial; apuntadas: Record<string, string>; tuyas: { id: string; title: string }[]; rutas: Record<string, unknown> }) {
-  const app = mkdtempSync(join(tmpdir(), 'sloth-comunidad-'))
+  const app = mkdtempSync(join(tmpdir(), 'lafabrica-comunidad-'))
   mkdirSync(join(app, 'data'))
   writeFileSync(join(app, 'data', 'estilos-compartidos.json'), JSON.stringify(o.apuntadas))
   const pedidas: string[] = []
@@ -106,7 +106,7 @@ async function revisados(o: { credencial: Credencial; apuntadas: Record<string, 
     let estado = 0
     let cuerpo = ''
     const res = { writeHead: (s: number) => void (estado = s), end: (t: string) => void (cuerpo = t) } as unknown as ServerResponse
-    await c.api({ method: 'GET' } as IncomingMessage, res, new URL('http://sloth/api/comunidad/estilo/revisados'))
+    await c.api({ method: 'GET' } as IncomingMessage, res, new URL('http://lafabrica/api/comunidad/estilo/revisados'))
     return { estado, lista: JSON.parse(cuerpo) as EstiloRevisado[], pedidas, apuntadas: JSON.parse(readFileSync(join(app, 'data', 'estilos-compartidos.json'), 'utf8')) as Record<string, string> }
   } finally {
     globalThis.fetch = fetchDeSiempre

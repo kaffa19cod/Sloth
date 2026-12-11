@@ -60,7 +60,7 @@ export function modelos3d(
     if (firma === vistasIntentado) return
     reparandoVistas = true
     vistasIntentado = firma
-    void ejecutar(opciones.python(), ['-B', '-X', 'utf8', join(raiz, 'scripts', 'modelos.py'), 'reparar-vistas', ...faltan], raiz, { SLOTH_SKILLS: dirname(raiz) }, 5 * 60_000).finally(() => {
+    void ejecutar(opciones.python(), ['-B', '-X', 'utf8', join(raiz, 'scripts', 'modelos.py'), 'reparar-vistas', ...faltan], raiz, { FABRICA_SKILLS: dirname(raiz) }, 5 * 60_000).finally(() => {
       reparandoVistas = false
       armada = null
     })
@@ -75,7 +75,7 @@ export function modelos3d(
     if ((ids.every((id) => conVisor.ids.has(id)) && ultimo <= v) || firma === intentado) return
     armando = true
     intentado = firma
-    void ejecutar(opciones.python(), ['-B', '-X', 'utf8', join(raiz, 'scripts', 'modelos.py'), 'visor'], raiz, { SLOTH_SKILLS: dirname(raiz) }, 5 * 60_000).finally(() => {
+    void ejecutar(opciones.python(), ['-B', '-X', 'utf8', join(raiz, 'scripts', 'modelos.py'), 'visor'], raiz, { FABRICA_SKILLS: dirname(raiz) }, 5 * 60_000).finally(() => {
       armando = false
       armada = null
     })

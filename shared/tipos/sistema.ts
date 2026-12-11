@@ -123,7 +123,7 @@ export interface CuentaClaude {
    * Pi: las llaves de API guardadas en La Fábrica (de Claude, ChatGPT, DeepSeek) que puede usar, y si se las da. Sin dárselas no
    * las ve (`server/acceso.ts`).
    */
-  llavesSloth?: { usar: boolean; de: string[] }
+  llavesFabrica?: { usar: boolean; de: string[] }
 }
 
 export interface LlaveAgente {
@@ -199,7 +199,7 @@ export interface Licencia {
 }
 
 /** La versión de esta app y, si la hay, la nueva y cómo va su descarga (electron/main.ts). */
-export interface ActualizacionSloth {
+export interface ActualizacionFabrica {
   actual: string
   nueva?: string
   /** Lo que trae la nueva, en un renglón: se ve al pasar el cursor sobre «Actualizar». */
@@ -213,13 +213,13 @@ export interface ActualizacionSloth {
   aMano?: boolean
 }
 
-/** Lo que la ventana de La Fábrica (electron/preload.ts) le da a la interfaz como `window.sloth`. En un navegador no está. */
-export interface PuenteSloth {
+/** Lo que la ventana de La Fábrica (electron/preload.ts) le da a la interfaz como `window.lafabrica`. En un navegador no está. */
+export interface PuenteFabrica {
   /** La de Mac con macOS 12 (Electron 43): al abrirla, el aviso de lo que puede no andar ahí (`AvisoMacViejo`). */
   macViejo?: boolean
-  actualizacion(): Promise<ActualizacionSloth>
+  actualizacion(): Promise<ActualizacionFabrica>
   /** Baja la versión nueva y la pone: La Fábrica se cierra y se vuelve a abrir. */
-  actualizar(): Promise<ActualizacionSloth>
+  actualizar(): Promise<ActualizacionFabrica>
   /** La ventana al frente (al pulsar un aviso). */
   traer(): void
   /** La barra de título y el fondo de la ventana, del color del tema (`web/src/temas.ts`). No está en una ventana de antes. */

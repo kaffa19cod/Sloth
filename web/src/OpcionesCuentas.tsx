@@ -15,7 +15,7 @@ const AGENTES = '/opciones/agentes'
 export const OTROS_AGENTES = ['deepseek', 'openrouter', 'freellmapi', 'ollama', 'grok', 'antigravity', 'gemini', 'cursor', 'muse', 'pi', 'omp'] as const satisfies readonly Proveedor[]
 export type OtroAgente = (typeof OTROS_AGENTES)[number]
 
-const CUENTA_CONECTADA = 'sloth-cuenta-conectada'
+const CUENTA_CONECTADA = 'lafabrica-cuenta-conectada'
 
 /**
  * La cuenta de Claude con la que trabaja La Fábrica (la de Claude Code en esta computadora). «Conectar con Claude» abre el
@@ -222,7 +222,7 @@ type Cuentas = 'claude' | 'codex' | 'opencode' | 'ninguna'
  */
 let cuentasSabidas: Cuentas | undefined = (() => {
   try {
-    return (localStorage.getItem('sloth-cuentas') as Cuentas | null) ?? undefined
+    return (localStorage.getItem('lafabrica-cuentas') as Cuentas | null) ?? undefined
   } catch {
     return undefined
   }
@@ -238,7 +238,7 @@ function useCuentas(models: Model[], habilitado = true) {
     const saber = (c: Cuentas) => {
       cuentasSabidas = c
       try {
-        localStorage.setItem('sloth-cuentas', c)
+        localStorage.setItem('lafabrica-cuentas', c)
       } catch {}
       if (vivo) setCuentas(c)
     }
@@ -306,7 +306,7 @@ export function AvisoPrimerAgente({ onIr }: { onIr?(): void }) {
     <section className="panel cuenta-aviso">
       <div className="item">
         <div className="fila">
-          <Logo de="python-sloth" />
+          <Logo de="python-lafabrica" />
           <div className="fila-nombre">
             <strong>Conecta tu primer agente</strong>
             <span>La Fábrica hace los videos con una IA: Claude, ChatGPT, OpenCode (gratis) u otra. Elige una en Opciones y conéctala una sola vez.</span>

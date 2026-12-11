@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { cpus, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import type { Equipo } from '../shared/types.ts'
-import { BANDERAS, instalacionDe, instalarMejora, MODELOS, mejoraDelPythonSloth, motorSloth, rutaPythonSloth } from './requisitos.ts'
+import { BANDERAS, instalacionDe, instalarMejora, MODELOS, mejoraDelPythonFabrica, motorFabrica, rutaPythonFabrica } from './requisitos.ts'
 import { CABEN } from './sessions.ts'
 
 /**
@@ -72,7 +72,7 @@ export function equipo(o: { app: string; ocupado: () => string | null }) {
     const estado = instalacionDe('mejora')
     const instala = !!estado.estado
     if (!mejora || (mejora.instalaba && !instala) || Date.now() - mejora.cuando > 60_000) {
-      mejora = { hay: !!(await mejoraDelPythonSloth(o.app))?.length, cuando: Date.now(), instalaba: instala }
+      mejora = { hay: !!(await mejoraDelPythonFabrica(o.app))?.length, cuando: Date.now(), instalaba: instala }
     }
     mejora.instalaba = instala
     return mejora.hay || instala ? { ...estado } : undefined
@@ -80,7 +80,7 @@ export function equipo(o: { app: string; ocupado: () => string | null }) {
 
   /** Mide la voz con `medir.py`. Sin Python de La Fábrica o con algo trabajando, no. */
   function medir(): string | null {
-    const python = rutaPythonSloth()
+    const python = rutaPythonFabrica()
     if (!python) return 'Antes hay que descargar el Python de La Fábrica (Herramientas de video).'
     const ocupado = o.ocupado()
     if (ocupado) return ocupado
@@ -100,7 +100,7 @@ export function equipo(o: { app: string; ocupado: () => string | null }) {
   }
 
   async function leer(): Promise<Equipo> {
-    const instalado = motorSloth()
+    const instalado = motorFabrica()
     const falta = await hayMejora()
     // Sin Parakeet todavía, uno sin NVIDIA transcribe con Whisper en el procesador.
     const motor = instalado === 'parakeet' && falta && !falta.estado ? 'whisper' : instalado
