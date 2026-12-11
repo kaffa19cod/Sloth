@@ -160,8 +160,9 @@ Este es el mapa:
   Google de cada quien (Opciones → Voz). La genera el servidor en la página `voz` del navegador integrado, con su propio
   perfil; los agentes la piden con el MCP `voz` (`mcp.mjs`), y el menú «Voz» del compositor manda la línea `Voz:` que
   siguen las skills (`skills/video-base/VOZ.md`). ADR 0011. Fish Audio y ElevenLabs van por su API con la llave de cada
-  quien (`server/voz/apis.ts`, voces `fish:<id>` y `elevenlabs:<id>`), también clonando la voz del usuario. Voices
-  Cloning, el proveedor de La Fábrica (voces `vc:<id>`, `server/voz/voices-cloning.ts`, ADR 0018), va por el cobro
+  quien (`server/voz/apis.ts`, voces `fish:<id>` y `elevenlabs:<id>`), también clonando la voz del usuario. Las «Voces de
+  La Fábrica» (Opciones → Voz) son ZaibTTS con la llave de cada quien (`server/voz/zaib.ts`, voces `zaib:<id>`): La Fábrica
+  no pone saldo. Voices Cloning (lo de antes), el proveedor viejo (voces `vc:<id>`, `server/voz/voices-cloning.ts`, ADR 0018), va por el cobro
   (`licencias/src/voz.ts`), que guarda la llave del socio y los créditos de cada quien; su catálogo sale en el menú «Voz» con el pase del cobro. El menú
   «Voz» es `web/src/ElegirVoz.tsx`: buscar en español, oír la muestra (`server/voz/muestras.ts` la guarda) o tu frase
   (`/api/voz/probar`) y clonar grabando ahí. En los estilos con `musica` en su card (el explicativo), su pie enciende la
