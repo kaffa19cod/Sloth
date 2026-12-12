@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { carpetaDeEntrega, lineaCanal, limpiarCanales, nombreDeCarpeta, vozDeCanal } from '../shared/canales.ts'
@@ -46,4 +46,35 @@ test('al acabar un turno, el video terminado y su portada van a la entrega', asy
   utimesSync(join(trabajo, 'v1', 'out', 'final.mp4'), new Date(Date.now() - 60_000), new Date(Date.now() - 60_000))
   await canales(app).entregar(meta, card)
   assert.deepEqual(readdirSync(entrega).sort(), ['final.mp4', 'miniatura.png'])
+})
+
+test('con el título en publicar.md, el MP4 y la carpeta de la entrega se llaman como el video', async () => {
+  const app = mkdtempSync(join(tmpdir(), 'canales-'))
+  const trabajo = join(app, 'trabajo')
+  mkdirSync(join(trabajo, 'v1', 'out'), { recursive: true })
+  writeFileSync(join(trabajo, 'v1', 'out', 'haz-este-video.mp4'), 'video')
+  utimesSync(join(trabajo, 'v1', 'out', 'haz-este-video.mp4'), new Date(Date.now() - 60_000), new Date(Date.now() - 60_000))
+  const card = { id: 'c', title: 'C', cwd: trabajo, etapas: [{ nombre: 'Video', listo: 'out/haz-este-video.mp4', muestra: 'out/haz-este-video.mp4' }] } as unknown as Card
+  const canal = join(app, 'canales', 'Uno')
+  const pedida = join(canal, 'haz-este-video-con-2026-12-11')
+  const meta = { id: 's', cardId: 'c', cwd: trabajo, carpeta: 'v1', entrega: pedida } as SessionMeta
+  const mover = (entrega: string, p: string) => Object.assign(meta, { entrega, entregaPedida: p })
+  // Sin publicar.md, se queda como está.
+  await canales(app).entregar(meta, card, mover)
+  assert.deepEqual(readdirSync(pedida), ['haz-este-video.mp4'])
+  writeFileSync(join(pedida, 'publicar.md'), '# ¿Por qué mi esposa anda enojada?\n\n## YouTube\n')
+  await canales(app).entregar(meta, card, mover)
+  const nueva = join(canal, 'Por qué mi esposa anda enojada-2026-12-11')
+  assert.equal(meta.entrega, nueva)
+  assert.equal(meta.entregaPedida, pedida)
+  assert.equal(existsSync(pedida), false)
+  assert.deepEqual(readdirSync(nueva).sort(), ['Por qué mi esposa anda enojada.mp4', 'publicar.md'])
+  // El agente solo conoce la carpeta de antes: lo que vuelva a dejar ahí pasa a la nueva, también un título nuevo.
+  mkdirSync(pedida)
+  writeFileSync(join(pedida, 'publicar.md'), '# Mi esposa siempre enojada\n')
+  await canales(app).entregar(meta, card, mover)
+  const otra = join(canal, 'Mi esposa siempre enojada-2026-12-11')
+  assert.equal(meta.entrega, otra)
+  assert.equal(existsSync(pedida), false)
+  assert.deepEqual(readdirSync(otra).sort(), ['Mi esposa siempre enojada.mp4', 'publicar.md'])
 })

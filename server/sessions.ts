@@ -623,6 +623,15 @@ export class Sessions {
     this.relevar(meta, false)
   }
 
+  /** La entrega del video, ya con el nombre de su título (`entregar` de `server/canales.ts`); `pedida` es la de su primer mensaje. */
+  setEntrega(id: string, entrega: string, pedida: string) {
+    const meta = this.metas.get(id)
+    if (!meta) return
+    meta.entrega = entrega
+    meta.entregaPedida = pedida
+    this.save(meta)
+  }
+
   /** Le pone otro nombre. Sin tocar `updatedAt`: renombrarlo no lo sube en la lista ni lo marca como terminado. */
   rename(id: string, title: string) {
     const meta = this.metas.get(id)

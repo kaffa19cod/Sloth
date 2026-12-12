@@ -514,6 +514,11 @@ export interface SessionMeta {
   /** De qué canal es el video (el id de Opciones → Canales, `shared/canales.ts`), y la carpeta donde se entrega. */
   canal?: string
   entrega?: string
+  /**
+   * La carpeta de entrega que se le dio al agente en su primer mensaje, si La Fábrica ya la renombró con el título del
+   * video (`entregar` de `server/canales.ts`): lo que el agente vuelva a dejar ahí se pasa a la de ahora.
+   */
+  entregaPedida?: string
   /** Un chat de «Modelos 3D»: el modelo que entrega y, si edita uno, cuál. Se abre en su editor (`web/src/Modelos3D.tsx`). */
   modelo3d?: import('../modelos3d.ts').TrabajoModelo3D
   /** Cuántas caídas seguidas se retomaron solas (ver `retomar` en sessions.ts). Vuelve a cero cuando un turno acaba bien. */
