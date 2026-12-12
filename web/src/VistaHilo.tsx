@@ -7,6 +7,7 @@ import type { Card, Model, SessionMeta } from '../../shared/types'
 import { api } from './api'
 import { Composer, Icon, type Draft } from './Composer'
 import { esDeEstudio, Estudio } from './Estudio'
+import { BotonAdaptar } from './Estilos'
 import { pedirMejora } from './etiquetas'
 import { useFallo, useResumen } from './eventos'
 import { elegidoAMano } from './HiloNuevo'
@@ -149,10 +150,12 @@ export const SessionView = memo(function SessionView({ id, session, card, models
   return (
     <div className={deImagen ? 'session historial-imagen' : 'session'}>
       {head(
-        canal && (
+        canal ? (
           <button className="ghost small" onClick={() => void (location.hash = rutaRedes('ideas', canal))}>
             Ver en Ideas
           </button>
+        ) : (
+          card && <BotonAdaptar card={card} hilo={session.title} className="ghost small" />
         )
       )}
       <div className="session-cuerpo">

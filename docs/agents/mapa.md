@@ -80,7 +80,7 @@ Este es el mapa:
   se borra (`borrarSkill`). «Compartir» (en su card, junto a
   su nombre o en Comunidad → Estilos) abre `CompartirEstilo` (`web/src/Estilos.tsx`): una pantalla ya llena que lo
   empaqueta en un `.fabrica-estilo` (`server/estilos.ts`, ADR 0017) y lo publica en Estilos, donde sale al aprobarse, o lo
-  guarda como archivo; «Importar» (que antes enseña qué trae y sus scripts, `vistaPrevia`) o «Instalar» lo pone entre los tuyos. «Importar» también toma una skill de fuera en .zip o unos .md con la guía de un estilo (`server/estilos-zip.ts`): entra tal cual, con una card sin etapas, y «Nuevo estilo» la adapta, con su `origen`. Todo estilo de la comunidad
+  guarda como archivo; «Importar» (que antes enseña qué trae y sus scripts, `vistaPrevia`) o «Instalar» lo pone entre los tuyos. «Importar» también toma una skill de fuera en .zip o unos .md con la guía de un estilo (`server/estilos-zip.ts`): entra tal cual, con una card sin etapas, y «Nuevo estilo» la adapta, con su `origen`: se ofrece al importarla y, si se usó así, en su card y en sus hilos («Adaptar a La Fábrica», `BotonAdaptar`). Todo estilo de la comunidad
   lleva lo mismo (`shared/guia.ts`): su guía (con qué de La Fábrica lo hace y con qué agentes funciona, de listas fijas), un
   video entero y su prueba (agente, costo y tiempo, sacados del hilo donde se hizo: `server/prueba-estilo.ts`); sin eso
   el cobro no lo publica, y al que ya estaba su autor lo ve en rojo, con lo que le falta (`incompleto`,

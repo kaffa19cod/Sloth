@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { COBRAR } from '../../shared/cobro'
+import { NUEVO_ESTILO } from '../../shared/crear-estilo'
 import { faltaEnGuia, guiaDe } from '../../shared/guia'
 import type { AdjuntoComunidad, Card, FeedComunidad, GuiaEstilo, PruebaEstilo, PublicacionComunidad, VideoHecho } from '../../shared/types'
 import { api, ErrorApi } from './api'
@@ -80,12 +81,38 @@ const revisarDeFuera = (r: Instalado, programas: string[]) =>
     'Sigue «Revisar una skill de fuera» de tu skill: léela sin correr nada y dime qué hace y si es segura.'
   ].join('\n\n')
 
-/** Lo que se le pide a «Nuevo estilo» para volver estilo de La Fábrica una skill que llegó de fuera. */
-const adaptarDeFuera = (r: Instalado) =>
+/**
+ * Lo que se le pide a «Nuevo estilo» para volver estilo de La Fábrica una skill que llegó de fuera. `hilo`: uno donde ya
+ * se usó tal cual, para que vea qué archivos deja de verdad.
+ */
+const adaptarDeFuera = (r: { titulo: string; id: string }, hilo?: string) =>
   [
     `Vuelve un estilo de La Fábrica la skill «${r.titulo}» (la skill ${r.id}), que importé de fuera.`,
-    'Sigue «Adaptar una skill de fuera» de tu skill: que haga el mismo video que hacía, ahora con sus etapas en el estudio.'
-  ].join('\n\n')
+    hilo && `Ya hice un video con ella tal cual, en el hilo «${hilo}»: mira lo que dejó para saber qué archivos va dejando.`,
+    'Sigue «Adaptar una skill de fuera» de tu skill: que haga el mismo video que hacía, ahora con sus etapas en el estudio y viéndose en vivo en la fase Video.'
+  ]
+    .filter(Boolean)
+    .join('\n\n')
+
+/** Si la card es una skill de fuera que aún no se adaptó: sin etapas en el estudio, solo el chat. */
+export const sinAdaptar = (card?: Card) => !!card?.origen?.zip && !card.etapas?.some((e) => e.fase)
+
+/**
+ * «Adaptar a La Fábrica», en una skill de fuera que se usa tal cual (al elegirla y en sus hilos): la misma petición que se
+ * ofrece al importarla, para cuando se eligió «Usarla así».
+ */
+export function BotonAdaptar({ card, hilo, className = 'compartir-boton' }: { card: Card; hilo?: string; className?: string }) {
+  if (!sinAdaptar(card)) return null
+  return (
+    <button
+      className={className}
+      title="«Nuevo estilo» la vuelve un estilo de La Fábrica: sus pasos en el estudio y el video en vivo, haciendo el mismo video"
+      onClick={() => abrirBorrador(NUEVO_ESTILO, adaptarDeFuera({ titulo: card.title, id: card.skill ?? card.id }, hilo))}
+    >
+      <Icono de="crear" className="icon-trazo" /> Adaptar a La Fábrica
+    </button>
+  )
+}
 
 function Modal(props: { titulo: string; children: ReactNode; acciones: ReactNode; ancho?: boolean; onCerrar(): void }) {
   useEffect(() => {
@@ -117,7 +144,7 @@ export function TrasInstalar({ r, onCerrar }: { r: Instalado; onCerrar(): void }
             <button className="ghost" onClick={() => (location.hash = `/new/${r.id}`, onCerrar())}>
               Usarla así
             </button>
-            <button className="primary" autoFocus onClick={() => (abrirBorrador('nuevo-estilo', adaptarDeFuera(r)), onCerrar())}>
+            <button className="primary" autoFocus onClick={() => (abrirBorrador(NUEVO_ESTILO, adaptarDeFuera(r)), onCerrar())}>
               Adaptar con «Nuevo estilo»
             </button>
           </>
