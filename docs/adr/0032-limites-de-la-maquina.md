@@ -39,6 +39,8 @@ Nada de esto es de un hilo: cada uno se porta bien por su cuenta. Por eso los l�
 ## Consecuencias
 
 - Quien confirma un tercer video acepta el riesgo: La Fábrica no intenta adivinar cuánto cabe en cada máquina.
+- La cola volvió como opción (dic 2026): «Empieza: En cola» al crear un video (`HiloNuevo.tsx`), o «Ponerlo en cola» en el
+  aviso. Un video en cola arranca solo cuando trabajan menos de `VIDEOS_SIN_AVISO` (`repartir` de `server/sessions.ts`).
 - Whisper ocupa 2,6 GB de la tarjeta mientras trabaje un video, también durante el render. Ideas sigue cerrándolo antes de
   cargar el suyo, y entonces La Fábrica lo vuelve a cargar cuando ella suelta la GPU.
 - Lanzar 12 subagentes tarda más: el agente queda retenido hasta que entra el último. Si tras 30 min no hay sitio, arranca

@@ -4,6 +4,7 @@ import { clipsPosible, imagenPosible, lineaClips, lineaImagenes } from '../../sh
 import type { Afinado, Card, Marcas, Model, Previa, Serie, SessionMeta, VideoHecho } from '../../shared/types'
 import { VENTA } from '../../shared/venta'
 import { lineaMusica, lineaVoz } from '../../shared/voz'
+import { VIDEOS_SIN_AVISO } from '../../shared/limites'
 import { nombreVozCanal, vozDeCanal } from '../../shared/canales'
 import { api } from './api'
 import { useCanales } from './Canales'
@@ -132,6 +133,9 @@ export function NewSession(props: {
   const conMarcas = (marcas.base !== undefined ? 1 : 0) + marcas.otras.length > 1
   const laMarca = conMarcas && marcas.otras.includes(marca) ? marca : ''
   const lote = !!card.lote && enlaces.length > 1 && !!porEnlace[card.id]
+  // «En cola»: el video espera a que acabe uno de los que trabajan (`encolar` de server/sessions.ts), sin el aviso de más de dos.
+  const [enCola, setEnCola] = useStored<boolean>('videoEnCola', false)
+  const esVideo = !!card.etapas?.some((e) => e.fase)
   const [formatos, setFormatos] = useStored<Record<string, 'vertical' | 'horizontal'>>('formato', {})
   const formatoEscrito = /^Formato: (vertical|horizontal)\s*$/m.exec(props.draft?.text ?? '')?.[1] as 'vertical' | 'horizontal' | undefined
   const formato = formatoEscrito ?? formatos[card.id] ?? 'vertical'
@@ -283,6 +287,17 @@ export function NewSession(props: {
               onCambio={(n) => setPorEnlace({ ...porEnlace, [card.id]: n === 'varios' })}
             />
           )}
+          {esVideo && !lote && (
+            <Segmento
+              label="Empieza"
+              valor={enCola ? 'cola' : 'ya'}
+              opciones={[
+                { id: 'ya', texto: 'Ya', title: 'Arranca en cuanto lo mandas' },
+                { id: 'cola', texto: 'En cola', title: `Espera su turno: arranca solo cuando trabajen menos de ${VIDEOS_SIN_AVISO} videos` }
+              ]}
+              onCambio={(v) => setEnCola(v === 'cola')}
+            />
+          )}
         </>
       }
       vacio={!!laSerie}
@@ -306,7 +321,8 @@ export function NewSession(props: {
           const metas = await api<SessionMeta[]>('/api/lotes', { cardId: card.id, text, enlaces, images, canal: conFormato ? elCanal?.id : undefined, ...choice })
           return props.onCreated(metas[0].id, metas.map((m) => m.id))
         }
-        const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, canal: conFormato ? elCanal?.id : undefined, ...choice })
+        const cola = esVideo && enCola ? { enCola: true, masDeDos: true } : {}
+        const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, canal: conFormato ? elCanal?.id : undefined, ...choice, ...cola })
         props.onCreated(meta.id)
       }}
     />
