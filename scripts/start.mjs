@@ -90,7 +90,12 @@ function run() {
 
 let caidas = []
 
-// Si La Fábrica ya corre (se abrió otra vez), solo abre su ventana: un segundo servidor no tendría puerto.
-if (await fetch(`${URL}/api/state`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)) {
-  if (!opened) await abrir()
-} else run()
+// Si La Fábrica ya corre (se abrió otra vez), solo abre su ventana: un segundo servidor no tendría puerto. Si el puerto
+// lo tiene otra copia (el Sloth viejo instalado, otra carpeta), abrirla mostraría esa app: se avisa y no se abre nada.
+const suyo = await fetch(`${URL}/api/state`, { signal: AbortSignal.timeout(2000) }).then((r) => (r.ok ? r.json() : null), () => null)
+const mismaCarpeta = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b)
+if (!suyo) run()
+else if (typeof suyo.app === 'string' && !mismaCarpeta(suyo.app, APP)) {
+  console.error(`\nEl puerto ${PORT} lo usa otra app, no esta copia de La Fábrica:\n  ${suyo.app}\nCiérrala (también desde la bandeja, junto al reloj) y vuelve a abrir La Fábrica.\n`)
+  process.exitCode = 1
+} else if (!opened) await abrir()
