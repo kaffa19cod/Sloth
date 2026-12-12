@@ -488,7 +488,9 @@ export async function esperar(page: Page, tarjeta: Locator, tipo: PedidoFlow['ti
       .evaluate((d, video) => {
         const texto = (d as HTMLElement).innerText
         const img = d.querySelector('img')
-        return { avanza: /\d+\s*%/.test(texto), lista: !/\d+\s*%/.test(texto) && (video ? /play_arrow/.test(texto) : !!img?.complete && img.naturalWidth > 0), texto }
+        // El icono de reproducir: `play_arrow` hasta diciembre de 2026 y `play_circle` desde el 11 (sin verlo, cada video
+        // pagado se daba por rechazado y no se bajaba).
+        return { avanza: /\d+\s*%/.test(texto), lista: !/\d+\s*%/.test(texto) && (video ? /play_(arrow|circle)/.test(texto) : !!img?.complete && img.naturalWidth > 0), texto }
       }, tipo === 'video')
       .catch(() => ({ avanza: false, lista: false, texto: '' }))
     if (e.lista) return
@@ -559,11 +561,25 @@ const esDeRed = (e: unknown) => e instanceof Error && (e.name === 'TimeoutError'
 const primeraLinea = (e: unknown) => String(e instanceof Error ? e.message : e).split('\n')[0]
 
 /**
+ * Apaga el interruptor «Agente de Flow» del compositor (diciembre de 2026), si está encendido: con él, el pedido va al chat
+ * del agente, que decide por su cuenta, no da el costo y no deja la tarjeta del pedido. Se busca por `aria-pressed`, que no
+ * cambia con el idioma.
+ */
+async function sinAgente(page: Page) {
+  const encendido = page.locator('.base-prompt-box button.switch[aria-pressed="true"]').first()
+  if (!(await encendido.count())) return
+  await encendido.click({ timeout: 10_000 })
+  await page.waitForTimeout(500)
+  if (await encendido.count()) throw new Error('No pude apagar el «Agente de Flow» del compositor. No se generó nada.')
+}
+
+/**
  * Deja el compositor listo para generar, sin generar: entra al proyecto, elige lo pedido, comprueba el costo y pone las
  * imágenes. Devuelve lo que costará.
  */
 export async function prepararEnFlow(page: Page, proyecto: string | undefined, p: PedidoFlow, alEntrar: (proyecto: string) => void): Promise<number> {
   alEntrar(await entrar(page, proyecto))
+  await sinAgente(page)
   const creditos = await elegir(page, p)
   if (creditos > p.tope) throw new Error(`Cuesta ${creditos} créditos y el tope es ${p.tope}. No se generó nada.`)
   if (p.cuadros?.length) await ponerCuadros(page, p.cuadros)
