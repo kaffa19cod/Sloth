@@ -5,7 +5,7 @@
 // (LLAVE_ACTUALIZACIONES, el secreto FABRICA_CELULAR_ACTUALIZACIONES), comprueba la firma con el certificado que trae la app
 // (certificados/certificate.pem) y sube los archivos y luego el manifiesto con la llave de publicar (PUBLICAR).
 // Con --sin-subir solo arma y comprueba.
-import { createHash, createSign, createVerify } from 'node:crypto'
+import { createHash, createPrivateKey, createSign, createVerify } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -16,8 +16,31 @@ if (!dist || !rutaConfig) throw new Error('Uso: node scripts/publicar-actualizac
 const ORIGEN = process.env.ORIGEN ?? 'https://api.lafabrica.invalid'
 // Con trim: el secreto PUBLICAR trae un BOM al inicio, que no cabe en una cabecera.
 const PUBLICAR = process.env.PUBLICAR?.trim()
-const LLAVE_ACTUALIZACIONES = process.env.LLAVE_ACTUALIZACIONES?.trim()
+const LLAVE_ACTUALIZACIONES = rearmarLlave(process.env.LLAVE_ACTUALIZACIONES)
 if (!LLAVE_ACTUALIZACIONES) throw new Error('Falta LLAVE_ACTUALIZACIONES (la llave privada que firma las actualizaciones).')
+
+// El secreto se pega a mano en GitHub y a veces llega sin sus saltos de línea, con espacios o en base64 entero: se rearma
+// el PEM con su cuerpo en líneas de 64. Si aun así no se lee, lo dice sin enseñar la llave.
+function rearmarLlave(texto) {
+  let t = texto?.replace(/^\uFEFF/, '').trim()
+  if (!t) return undefined
+  if (!t.includes('-----BEGIN')) {
+    const crudo = Buffer.from(t.replace(/\s+/g, ''), 'base64')
+    t = crudo.toString('utf8').includes('-----BEGIN') ? crudo.toString('utf8').trim()
+      : `-----BEGIN PRIVATE KEY-----\n${crudo.toString('base64')}\n-----END PRIVATE KEY-----`
+  }
+  const m = /-----BEGIN ([A-Z ]+)-----([\s\S]*?)-----END \1-----/.exec(t)
+  if (m) {
+    const cuerpo = m[2].replace(/\s+/g, '').match(/.{1,64}/g)?.join('\n') ?? ''
+    t = `-----BEGIN ${m[1]}-----\n${cuerpo}\n-----END ${m[1]}-----\n`
+  }
+  try {
+    createPrivateKey(t)
+  } catch {
+    throw new Error('LLAVE_ACTUALIZACIONES no es una llave privada PEM: copia entero actualizaciones/private-key.pem, con sus líneas BEGIN y END.')
+  }
+  return t
+}
 if (!sinSubir && !PUBLICAR) throw new Error('Falta PUBLICAR (la llave para subir al cobro).')
 
 const TIPOS = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ttf: 'font/ttf', otf: 'font/otf', json: 'application/json', mp3: 'audio/mpeg', wav: 'audio/wav', mp4: 'video/mp4' }
