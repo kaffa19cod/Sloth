@@ -32,5 +32,9 @@ Al terminar el vídeo, en esa carpeta:
 **Descripción:** <1 a 3 líneas> #hashtag … (3 a 5)
 ```
 
+El `# <Título del vídeo>` le da nombre al MP4 y a la carpeta de la entrega (La Fábrica los renombra al acabar el turno):
+que sea el título de verdad, no el pedido. Si después vuelves a escribir en la carpeta de la línea `Canal:`, La Fábrica lo
+pasa a la de ahora.
+
 En el idioma del vídeo, con sus acentos, y cada texto pensado para su red (YouTube busca palabras; TikTok e Instagram,
 el gancho). Sin emojis de relleno. Si haces otra versión del vídeo, pon al día el mismo `publicar.md`.

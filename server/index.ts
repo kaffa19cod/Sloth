@@ -185,7 +185,7 @@ const eventos = eventosEnVivo((sessionId, from, events) => {
   // Lo terminado de un video de un canal se copia a su carpeta de entrega.
   const deCanal = events.some((e) => e.t === 'turn_end') && sessions.meta(sessionId)
   if (deCanal && deCanal.entrega)
-    void misCanales.entregar(deCanal, cards().find((c) => c.id === deCanal.cardId)).catch((e) => console.error('Entrega del canal:', e instanceof Error ? e.message : e))
+    void misCanales.entregar(deCanal, cards().find((c) => c.id === deCanal.cardId), (entrega, pedida) => sessions.setEntrega(deCanal.id, entrega, pedida)).catch((e) => console.error('Entrega del canal:', e instanceof Error ? e.message : e))
   if (events.some((e) => e.t === 'turn_end') && usosEstilos?.deLaComunidad(sessions.meta(sessionId)?.cardId)) void usosEstilos.revisar()
   // Al acabar de leer un estilo de la comunidad, se le contesta a su autor y, ya con el hilo quieto, va el siguiente que espera.
   if (events.some((e) => e.t === 'turn_end') && revision?.esRevision(sessions.meta(sessionId)))
