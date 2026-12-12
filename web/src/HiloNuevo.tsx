@@ -13,7 +13,7 @@ import { Composer, Icon, Picker, type Choice, type Draft } from './Composer'
 import { Confirm } from './Confirm'
 import { TarjetasEnlaces } from './Enlaces'
 import { LoQueLeFalta, useRevisado } from './EstiloRevisado'
-import { abrirBorrador, CompartirEstilo, ImportarEstilo } from './Estilos'
+import { abrirBorrador, BotonAdaptar, CompartirEstilo, ImportarEstilo } from './Estilos'
 import { LINK } from './etiquetas'
 import { SelectorClips, SelectorImagenes, useChatGPT, useFlow } from './Flow'
 import { GuiaVista } from './Guia'
@@ -374,6 +374,7 @@ export function NewSession(props: {
                 <Icono de="compartir" className="icon-trazo" /> Compartir en la comunidad
               </button>
             )}
+            <BotonAdaptar card={card} />
           </div>
           {revisado && <LoQueLeFalta card={card} r={revisado} onCompartir={() => setCompartiendo(card)} />}
           <p>{card.description}</p>

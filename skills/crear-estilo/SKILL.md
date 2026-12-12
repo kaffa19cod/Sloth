@@ -184,8 +184,13 @@ estilo y sus reglas; su card trae `origen.zip`), ya está en `<skills>/<id>/` co
    acomoda el otro. De `video-base` toma lo que le falte (la portada, masterizar), no lo que ya resuelve a su manera.
 3. Su card (paso 4): sus `etapas` apuntan a los archivos que ya deja, cada una con su `fase`; quita el `cwd` si sus
    videos ya van a `Carpeta:`. Si su 3D es de Blender, `"blender": true`. Sube su `version` a `1.0` y escribe su `guia`.
-4. Haz la prueba corta del paso 5, en vertical, y compárala con lo que hacía antes: tiene que verse igual. Listo
-   cuando sale el MP4 y le dices al usuario en pocas líneas qué cambiaste.
+   Si el mensaje nombra un hilo donde ya se usó tal cual, mira la carpeta de ese video: ahí están los archivos reales.
+4. Que se vea en vivo, como los nativos. Si arma un proyecto de Remotion, el motor de la fase Video lo pinta solo. Si no
+   (Blender, FFmpeg, una página), sus avances son las etapas: los cuadros de prueba, las hojas de fotogramas y el
+   `preview` que ya deja van en etapas con su `muestra`, y cada render de prueba (MP4) en una etapa de la fase `video`,
+   que el reproductor enseña en cuanto sale. Si no dejaba avances, que deje al menos uno barato antes del render final.
+5. Haz la prueba corta del paso 5, en vertical, y compárala con lo que hacía antes: tiene que verse igual y el estudio
+   tiene que ir enseñando sus avances. Listo cuando sale el MP4 y le dices al usuario en pocas líneas qué cambiaste.
 
 ## Reglas
 
