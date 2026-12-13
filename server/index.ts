@@ -35,6 +35,7 @@ import { previas } from './previas.ts' // previas de las cards
 import { ajustesCards } from './ajustes-cards.ts'
 import { guardarSobreTi, sobreTi } from './sobre-ti.ts'
 import { canales } from './canales.ts'
+import { pantallaPublicar } from './publicar.ts'
 import { respaldo } from './respaldo.ts'
 import { radar } from './radar/index.ts' // radar
 import { comunidad, llaveDelCreador } from './comunidad.ts' // comunidad
@@ -269,7 +270,9 @@ function cards(): Card[] {
 // van con el canal que conecta YouTube.
 // Quien apoya conecta su canal con la app de Google de La Fábrica, que vive en el cobro; los demás, con la suya.
 const subirLargos = youtube(APP, sessions, cards, `http://127.0.0.1:${PORT}/api/youtube/oauth`, undefined, () => modelos, undefined, appFabrica(() => llaveDelCreador() ?? suscripcion.credencial()))
-const publicar = redes(APP, sessions, cards, broadcast, subirLargos.lectura) // redes
+// La pantalla «Publicar» de «Mis videos»: la entrega de cada video para subirlo a mano y la marca de ya programado.
+const paraPublicar = pantallaPublicar(APP, sessions, cards, misCanales)
+const publicar = redes(APP, sessions, cards, broadcast, subirLargos.lectura, paraPublicar.aMano) // redes
 // El piloto (`server/piloto.ts`): videos de una marca con su brief, a mano o, si lo enciendes, solos y a la cola de redes. // piloto
 const elPiloto = piloto({
   dir: join(APP, 'data', 'piloto'),
@@ -630,10 +633,11 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   if (await atenderSesiones.inicio(req, res, url)) return true
 
   if (await etapasApi(req, res, url, sessions, cards(), broadcast, miniatura)) return true // panel de etapas
-  if (await videosApi(req, res, url, sessions, cards(), publicar?.marcas, cuadro, { hacer: previaChica, lista: previaLista })) return true // panel de etapas; `publicar.marcas`, de redes
+  if (await videosApi(req, res, url, sessions, cards(), publicar?.marcas, cuadro, { hacer: previaChica, lista: previaLista }, paraPublicar.aMano)) return true // panel de etapas; `publicar.marcas`, de redes
   if (publicar && (await publicar.api(req, res, url))) return true // redes
   if (await elPiloto.api(req, res, path)) return true // piloto
   if (await misCanales.api(req, res, path)) return true // canales
+  if (await paraPublicar.api(req, res, url)) return true // pantalla «Publicar»
   if (subirLargos && (await subirLargos.api(req, res, url))) return true // videos largos de YouTube
   if (await previa.api(req, res, url)) return true // previas de las cards
   if (idear && (await idear.api(req, res, url))) return true // ideas

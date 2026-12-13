@@ -70,8 +70,60 @@ export function carpetaDeEntrega(video: string, fecha = new Date()): string {
   return `${nombreDeCarpeta(video)}-${dia}`
 }
 
+/**
+ * Un video sin canal elegido también se entrega (la pantalla «Publicar» de «Mis videos»), en `estilos/<estilo>/…`, con
+ * `publicar.md` para las cuatro redes.
+ */
+export const SIN_CANAL: Canal = { id: '', nombre: 'ninguno', redes: Object.keys(REDES_CANAL) as RedCanal[] }
+
 /** La línea `Canal:` del primer mensaje de un video: de qué canal es, sus redes y dónde se entrega (`video-base/CANAL.md`). */
 export function lineaCanal(c: Canal, entrega: string): string {
   const redes = c.redes.length ? c.redes.map((r) => REDES_CANAL[r]).join(', ') : 'ninguna marcada: escríbelo para YouTube y TikTok'
   return `Canal: ${c.nombre} (redes: ${redes}). Al terminar, entrega en ${entrega} el video final, su miniatura y publicar.md con el título, la descripción y los tags de cada una de esas redes (cómo, en video-base/CANAL.md).`
+}
+
+/**
+ * La pantalla «Publicar» de un video (`GET /api/publicar?ruta=…`, `server/publicar.ts`): su carpeta de entrega, el MP4
+ * que hay en ella, si tiene miniatura, su `publicar.md` y cuándo lo marcaste como programado a mano. Sin `entrega`, aún
+ * no se preparó (los videos de antes de esto, o de una carpeta de fuera).
+ */
+export interface PublicarVideo {
+  entrega?: string
+  video?: string
+  miniatura?: boolean
+  md?: string
+  aMano?: number
+}
+
+/** Un texto de `publicar.md` para copiar: «Título», «Descripción», «Tags»… */
+export interface CampoPublicar {
+  nombre: string
+  texto: string
+}
+
+/**
+ * `publicar.md` en partes, para copiar cada una con un clic: el título (`# …`) y, por red (`## YouTube`), sus campos
+ * (`**Título:** …`; lo que sigue hasta el siguiente campo es del mismo). Lo que va suelto en una red es su «Texto».
+ */
+export function partesDePublicar(md: string): { titulo: string; redes: { red: string; campos: CampoPublicar[] }[] } {
+  let titulo = ''
+  const redes: { red: string; campos: CampoPublicar[] }[] = []
+  for (const linea of md.replace(/\r/g, '').split('\n')) {
+    const h1 = /^#\s+(.+)$/.exec(linea)
+    const h2 = /^##\s+(.+)$/.exec(linea)
+    if (h1 && !redes.length) titulo ||= h1[1].trim()
+    else if (h2) redes.push({ red: h2[1].trim(), campos: [] })
+    else if (redes.length) {
+      const red = redes[redes.length - 1]
+      const campo = /^\*\*([^*]+?):?\*\*:?\s*(.*)$/.exec(linea)
+      if (campo) red.campos.push({ nombre: campo[1].trim(), texto: campo[2] })
+      else if (red.campos.length || linea.trim()) {
+        if (!red.campos.length) red.campos.push({ nombre: 'Texto', texto: '' })
+        const ultimo = red.campos[red.campos.length - 1]
+        ultimo.texto = ultimo.texto ? `${ultimo.texto}\n${linea}` : linea
+      }
+    }
+  }
+  for (const r of redes) for (const c of r.campos) c.texto = c.texto.trim()
+  return { titulo, redes: redes.map((r) => ({ ...r, campos: r.campos.filter((c) => c.texto) })) }
 }

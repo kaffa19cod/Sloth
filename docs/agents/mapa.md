@@ -154,7 +154,12 @@ Este es el mapa:
   redes (YouTube, TikTok, Facebook Reels, Instagram) y su voz de ZaibTTS (modelo e id), en `data/canales.json`. El menú
   «Canal» del compositor lo guarda en el hilo (`canal`, `entrega`), pone su voz y manda la línea `Canal:`
   (`skills/video-base/CANAL.md`): el agente escribe `publicar.md` en `<carpeta>/canales/<canal>/<video>-<fecha>`, y al
-  acabar cada turno La Fábrica copia ahí el video terminado y la portada como miniatura. «Mis videos» filtra por canal.
+  acabar cada turno La Fábrica copia ahí el video terminado y la portada como miniatura (sin portada, su primer cuadro). «Mis videos» filtra por canal.
+  Sin canal, todo estilo que acaba en un MP4 entrega igual, en `<carpeta>/estilos/<estilo>/…` (`SIN_CANAL`, `Canal: ninguno`).
+  «Publicar» (`server/publicar.ts`, `web/src/Publicar.tsx`), en cada video de «Mis videos» (tecla `p`): abre su entrega en
+  el Explorador, enseña `publicar.md` por red con «Copiar» y marca «Ya lo programé a mano» (`data/publicar.json`, por
+  huella), que cuenta como programado en las redes y en el filtro «Por programar / Programados». A un video de antes le
+  arma la entrega y escribe su `publicar.md` con `redactar`.
 - El piloto (`server/piloto.ts`, `shared/piloto.ts`, `web/src/Piloto.tsx`, Redes → Piloto; idea de tazkore, #36): videos
   verticales de una marca con su brief (`data/piloto/piloto.json`), un hilo por video (`crearLote`). Dos modos aparte:
   el manual los hace al pulsar y quedan por revisar (se programan en Publicaciones, como cualquiera); el automático,

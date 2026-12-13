@@ -256,6 +256,8 @@ export interface VideoHecho {
 export interface VideosDeTodos {
   videos: VideoHecho[]
   redes?: MarcasDeRedes
+  /** Los que marcaste como programados a mano, por su ruta (la pantalla «Publicar», `server/publicar.ts`). */
+  aMano?: string[]
 }
 
 /** La previa de la card de un estilo: un clip mudo de pocos segundos de su último video y su primer cuadro. */

@@ -184,7 +184,7 @@ export function sinTagsEnTexto(texto: string, tags: string[]) {
   return { texto: limpio, tags: unirTags(tags, sueltos) }
 }
 
-export function redes(app: string, sessions: Sessions, cards: () => Card[], avisar: (msg: ServerPush) => void, canal?: CanalYoutube) {
+export function redes(app: string, sessions: Sessions, cards: () => Card[], avisar: (msg: ServerPush) => void, canal?: CanalYoutube, aMano?: (ruta: string) => number | undefined) {
   const REDES: ModuloRed[] = [tiktok, instagram, ...(canal ? [youtubeShorts(app, canal)] : [])]
   const archivo = join(app, 'data', 'redes', 'redes.json')
   const fallos = join(app, 'data', 'redes', 'fallos')
@@ -289,6 +289,8 @@ export function redes(app: string, sessions: Sessions, cards: () => Card[], avis
    * archivo ya no hace falta. Lo descartado no lo pide.
    */
   function yaSalio(ruta: string) {
+    // Lo que marcaste como programado a mano (la pantalla «Publicar», `server/publicar.ts`) ya salió, aunque no por aquí.
+    if (aMano?.(ruta)) return true
     const h = huella(ruta)
     const ps = h ? datos.publicaciones.filter((p) => p.huella === h) : []
     const redes = conectadas()
