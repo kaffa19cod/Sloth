@@ -1,8 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs'
+import { execFile } from 'node:child_process'
 import { copyFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { homedir } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { carpetaDeEntrega, limpiarCanales, nombreDeCarpeta, type Canal, type CanalesApi, type CanalesConf } from '../shared/canales.ts'
 import type { Card, SessionMeta } from '../shared/types.ts'
 import { guardar } from './disco.ts'
@@ -15,6 +17,8 @@ import { cuerpo, json } from './http.ts'
  * turno, La Fábrica copia ahí lo terminado (el video y la portada como miniatura), y el agente escribe `publicar.md`
  * (`skills/video-base/CANAL.md`).
  */
+const execFileP = promisify(execFile)
+
 export const CARPETA_POR_DEFECTO = join(homedir(), 'Videos', 'La Fabrica')
 
 export function canales(app: string) {
@@ -31,9 +35,12 @@ export function canales(app: string) {
   const raiz = () => leer().carpeta || CARPETA_POR_DEFECTO
   const canal = (id?: string): Canal | undefined => (id ? leer().canales.find((c) => c.id === id) : undefined)
 
-  /** La carpeta donde se entrega un video nuevo de ese canal, sin chocar con otra que ya exista. */
-  function entregaDe(c: Canal, video: string): string {
-    const base = join(raiz(), 'canales', nombreDeCarpeta(c.nombre || c.id), carpetaDeEntrega(video))
+  /**
+   * La carpeta donde se entrega un video nuevo de ese canal, sin chocar con otra que ya exista. Sin canal, la de su estilo
+   * (`estilos/<estilo>/…`).
+   */
+  function entregaDe(c: Canal | undefined, video: string, estilo = 'videos'): string {
+    const base = join(raiz(), c ? 'canales' : 'estilos', nombreDeCarpeta(c ? c.nombre || c.id : estilo), carpetaDeEntrega(video))
     let ruta = base
     for (let n = 2; existsSync(ruta); n++) ruta = `${base}-${n}`
     return ruta
@@ -57,22 +64,8 @@ export function canales(app: string) {
       for (const f of readdirSync(pedida)) renameSync(join(pedida, f), join(meta.entrega, f))
       rmSync(pedida, { recursive: true, force: true })
     }
+    await copiarA(meta.entrega, videos.map((v) => join(carpeta, v.ruta)), carpeta)
     const titulo = tituloDe(meta.entrega)
-    const copiar = async (de: string, a: string) => {
-      const destino = join(meta.entrega!, a)
-      const o = statSync(de)
-      const d = existsSync(destino) ? statSync(destino) : undefined
-      if (d && d.size === o.size && d.mtimeMs >= o.mtimeMs) return
-      await copyFile(de, destino)
-    }
-    for (const v of videos) {
-      const nombre = titulo && videos.length === 1 ? `${titulo}${extname(v.ruta)}` : basename(v.ruta)
-      await copiar(join(carpeta, v.ruta), nombre)
-      // Las copias de antes (con el nombre del archivo de trabajo o con otro título) sobran.
-      if (videos.length === 1)
-        for (const f of readdirSync(meta.entrega)) if (f !== nombre && extname(f).toLowerCase() === extname(nombre).toLowerCase()) rmSync(join(meta.entrega, f), { force: true })
-    }
-    for (const p of portadas(carpeta)) await copiar(p, videos.length === 1 || basename(p).startsWith('portada.') ? `miniatura${extname(p)}` : `miniatura-${basename(p)}`)
     // Con algo aún en segundo plano no se mueve: podría estar escribiendo ahí.
     if (!titulo || meta.background?.length) return
     const [, dia, extra = ''] = /-(\d{4}-\d{2}-\d{2})(-\d+)?$/.exec(basename(meta.entrega)) ?? []
@@ -110,6 +103,52 @@ export function canales(app: string) {
   return { leer, canal, entregaDe, entregar, api }
 }
 
+/**
+ * Copia a la entrega los videos (rutas completas) que aún no están ahí, o que cambiaron, y la portada de `carpeta` como
+ * miniatura. Con un solo video y el título en `publicar.md`, el MP4 se llama como el video. Si el estilo no dejó portada,
+ * la miniatura es el primer cuadro del video (`video-base/PORTADA.md`: el de todo vertical es su portada).
+ */
+export async function copiarA(entrega: string, videos: string[], carpeta: string): Promise<void> {
+  mkdirSync(entrega, { recursive: true })
+  const titulo = tituloDe(entrega)
+  const copiar = async (de: string, a: string) => {
+    const destino = join(entrega, a)
+    const o = statSync(de)
+    const d = existsSync(destino) ? statSync(destino) : undefined
+    if (d && d.size === o.size && d.mtimeMs >= o.mtimeMs) return
+    await copyFile(de, destino)
+  }
+  for (const v of videos) {
+    const nombre = titulo && videos.length === 1 ? `${titulo}${extname(v)}` : basename(v)
+    await copiar(v, nombre)
+    // Las copias de antes (con el nombre del archivo de trabajo o con otro título) sobran.
+    if (videos.length === 1)
+      for (const f of readdirSync(entrega)) if (f !== nombre && extname(f).toLowerCase() === extname(nombre).toLowerCase()) rmSync(join(entrega, f), { force: true })
+  }
+  const ps = portadas(carpeta)
+  for (const p of ps) await copiar(p, videos.length === 1 || basename(p).startsWith('portada.') ? `miniatura${extname(p)}` : `miniatura-${basename(p)}`)
+  if (!ps.length && videos[0] && !miniaturaDe(entrega)) {
+    // Con otro nombre mientras se escribe: una a medias no cuenta como hecha.
+    const tmp = join(entrega, '_miniatura.jpg')
+    try {
+      await execFileP('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', videos[0], '-frames:v', '1', '-q:v', '2', tmp], { timeout: 60_000 })
+      renameSync(tmp, join(entrega, 'miniatura.jpg'))
+    } catch {
+      rmSync(tmp, { force: true }) // Sin FFmpeg, o un archivo que no es video: se queda sin miniatura.
+    }
+  }
+}
+
+/** La miniatura que ya está en una entrega, si hay. */
+export function miniaturaDe(entrega: string): string | undefined {
+  try {
+    const f = readdirSync(entrega).find((x) => /^miniatura\.(png|jpe?g|webp)$/i.test(x))
+    return f && join(entrega, f)
+  } catch {
+    return undefined
+  }
+}
+
 /** El título del video, como nombre de archivo válido, de la primera línea `# …` de `publicar.md` en su entrega (`video-base/CANAL.md`). */
 export function tituloDe(entrega: string): string | undefined {
   try {
@@ -123,7 +162,7 @@ export function tituloDe(entrega: string): string | undefined {
 }
 
 /** La portada de un video (`video-base/PORTADA.md`): `portada.png` o `.jpg` en su raíz, o las de `portada/` si son varias. */
-function portadas(carpeta: string): string[] {
+export function portadas(carpeta: string): string[] {
   const sueltas = ['portada.png', 'portada.jpg', 'miniatura.png', 'miniatura.jpg'].map((f) => join(carpeta, f)).filter((f) => existsSync(f))
   if (sueltas.length) return sueltas.slice(0, 1)
   try {

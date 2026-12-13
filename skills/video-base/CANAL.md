@@ -1,14 +1,17 @@
 # El canal
 
-Solo se lee si el mensaje trae `Canal:`. El usuario eligió al pedir el vídeo para qué canal es (Opciones → Canales): su
-nombre, las redes donde publica y la carpeta donde se entrega (`<carpeta>/canales/<canal>/<vídeo>-<fecha>`).
+Se lee si el mensaje trae `Canal:`, que llevan todos los vídeos. El usuario eligió al pedir el vídeo para qué canal es
+(Opciones → Canales): su nombre, las redes donde publica y la carpeta donde se entrega
+(`<carpeta>/canales/<canal>/<vídeo>-<fecha>`). Con `Canal: ninguno`, no eligió canal: se entrega en
+`<carpeta>/estilos/<estilo>/<vídeo>-<fecha>` y `publicar.md` va para las cuatro redes. Desde esa carpeta sube el vídeo a
+mano: la pantalla «Publicar» de «Mis videos» la abre y enseña `publicar.md` con un «Copiar» en cada texto.
 
 ## Qué entregas
 
 Al terminar el vídeo, en esa carpeta:
 
 - **El vídeo final y la miniatura.** Los copia La Fábrica sola al acabar cada turno (el MP4 terminado y `portada.png`
-  como `miniatura.png`). No los copies tú; si el vídeo es horizontal, la miniatura es la de YouTube
+  como `miniatura.png`; sin portada, el primer cuadro del vídeo como `miniatura.jpg`). No los copies tú; si el vídeo es horizontal, la miniatura es la de YouTube
   ([PORTADA.md](PORTADA.md)).
 - **`publicar.md`**, que escribes tú con lo que ya sabes del vídeo (el guion, el gancho, la marca). Una sección por cada
   red de la línea `Canal:`, y nada de las que no están:

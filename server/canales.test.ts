@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { carpetaDeEntrega, lineaCanal, limpiarCanales, nombreDeCarpeta, vozDeCanal } from '../shared/canales.ts'
+import { carpetaDeEntrega, lineaCanal, limpiarCanales, nombreDeCarpeta, partesDePublicar, SIN_CANAL, vozDeCanal } from '../shared/canales.ts'
 import type { Card, SessionMeta } from '../shared/types.ts'
-import { canales } from './canales.ts'
+import { canales, copiarA } from './canales.ts'
 
 test('el nombre del canal queda como carpeta válida en Windows', () => {
   assert.equal(nombreDeCarpeta('Cerebro: en 70 / s?'), 'Cerebro en 70 s')
@@ -77,4 +77,34 @@ test('con el título en publicar.md, el MP4 y la carpeta de la entrega se llaman
   assert.equal(meta.entrega, otra)
   assert.equal(existsSync(pedida), false)
   assert.deepEqual(readdirSync(otra).sort(), ['Mi esposa siempre enojada.mp4', 'publicar.md'])
+})
+
+test('sin canal, la línea dice «ninguno», las cuatro redes, y la entrega va por estilo', () => {
+  const app = mkdtempSync(join(tmpdir(), 'canales-'))
+  writeFileSync(join(app, 'x'), '')
+  mkdirSync(join(app, 'data'))
+  writeFileSync(join(app, 'data', 'canales.json'), JSON.stringify({ canales: [], carpeta: join(app, 'V') }))
+  const entrega = canales(app).entregaDe(undefined, 'agujeros', 'Estilo 25')
+  assert.ok(entrega.startsWith(join(app, 'V', 'estilos', 'Estilo 25', 'agujeros-')))
+  assert.match(lineaCanal(SIN_CANAL, entrega), /^Canal: ninguno \(redes: YouTube, TikTok, Facebook Reels, Instagram\)/)
+})
+
+test('publicar.md se parte en el título y, por red, en textos para copiar', () => {
+  const md = '# Lo descarrila a propósito\n\n## YouTube\n**Título:** ¿Lo descarriló?\n**Descripción:**\nUna línea.\nOtra línea.\n**Tags:** tren, accidente\n\n## TikTok\n**Descripción:** El gancho #tren #viral\n'
+  const p = partesDePublicar(md)
+  assert.equal(p.titulo, 'Lo descarrila a propósito')
+  assert.deepEqual(p.redes.map((r) => r.red), ['YouTube', 'TikTok'])
+  assert.deepEqual(p.redes[0].campos, [
+    { nombre: 'Título', texto: '¿Lo descarriló?' },
+    { nombre: 'Descripción', texto: 'Una línea.\nOtra línea.' },
+    { nombre: 'Tags', texto: 'tren, accidente' }
+  ])
+  assert.equal(p.redes[1].campos[0].texto, 'El gancho #tren #viral')
+})
+
+test('sin portada, la miniatura no se inventa si el video no se puede leer', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'canales-'))
+  writeFileSync(join(dir, 'v.mp4'), 'no es video')
+  await copiarA(join(dir, 'entrega'), [join(dir, 'v.mp4')], dir)
+  assert.deepEqual(readdirSync(join(dir, 'entrega')), ['v.mp4'])
 })

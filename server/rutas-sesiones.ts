@@ -20,7 +20,7 @@ import { skillRef } from './skills.ts'
 import { pedidoParaTitulo, tituloInicial } from './titulos.ts'
 import { carpetaTrabajo } from './trabajo.ts'
 import type { canales } from './canales.ts'
-import { lineaCanal } from '../shared/canales.ts'
+import { lineaCanal, SIN_CANAL } from '../shared/canales.ts'
 
 const ATTACHMENT_TYPES: Record<string, string> = { ...IMAGE_TYPES, '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm' }
 /** Lo que se dice al pedir un video y no dice de qué va: no entra en el nombre de su carpeta. */
@@ -57,12 +57,16 @@ function aWav(file: string): Promise<string | null> {
 export function rutasSesiones(ctx: CtxSesiones) {
   const { app, attachments, sinApoyo, cards, sessions, conEtapas, conSuSkill } = ctx
 
-  /** De qué canal es un video nuevo y dónde se entrega: la línea `Canal:` va al final de su primer mensaje. */
-  function deCanal(id: string | undefined, video: string) {
+  /**
+   * De qué canal es un video nuevo y dónde se entrega: la línea `Canal:` va al final de su primer mensaje. Sin canal, todo
+   * estilo que acaba en un MP4 también entrega (en `estilos/<estilo>/…`, `SIN_CANAL`): la pantalla «Publicar» de «Mis
+   * videos» abre esa carpeta, con el video, su miniatura y `publicar.md`.
+   */
+  function deCanal(card: Card, id: string | undefined, video: string) {
     const canal = ctx.canales.canal(id)
-    if (!canal) return undefined
-    const entrega = ctx.canales.entregaDe(canal, video)
-    return { canal: canal.id, entrega, linea: lineaCanal(canal, entrega) }
+    if (!canal && !card.etapas?.some((e) => /\.mp4\b/i.test(e.muestra ?? e.listo))) return undefined
+    const entrega = ctx.canales.entregaDe(canal, video, card.title)
+    return { canal: canal?.id, entrega, linea: lineaCanal(canal ?? SIN_CANAL, entrega) }
   }
 
   /** Las carpetas de un lote: `lote-1007-1530-01`, `-02`…, con el prefijo de la card delante. */
@@ -141,7 +145,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       const nueva = card.etapas?.length ? carpetaDeVideo(card, title) : undefined // panel de etapas
       const pedido = pedidoParaTitulo(input.text)
       const claude = proveedorDe(input.model) === 'claude'
-      const canal = nueva ? deCanal(input.canal, nueva) : undefined
+      const canal = nueva ? deCanal(card, input.canal, nueva) : undefined
       const meta = sessions.create({ cardId: card.id, title, model: input.model, effort: input.effort, cwd: card.cwd, carpeta: nueva, carpetasGeneradas: nueva ? [nueva] : undefined, canal: canal?.canal, entrega: canal?.entrega, generarTitulo: !titulo && !!pedido && !claude && !card.sinHerramientas })
       // `Carpeta:` va siempre al final: así la leen las skills y `borrar-hilo.ts`.
       const text = [input.text, canal?.linea, nueva && `Carpeta: ${nueva}`].filter(Boolean).join('\n\n')
@@ -168,7 +172,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       if (sinSkill) return send(res, 502, { error: sinSkill }), true
       mkdirSync(card.cwd, { recursive: true })
       const videos = carpetasDeLote(card, n).map((carpeta, i) => {
-        const canal = deCanal(input.canal, carpeta)
+        const canal = deCanal(card, input.canal, carpeta)
         return {
           carpeta,
           entrega: canal?.entrega,

@@ -286,7 +286,7 @@ function otraVersion(meta: SessionMeta, sessions: Sessions): { antes: string; nu
  * recorre una vez. Un video que sale en dos estilos (una card duplicada mira las mismas carpetas) va una vez, con el
  * primero. `POST /api/videos/borrar` manda uno a la Papelera. Devuelve si atendió la petición.
  */
-export async function videosApi(req: IncomingMessage, res: ServerResponse, url: URL, sessions: Sessions, cards: Card[], marcas?: (videos: VideoHecho[]) => Promise<MarcasDeRedes | undefined>, cuadro?: (video: string) => Promise<string>, previa?: { hacer(video: string): Promise<string>; lista(video: string): string | null }): Promise<boolean> {
+export async function videosApi(req: IncomingMessage, res: ServerResponse, url: URL, sessions: Sessions, cards: Card[], marcas?: (videos: VideoHecho[]) => Promise<MarcasDeRedes | undefined>, cuadro?: (video: string) => Promise<string>, previa?: { hacer(video: string): Promise<string>; lista(video: string): string | null }, aMano?: (ruta: string) => number | undefined): Promise<boolean> {
   if (url.pathname === '/api/videos' && req.method === 'GET') {
     const porRuta = new Map<string, VideoHecho>()
     for (const c of cards) if (c.etapas?.length) for (const v of videosDe(c, sessions)) if (!porRuta.has(v.ruta)) porRuta.set(v.ruta, v)
@@ -296,7 +296,9 @@ export async function videosApi(req: IncomingMessage, res: ServerResponse, url: 
     // Y, si la pide «Mis videos» abierta (`?previas`, no la precarga al arrancar), sus vistas previas: van a la cola de
     // FFmpeg detrás de las portadas.
     if (url.searchParams.has('previas')) for (const v of videos.slice(0, PREVIAS_DE_ANTEMANO)) void previa?.hacer(v.ruta).catch(() => {})
-    return json(res, 200, { videos, redes: await marcas?.(videos) } satisfies VideosDeTodos)
+    // Los que marcaste como programados a mano (`server/publicar.ts`).
+    const hechos = aMano ? videos.filter((v) => aMano(v.ruta)).map((v) => v.ruta) : []
+    return json(res, 200, { videos, redes: await marcas?.(videos), ...(hechos.length ? { aMano: hechos } : {}) } satisfies VideosDeTodos)
   }
   // El ✕ de un video terminado: su archivo va a la Papelera; lo demás de su carpeta se queda. No si un agente trabaja en
   // ella, ni si espera en la cola de una red (fallaría sin archivo): ahí se descarta antes.

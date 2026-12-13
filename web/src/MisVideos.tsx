@@ -16,15 +16,17 @@ import { CalendarioYoutube } from './YoutubeCalendario'
 import { CalendarioRedes, type EstadoRedes, estadoEnRedes, Marcas, ResumenRedes } from './Redes' // redes
 import './MisVideos.css'
 import { abrirRuta, bajar as bajarAlDispositivo, enLaNube, enLaWeb } from './web'
+import { Publicar } from './Publicar'
 
 /**
  * «Mis videos»: los videos terminados de todos los estilos, del más nuevo al más viejo. Se buscan por título, archivo o
- * estilo, y se filtran por estilo (el elegido va en el hash), por forma y por cómo van en redes. Llegan en una sola
+ * estilo, y se filtran por estilo (el elegido va en el hash), por forma, por cómo van en redes y por si ya los programaste
+ * (en redes o a mano, con «Publicar»: `Publicar.tsx`). Llegan en una sola
  * petición (`GET /api/videos`), con sus marcas de redes, al entrar en la galería. Las tarjetas son las de la galería de
  * cada estilo (`VideoDe`), por tandas al bajar.
  *
  * Con el teclado: `/` busca; ↓ entra a la rejilla; las flechas se mueven y el video elegido se mueve solo; Enter lo abre;
- * `x` o Espacio lo eligen (para hacer algo con varios; con Mayús, todos desde el último elegido); `d` los baja; Supr los
+ * `p` abre «Publicar»; `x` o Espacio lo eligen (para hacer algo con varios; con Mayús, todos desde el último elegido); `d` los baja; Supr los
  * manda a la Papelera; Esc deja de elegir. Con el ratón, la casilla, Ctrl+clic o Mayús+clic.
  */
 
@@ -92,6 +94,9 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   // Los elegidos para hacer algo con varios a la vez, por su ruta.
   const [elegidos, setElegidos] = useState<Set<string>>(new Set())
   const [papelera, setPapelera] = useState<VideoHecho[] | null>(null)
+  // El video abierto en «Publicar» y el filtro de los que faltan por programar o ya programados.
+  const [publicando, setPublicando] = useState<VideoHecho | null>(null)
+  const [programacion, setProgramacion] = useState<'falta' | 'hecho' | null>(null)
   const buscador = useRef<HTMLInputElement>(null)
   const rejilla = useRef<HTMLDivElement>(null)
 
@@ -161,7 +166,12 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   const deForma = formaVale ? delEstilo.filter((v) => v.vertical === (forma === 'vertical')) : delEstilo
   // Cada palabra tiene que estar en el título, el archivo o el estilo, sin importar acentos ni mayúsculas.
   const palabras = plano(busca).split(/\s+/).filter(Boolean)
-  const vistos = palabras.length ? deForma.filter((v) => palabras.every((p) => plano(`${v.titulo} ${v.archivo} ${titulos.get(v.cardId) ?? ''}`).includes(p))) : deForma
+  const buscados = palabras.length ? deForma.filter((v) => palabras.every((p) => plano(`${v.titulo} ${v.archivo} ${titulos.get(v.cardId) ?? ''}`).includes(p))) : deForma
+  // Programado: a mano («Publicar») o en todas tus redes conectadas.
+  const aMano = new Set(todos?.aMano)
+  const programado = (v: VideoHecho) => aMano.has(v.ruta) || !!todos?.redes?.programados?.includes(v.ruta)
+  const yaProgramados = buscados.filter(programado).length
+  const vistos = programacion ? buscados.filter((v) => programado(v) === (programacion === 'hecho')) : buscados
   // Un estado que ya no tiene videos (los arreglaste) es como ninguno.
   const enEstado = porEstado && todos?.redes ? vistos.filter((v) => estadoEnRedes(todos.redes!, v.ruta) === porEstado) : []
   const enRejilla = enEstado.length ? enEstado : vistos
@@ -178,7 +188,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
     if (estadoSobra) setPorEstado(null)
     if (formaSobra) setForma(null)
   }, [estadoSobra, formaSobra])
-  const claveVista = `${filtro ?? ''}|${canalVale ?? ''}|${formaVale ?? ''}|${busca}|${enEstado.length ? porEstado : ''}`
+  const claveVista = `${filtro ?? ''}|${canalVale ?? ''}|${formaVale ?? ''}|${busca}|${enEstado.length ? porEstado : ''}|${programacion ?? ''}`
   useEffect(() => setElegidos(new Set()), [claveVista])
   // redes: mientras La Fábrica sube a TikTok, su navegador se ve a la derecha (`ConNavegadorRedes`); al acabar la cola, se
   // esconde. Entre un video y el siguiente no se cierra. Si lo escondes tú, sigue escondido.
@@ -265,6 +275,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
     if (e.repeat && /^[xd ]$/.test(e.key)) return e.preventDefault(), true
     if ((e.key === 'x' || e.key === 'X' || e.key === ' ') && !e.ctrlKey) return e.preventDefault(), elegir(v, e.shiftKey), true
     if (e.key === 'd' && !e.ctrlKey && !e.metaKey) return e.preventDefault(), void bajar(conjunto), true
+    if (e.key === 'p' && !e.ctrlKey && !e.metaKey) return e.preventDefault(), setPublicando(v), true
     // Supr, y en Mac Cmd+Borrar, como en el Finder.
     if (e.key === 'Delete' || (e.key === 'Backspace' && e.metaKey)) return e.preventDefault(), setPapelera(conjunto), true
     if (e.key === 'a' && (e.ctrlKey || e.metaKey)) return e.preventDefault(), setElegidos(new Set(enRejilla.map((x) => x.ruta))), true
@@ -317,7 +328,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
           <BotonNavegador hilo={NAVEGADOR_REDES} trabajando={enNavegador} /> {/* redes */}
         </div>
       </header>
-      {(conVideos.length > 1 || canalesConVideos.length > 0 || (verticales > 0 && horizontales > 0)) && (
+      {videos.length > 0 && (
         <nav className="mis-filtros" aria-label="Filtrar">
           {conVideos.length > 1 && (
             <div className="mis-pestanas">
@@ -354,6 +365,18 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
               ))}
             </div>
           )}
+          <div className="mis-pestanas" aria-label="Por programar">
+            {(
+              [
+                ['falta', 'Por programar', buscados.length - yaProgramados],
+                ['hecho', 'Programados', yaProgramados]
+              ] as const
+            ).map(([p, nombre, n]) => (
+              <button key={p} className={programacion === p ? 'on' : ''} aria-pressed={programacion === p} onClick={() => setProgramacion(programacion === p ? null : p)}>
+                <Icono de={p === 'hecho' ? 'palomita' : 'calendario'} /> {nombre} <span className="cuantos">{n}</span>
+              </button>
+            ))}
+          </div>
         </nav>
       )}
       <div className="mis-publicar">
@@ -382,8 +405,9 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
               onElegir={(rango) => elegir(v, rango)}
               eligiendo={lista.length > 0}
               onBajar={() => bajar([v])}
+              onPublicar={() => setPublicando(v)}
               onTecla={(e) => tecla(e, v)}
-              insignia={<Marcas marcas={todos.redes} ruta={v.ruta} onCambio={otraVuelta} onError={setFallo} />}
+              insignia={aMano.has(v.ruta) ? <span className="insignia hecho">Programado a mano</span> : <Marcas marcas={todos.redes} ruta={v.ruta} onCambio={otraVuelta} onError={setFallo} />}
             />
           )}
         </Rejilla>
@@ -430,6 +454,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
           )}
         </div>
       )}
+      {publicando && <Publicar video={publicando} onClose={() => (setPublicando(null), devolverFoco())} />}
       {viendo && (
         <div className="lightbox" onClick={() => setViendo(null)}>
           <video src={viendo} controls autoPlay onClick={(e) => e.stopPropagation()} />
@@ -576,7 +601,7 @@ export function Rejilla({ videos, children, refRejilla, refDesplazamiento, onArr
  * Un video terminado, en la galería de su estilo y en «Mis videos»: su portada (el primer cuadro, en pequeño) con lo
  * que dura, su título, de qué estilo es y cuándo se terminó. Se mueve al pasar por encima o al llegar con el teclado, y un
  * clic abre su hilo con él en el monitor o, si no tiene (es de una carpeta de fuera), lo enseña en grande (`onVer`).
- * Encima, al pasar: elegirlo (`onElegir`), bajarlo (`onBajar`), compartirlo en la comunidad y mandarlo a la Papelera.
+ * Encima, al pasar: elegirlo (`onElegir`), bajarlo (`onBajar`), abrir «Publicar» (`onPublicar`), compartirlo en la comunidad y mandarlo a la Papelera.
  * `insignia`: sus marcas de redes. `onTecla`: las teclas de quien lo usa (devuelve si la atendió).
  */
 export function VideoDe(props: {
@@ -590,9 +615,10 @@ export function VideoDe(props: {
   /** Elegirlo o quitarlo; con `rango` (Mayús), también los de entre el último elegido y él. */
   onElegir?(rango?: boolean): void
   onBajar?(): void
+  onPublicar?(): void
   onTecla?(e: KeyboardEvent): boolean
 }) {
-  const { video, onVer, insignia, estilo, elegido, eligiendo, onElegir, onBajar, onTecla } = props
+  const { video, onVer, insignia, estilo, elegido, eligiendo, onElegir, onBajar, onPublicar, onTecla } = props
   const [borrar, setBorrar] = useState(false)
   const tile = useRef<HTMLButtonElement>(null)
   // Se mueve mientras el ratón está encima o la tarjeta tiene el foco; `listo` cuando ya se mueve (hasta entonces, la portada).
@@ -675,6 +701,11 @@ export function VideoDe(props: {
           {onBajar && (
             <button tabIndex={-1} aria-label="Descargar" title="Copiarlo a Descargas (d)" onClick={onBajar}>
               <Icono de="descargar" />
+            </button>
+          )}
+          {onPublicar && (
+            <button tabIndex={-1} aria-label="Publicar" title="Publicar: su carpeta, la miniatura y los textos de cada red (p)" onClick={onPublicar}>
+              <Icono de="megafono" />
             </button>
           )}
           {/* comunidad: lo publica en «Lo que hice», con su portada. */}
