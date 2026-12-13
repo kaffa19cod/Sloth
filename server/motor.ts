@@ -134,7 +134,8 @@ function esbuildDe(folder: string): Promise<any> {
 
 /**
  * Lo que cambia la página para leer el video: el proyecto importa `remotion` y aquí recibe uno igual, salvo que
- * `registerRoot` y `<Composition>` solo anotan qué video es (`motor-pagina.jsx` lo lee) en vez de abrir el Studio.
+ * `registerRoot` y `<Composition>` solo anotan qué video es (`motor-pagina.jsx` lo lee) en vez de abrir el Studio, y
+ * `getInputProps` da `{}` como en un render sin props (el de Remotion falla fuera del Studio y del render).
  */
 const REMOTION = `
 export * from 'remotion'
@@ -143,6 +144,7 @@ export const registerRoot = (raiz) => { g.__lafabricaRaiz = raiz }
 export const Composition = (props) => { (g.__lafabricaComposiciones ??= []).push(props); return null }
 export const Still = (props) => { (g.__lafabricaComposiciones ??= []).push({ ...props, durationInFrames: 1, fps: 30, still: true }); return null }
 export const Folder = ({ children }) => children
+export const getInputProps = () => ({})
 `
 
 /** El armado de la página de una carpeta, para volver a correrlo con `rebuild()`. */
