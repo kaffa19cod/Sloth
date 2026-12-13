@@ -14,7 +14,7 @@ import { ideas } from './ideas/index.ts' // ideas
 import { avances } from './avances.ts'
 import { claudeModels } from './claude.ts'
 import { codexModels } from './codex.ts'
-import { alBajarAgente, bajandoAgente, rutaAgente } from './agentes.ts'
+import { actualizarAgentes, alBajarAgente, bajandoAgente, rutaAgente } from './agentes.ts'
 import { opencodeModels } from './opencode.ts'
 import { conectandoOtro, OTROS } from './proveedores.ts'
 import { proveedorDe, type Proveedor } from '../shared/providers.ts'
@@ -575,6 +575,15 @@ function pedirModelos() {
 // Al bajarse un agente, desde donde sea (Opciones, el primer mensaje de un hilo, conectar su cuenta), llegan sus modelos:
 // si no, quien actualizaba desde una versión que traía Claude Code veía el menú de modelos vacío hasta reabrir La Fábrica.
 alBajarAgente(pedirModelos)
+/**
+ * Los modelos nuevos (de ChatGPT, de Claude…) llegan con la versión nueva de su agente, que sale casi a diario: La Fábrica
+ * la baja sola al abrir y cada 6 horas, sin esperar a que alguien pulse «Actualizar los agentes». Solo los que ya están;
+ * los hilos abiertos siguen con la de antes. Al terminar, `alBajarAgente` vuelve a pedir los modelos.
+ */
+const AGENTES_AL_DIA = 6 * 60 * 60_000
+const alDia = () => void actualizarAgentes().catch(() => {})
+setTimeout(alDia, 60_000).unref()
+setInterval(alDia, AGENTES_AL_DIA).unref()
 // Codex no da dólares: sus precios de la API se bajan con cada versión de Codex (server/precios.ts).
 void cargarPreciosCodex(APP)
 

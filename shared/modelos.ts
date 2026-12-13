@@ -13,8 +13,8 @@ export interface Choice {
 
 /** Sin medir y sin nada elegido a mano, el hilo va en Opus con esfuerzo alto: lo mejor en las dos skills que se midieron. */
 const POR_DEFECTO: ModeloTarea = { model: 'claude-opus-5-5', effort: 'high' }
-/** Con ChatGPT y sin Claude, la card va en «Avanzado» con GPT-6.1 Terra en medio, mientras no elijas otro. */
-export const CON_CHATGPT: Avanzado = { principal: { model: 'codex:gpt-6.1-terra', effort: 'medium' }, tareas: {} }
+/** Con ChatGPT y sin Claude, la card va en «Avanzado» con GPT-6.3 Astra en medio, mientras no elijas otro. */
+export const CON_CHATGPT: Avanzado = { principal: { model: 'codex:gpt-6.3-astra', effort: 'medium' }, tareas: {} }
 /**
  * Sin Claude ni ChatGPT, el modelo gratis de OpenCode con que va un hilo nuevo: el que mejor siguió las skills en las
  * pruebas, si sigue en el catálogo (cambia solo); si no, el primero.

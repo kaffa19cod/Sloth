@@ -111,7 +111,7 @@ export function Modelos(props: {
           </div>
           <p className="modelos-nota muted small">
             {props.sinClaude === 'codex'
-              ? 'Con tu cuenta de ChatGPT, el hilo va en uno de sus modelos: GPT-6.1 Terra, si no eliges otro. «Optimizado» va con Claude: se puede elegir al conectar tu cuenta de Claude en Opciones.'
+              ? 'Con tu cuenta de ChatGPT, el hilo va en uno de sus modelos: GPT-6.3 Astra, si no eliges otro. «Optimizado» va con Claude: se puede elegir al conectar tu cuenta de Claude en Opciones.'
               : props.sinClaude === 'opencode'
               ? 'Con tu cuenta de OpenCode, el hilo va en uno de sus modelos gratis: Big Pickle, si no eliges otro. «Optimizado» va con Claude: se puede elegir al conectar tu cuenta de Claude en Opciones.'
               : props.sinClaude
