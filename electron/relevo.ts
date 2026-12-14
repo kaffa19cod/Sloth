@@ -76,7 +76,9 @@ export function crearRelevo(pagina: PaginaDelRelevo, escribir: (texto: string) =
         const carpeta = c.params?.downloadPath
         pagina.descargas(c.params?.behavior !== 'deny' && typeof carpeta === 'string' ? carpeta : null)
         const { browserContextId: _, ...params } = c.params ?? {}
-        return pagina.enviar('Browser.setDownloadBehavior', params)
+        // La carpeta ya quedó anotada: si Electron rechaza el comando («Browser context management is not supported.»),
+        // no se tumba `connectOverCDP` y la voz (`server/voz`) baja igual.
+        return pagina.enviar('Browser.setDownloadBehavior', params).catch(() => ({}))
       }
       case 'Browser.getVersion':
         return { protocolVersion: '1.3', product: 'Electron', revision: '', userAgent: pagina.agente(), jsVersion: '' }
