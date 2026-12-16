@@ -314,8 +314,8 @@ Este es el mapa:
   «Con mi computadora» le pide el trabajo a ella: entra por la puerta de `server/celular.ts` (el puerto de La Fábrica más uno, en la red y con la llave del QR de Opciones →
   Tu celular, `web/src/Celular.tsx`), que reenvía `/api` y `/ws`. Usa los tipos de `shared/`, `buildTimeline` de
   `web/src/items.ts`, la elección de modelo de `shared/modelos.ts` y los trazos de `web/src/trazos.ts`: nada de eso
-  puede importar paquetes. Pestañas: Inicio (estilos y hilo nuevo con las líneas del compositor), Hilos (el chat en vivo
-  y «Cómo va el video»), Mis videos (ver, guardar en la galería, compartir), Comunidad y Más. Compilar: `publicacion.md`.
+  puede importar paquetes. Pestañas: Inicio (estilos y hilo nuevo con las líneas del compositor, canal y «En cola»), Hilos (el chat en vivo
+  y «Cómo va el video»), Mis videos (filtros por canal y por programar; ver, guardar, compartir y «Publicar»), Comunidad y Más. Compilar: `publicacion.md`.
 - Los temas (`web/src/temas.ts`, Opciones → Apariencia): «La Fábrica», el de siempre, «Claro», de día, y «Cristal», grises y
   cristal. Cada uno es `data-tema` en la raíz y su archivo `web/src/temas/<id>.css`, que cambia variables y estilos solo
   bajo su atributo; los colores de los demás .css van en variables. Un tema puede encender los fondos de signos

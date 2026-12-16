@@ -6,7 +6,9 @@ export type Rutas = {
   Nuevo: { cardId: string }
   Hilo: { id: string }
   Avance: { id: string }
-  Reproductor: { video: Pick<VideoHecho, 'src' | 'titulo' | 'archivo' | 'vertical'> & { nombre?: string } }
+  /** `ruta`: la del video terminado en la computadora, para «Publicar» (los de «Mis videos»). */
+  Reproductor: { video: Pick<VideoHecho, 'src' | 'titulo' | 'archivo' | 'vertical'> & { nombre?: string; ruta?: string } }
+  PublicarVideo: { video: Pick<VideoHecho, 'src' | 'titulo' | 'vertical' | 'ruta'> }
   SobreTi: undefined
   Publicacion: { id: string }
   Escribir: { seccion: CategoriaComunidad }

@@ -1,7 +1,7 @@
 /**
- * Un hilo nuevo de un estilo: lo que pides, con las mismas opciones que el compositor de la computadora (formato, voz,
- * música, clips, marca, modelo y, con varios enlaces, un video por enlace) y las mismas líneas al final del mensaje, que
- * son las que leen las skills.
+ * Un hilo nuevo de un estilo: lo que pides, con las mismas opciones que el compositor de la computadora (canal, formato,
+ * voz, música, clips, marca, modelo, «Ya» o «En cola» y, con varios enlaces, un video por enlace) y las mismas líneas al
+ * final del mensaje, que son las que leen las skills.
  */
 import { useEffect, useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
@@ -12,6 +12,8 @@ import { lineaClips, OPCIONES_CLIPS, precioClip } from '../../../shared/flow'
 import { lineaMusica, lineaVoz, MOTORES } from '../../../shared/voz'
 import { PROVEEDORES, proveedorDe, type Proveedor } from '../../../shared/providers'
 import type { EstadoVoz, Marcas, SessionMeta } from '../../../shared/types'
+import { nombreVozCanal, vozDeCanal, type CanalesApi } from '../../../shared/canales'
+import { VIDEOS_SIN_AVISO } from '../../../shared/limites'
 import { api } from '../api'
 import { Compositor, conLineas, subirAdjuntos } from '../Compositor'
 import { Elegir, type Opcion } from '../Elegir'
@@ -57,12 +59,18 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
   const [escrito, setEscrito] = useState('')
   const [estadoVoz, setEstadoVoz] = useState<EstadoVoz>()
   const [marcas, setMarcas] = useState<Marcas>({ otras: [] })
+  // El canal del video (Opciones → Canales en la computadora): se recuerda para el siguiente, y su voz va si no eliges otra.
+  const [canales, setCanales] = useState<CanalesApi['canales']>([])
+  const [canalId, setCanalId] = useState(() => recordado('canal', ''))
+  // «En cola»: el video espera a que acabe uno de los que trabajan, sin el aviso de más de dos.
+  const [enCola, setEnCola] = useState(() => recordado('videoEnCola', false))
   const sinClaude = useSinClaude(models)
 
   useEffect(() => {
     if (!video) return
     if (card?.voz !== false) void api<EstadoVoz>('/api/voz').then(setEstadoVoz, () => {})
     void api<Marcas>(`/api/cards/${id}/marcas`).then(setMarcas, () => {})
+    void api<CanalesApi>('/api/canales').then((r) => setCanales(r.canales ?? []), () => {})
   }, [id, video, card?.voz])
 
   useEffect(() => navigation.setOptions({ title: card?.title ?? 'Hilo nuevo' }), [card?.title, navigation])
@@ -78,10 +86,16 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
     const lista: Opcion[] = [{ id: '', texto: card?.voz && card.voz.propia ? 'La que hace el estilo' : 'La mando yo', detalle: card?.voz && card.voz.propia ? card.voz.propia : 'Grábala con el micrófono y adjúntala, aquí o cuando el agente la pida.' }]
     if (e?.vc?.disponible) lista.push(...e.vc.voces.map((v) => ({ id: `vc:${v.id}`, texto: v.nombre, detalle: v.descripcion, grupo: 'Voces de La Fábrica' })))
     if (e?.cuenta) lista.push(...e.voces.map((v) => ({ id: v.nombre, texto: v.nombre, detalle: v.descripcion, grupo: 'AI Studio' })))
-    for (const m of ['fish', 'elevenlabs', 'vibi', 'groq'] as const) if (e?.motores?.[m]?.llave) lista.push(...e.motores[m].voces.map((v) => ({ id: `${m}:${v.id}`, texto: v.nombre, detalle: v.descripcion, grupo: MOTORES[m] })))
+    for (const m of ['zaib', 'fish', 'elevenlabs', 'vibi', 'groq'] as const) if (e?.motores?.[m]?.llave) lista.push(...e.motores[m].voces.map((v) => ({ id: `${m}:${v.id}`, texto: v.nombre, detalle: v.descripcion, grupo: MOTORES[m] })))
+    // La voz de cada canal, aunque no salga en la lista de ZaibTTS.
+    for (const k of canales) {
+      const suya = vozDeCanal(k)
+      if (suya && !lista.some((o) => o.id === suya)) lista.push({ id: suya, texto: nombreVozCanal(k), detalle: `La de ${k.nombre || 'tu canal'}`, grupo: 'Voces de tus canales' })
+    }
     return lista
-  }, [estadoVoz, card?.voz])
-  const vozValida = opcionesVoz.some((o) => o.id === voz) ? voz : ''
+  }, [estadoVoz, card?.voz, canales])
+  const elCanal = canales.find((k) => k.id === canalId)
+  const vozValida = (opcionesVoz.some((o) => o.id === voz) ? voz : '') || vozDeCanal(elCanal)
   const nombreVoz = opcionesVoz.find((o) => o.id === vozValida)?.texto
 
   const opcionesModelo = useMemo<Opcion[]>(
@@ -97,6 +111,7 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
 
   const enlaces = enlacesDe(escrito)
   const lote = !!card.lote && enlaces.length > 1 && porEnlace
+  const esVideo = !!card.etapas?.some((e) => e.fase)
 
   async function enviar(texto: string, adjuntos: Parameters<typeof subirAdjuntos>[0]) {
     if (!card) return
@@ -115,12 +130,13 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
       lineaSubagentes(tareas)
     ]
     const text = [pedido, ...lineasSkill].filter(Boolean).join('\n\n')
-    const eleccion = { model: choice.model, effort: choice.effort }
+    const eleccion = { model: choice.model, effort: choice.effort, canal: video ? elCanal?.id : undefined }
     if (enLote) {
       const metas = await api<SessionMeta[]>('/api/lotes', { cardId: card.id, text, enlaces, images, ...eleccion })
       return navigation.replace('Hilo', { id: metas[0].id })
     }
-    const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, ...eleccion })
+    const cola = esVideo && enCola ? { enCola: true, masDeDos: true } : {}
+    const meta = await api<SessionMeta>('/api/sessions', { cardId: card.id, text, images, ...eleccion, ...cola })
     navigation.replace('Hilo', { id: meta.id })
   }
 
@@ -128,6 +144,24 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
     <View style={s.opciones}>
       {video && (
         <>
+          {canales.length > 0 && (
+            <Elegir
+              etiqueta="Canal"
+              titulo="Para qué canal es: su voz, su carpeta de entrega y los textos de sus redes"
+              valor={elCanal?.id ?? ''}
+              opciones={[{ id: '', texto: 'Ninguno' }, ...canales.map((k) => ({ id: k.id, texto: k.nombre || 'Sin nombre', detalle: k.voz ? nombreVozCanal(k) : undefined }))]}
+              onCambio={(k) => {
+                setCanalId(k)
+                recordar('canal', k)
+                // La voz del canal pasa a ser la elegida; luego puedes cambiarla para este video.
+                const suya = vozDeCanal(canales.find((x) => x.id === k))
+                if (suya) {
+                  setVoz(suya)
+                  recordar(`voz.${id}`, suya)
+                }
+              }}
+            />
+          )}
           <Titulo>Formato</Titulo>
           <Segmento
             valor={formato}
@@ -188,6 +222,20 @@ export function NuevoHilo({ route, navigation }: NativeStackScreenProps<Rutas, '
         />
       )}
       {!modelo && choice && <Text style={s.nota}>{`Va con ${modeloElegido?.label ?? choice.model}${choice.effort ? ` · ${choice.effort}` : ''}.`}</Text>}
+      {esVideo && !lote && (
+        <>
+          <Titulo>Empieza</Titulo>
+          <Segmento
+            valor={enCola ? 'cola' : 'ya'}
+            opciones={[
+              { id: 'ya', texto: 'Ya' },
+              { id: 'cola', texto: 'En cola' }
+            ]}
+            onCambio={(v) => (setEnCola(v === 'cola'), recordar('videoEnCola', v === 'cola'))}
+          />
+          {enCola && <Text style={s.nota}>{`Espera su turno: arranca solo cuando trabajen menos de ${VIDEOS_SIN_AVISO} videos.`}</Text>}
+        </>
+      )}
       {card.lote && enlaces.length > 1 && (
         <View style={s.interruptor}>
           <Text style={s.interruptorTexto}>{`Un video por enlace (${enlaces.length} hilos)`}</Text>
