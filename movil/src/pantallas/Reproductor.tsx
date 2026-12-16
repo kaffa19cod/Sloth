@@ -86,6 +86,14 @@ export function Reproductor({ route, navigation }: NativeStackScreenProps<Rutas,
         <Boton texto={haciendo === 'compartir' && bajado !== undefined ? `Bajando ${bajado} %` : 'Compartir'} icono="compartir" ocupado={haciendo === 'compartir' && bajado === undefined} disabled={!!haciendo} onPress={() => void hacer('compartir')} style={{ flex: 1 }} />
       </View>
       <Text style={s.nota}>Compartir lo manda a TikTok, Instagram, WhatsApp o a donde quieras. La primera vez se baja del todo a tu celular.</Text>
+      {video.ruta && (
+        <Boton
+          texto="Publicar: títulos y tags de cada red"
+          icono="megafono"
+          disabled={!!haciendo}
+          onPress={() => navigation.navigate('PublicarVideo', { video: { src: video.src, titulo: video.titulo, vertical: video.vertical, ruta: video.ruta! } })}
+        />
+      )}
     </ScrollView>
   )
 }

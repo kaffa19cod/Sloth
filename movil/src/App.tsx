@@ -40,6 +40,7 @@ import { Mas } from './pantallas/Mas'
 import { NuevoHilo } from './pantallas/NuevoHilo'
 import { Publicacion } from './pantallas/Publicacion'
 import { Reproductor } from './pantallas/Reproductor'
+import { PublicarVideo } from './pantallas/PublicarVideo'
 import { SobreTi } from './pantallas/SobreTi'
 import { Videos } from './pantallas/Videos'
 import { ArchivosLocal } from './pantallas/local/ArchivosLocal'
@@ -163,6 +164,7 @@ function Computadora({ errorEnlace }: { errorEnlace: string }) {
         <Pila.Screen name="Hilo" component={Hilo} />
         <Pila.Screen name="Avance" component={Avance} options={{ title: 'Cómo va el video' }} />
         <Pila.Screen name="Reproductor" component={Reproductor} />
+        <Pila.Screen name="PublicarVideo" component={PublicarVideo} options={{ title: 'Publicar' }} />
         <Pila.Screen name="SobreTi" component={SobreTi} options={{ title: 'Sobre ti' }} />
         <Pila.Screen name="Publicacion" component={Publicacion} options={{ title: 'Comunidad' }} />
         <Pila.Screen name="Escribir" component={Escribir} options={{ title: 'Escribir en la comunidad' }} />
