@@ -17,6 +17,8 @@ PROYECTO = Path.cwd()
 # Las pestañas de Chrome que dibujan a la vez. Remotion no arranca si pides más que los hilos del procesador: con 6
 # fijos, una computadora de 4 hilos no podía renderizar.
 CONCURRENCIA = min(6, os.cpu_count() or 1)
+# Delante del comando que renderiza: suelta la voz de la tarjeta y deja pasar antes a lo que el usuario tenga abierto.
+CON_SITIO = f'node "{BASE / "equipo.cjs"}" con'
 # Los dos formatos (FORMATO.md de video-base), con su ancho y su alto.
 FORMATOS = {"vertical": (1080, 1920), "horizontal": (1920, 1080)}
 

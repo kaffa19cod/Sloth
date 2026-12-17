@@ -145,7 +145,14 @@ El video entero (3.806 cuadros) pasó de 1.104 a 217 s, aunque a la vez renderiz
 - Lo que trababa todo era la memoria de la tarjeta, no el procesador (25 %) ni la RAM (52 %). Se ve en el motor «copy» del
   proceso 4 (System) en `\GPU Engine(*)\Utilization Percentage`: al 70 % es Windows pasando memoria de un lado a otro.
 - `hacerSitio` y `cederPaso` de `equipo.cjs` sueltan Whisper y bajan la prioridad: Chrome se pone solo por encima de lo
-  normal. Con `--3d` y menos de 12 GB, 3 pestañas. El explicativo hace lo mismo menos el tope: no se ha medido.
+  normal. Con `--3d` y menos de 12 GB, de 2 a 4 pestañas, según la memoria libre. El explicativo solo hace lo primero: sus
+  pestañas no se han medido. `npx remotion render` va detrás de `node equipo.cjs con` (Reel collage).
+- **Cada pestaña en su Chrome** (`abrirNavegadores`, 17 de diciembre): las de un mismo Chrome se esperan entre sí en su único
+  proceso de la tarjeta. Cuadros por segundo con un Chrome y con varios, mismas pestañas y 600 cuadros: estilo 25, 17 y 21;
+  Stickman (2D), 34 y 47; PS2 sitcom, 23 y 34. El video entero del estilo 25, con su audio, bajó a 144 s. Stickman salió
+  idéntico; los otros dos varían lo mismo que al repetir un render con un solo Chrome.
+- Motion graphics dibujaba con un solo Chrome: con 4 (`render-kit.mjs`), 506 cuadros pasaron de 19 a 7 s, idénticos.
+  Low-Poly, de 11 a 13 s: sus 64 sub-render ya llenan la tarjeta con uno, y con uno se queda.
 - En un `EffectComposer`, solo el búfer donde se dibuja la escena necesita `samples`. Un tramo salió idéntico bit a bit.
 - Comparar dos renders con PSNR: el mismo código con otro número de pestañas ya da de 48 a 50 dB en algunos planos, y la
   entrega lleva la portada de primer cuadro (córrela uno).

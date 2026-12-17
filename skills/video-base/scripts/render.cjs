@@ -10,7 +10,8 @@
 // dibujar. `--props`: las `inputProps` de la composición.
 // `--3d`: antes de dibujar mira con qué dibuja el 3D Chrome y avisa si es por software (`tarjeta3D` de equipo.cjs).
 // `--concurrency`: cuántas pestañas dibujan a la vez; sin él, la mitad de los núcleos (lo de Remotion), y con `--3d` en una
-// tarjeta de menos de 12 GB, 3 (`hacerSitio` de equipo.cjs): más la llenan, y va más lento. Sin 3D y con la máquina libre,
+// tarjeta de menos de 12 GB, las que caben (`hacerSitio` de equipo.cjs): más la llenan, y va más lento. Cada una va en su
+// Chrome, hasta 4 (`--chromes` lo cambia, para medir). Sin 3D y con la máquina libre,
 // dos tercios rinden más; con otro video renderizando, no.
 // Empaqueta en una carpeta de %TEMP% que se borra al terminar (remotion.cjs). Renderiza a un nombre nuevo y luego lo
 // pone en su sitio: Windows no deja reemplazar un archivo que otro tiene abierto.
@@ -68,7 +69,10 @@ async function reemplaza(nuevo, destino) {
   const empaquetado = (Date.now() - t0) / 1000;
   const chromiumOptions = { gl: "angle" };
   const sitio = await equipo.hacerSitio();
-  const navegador = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+  const nucleos = os.cpus().length;
+  const pedidas = /%$/.test(op.concurrency ?? "") ? Math.floor((nucleos * Number.parseFloat(op.concurrency)) / 100) : Number(op.concurrency);
+  const pestanas = pedidas || (op["3d"] && sitio.pestanas) || Math.min(8, Math.max(1, Math.round(nucleos / 2)));
+  const navegador = await equipo.abrirNavegadores(openBrowser, { chromiumOptions, logLevel: "error" }, op.chromes ? Number(op.chromes) : pestanas);
   await equipo.cederPaso();
   const base = { serveUrl, chromiumOptions, logLevel: "error", puppeteerInstance: navegador };
   if (op["3d"]) await equipo.tarjeta3D(navegador, desde);
@@ -93,7 +97,7 @@ async function reemplaza(nuevo, destino) {
     x264Preset: op["x264-preset"],
     pixelFormat: op["pixel-format"],
     colorSpace: op["color-space"],
-    concurrency: op.concurrency ? (/%$/.test(op.concurrency) ? op.concurrency : Number(op.concurrency)) : op["3d"] ? sitio.pestanas : undefined,
+    concurrency: pestanas,
     offthreadVideoThreads: op["video-threads"] ? Number(op["video-threads"]) : undefined,
     jpegQuality: op["jpeg-quality"] ? Number(op["jpeg-quality"]) : undefined,
     frameRange: frames,

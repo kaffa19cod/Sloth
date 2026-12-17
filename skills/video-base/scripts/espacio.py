@@ -31,11 +31,12 @@ CACHES_QUE_QUEDAN = 2
 def limpiar_temporales(horas: float = 6) -> None:
     """
     Borra de %TEMP% lo que dejan los renders con más de `horas` sin tocar: las carpetas `remotion-*` (el proyecto
-    empaquetado, con una copia de todo `public/`, y los videos que baja el render) y `ed-rev-*`. Remotion no las borra
+    empaquetado, con una copia de todo `public/`, y los videos que baja el render), `react-motion-*` (el video a medio
+    codificar) y `ed-rev-*`. Remotion no las borra
     cuando el proceso se corta, y en Windows a veces tampoco al terminar bien: en un día fueron 16, 22 GB.
     """
     limite = time.time() - horas * 3600
-    for d in [*TEMP.glob("remotion-*"), *TEMP.glob("ed-rev-*")]:
+    for d in [*TEMP.glob("remotion-*"), *TEMP.glob("react-motion-*"), *TEMP.glob("ed-rev-*")]:
         try:
             if d.is_dir() and d.stat().st_mtime < limite:
                 shutil.rmtree(d, ignore_errors=True)

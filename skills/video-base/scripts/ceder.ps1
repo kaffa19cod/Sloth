@@ -13,7 +13,7 @@ $cola = @($Padre)
 $chrome = @()
 while ($cola.Count) {
   $hijos = @($todos | Where-Object { $cola -contains $_.ParentProcessId -and $_.ProcessId -ne $_.ParentProcessId })
-  $chrome += @($hijos | Where-Object { $_.Name -like 'chrome*' })
+  $chrome += @($hijos | Where-Object { $_.Name -match '^(chrome|msedge)' })
   $cola = @($hijos | ForEach-Object { $_.ProcessId })
 }
 $bajados = 0

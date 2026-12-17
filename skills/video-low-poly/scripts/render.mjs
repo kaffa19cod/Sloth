@@ -42,6 +42,7 @@ await renderizarKit({
   consulta,
   opciones: o,
   espera: 600,
+  chromes: 1, // 64 sub-render por cuadro ya ocupan la tarjeta: con 4 Chrome tardó 13 s en vez de 11
   mensajeEspera: 'la página no terminó de construir el mundo en 2 min',
   async antes({ chrome }) {
     const renderer = await chrome.evaluar('(() => { const g = document.createElement("canvas").getContext("webgl2"); const d = g && g.getExtension("WEBGL_debug_renderer_info"); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : "?" })()')

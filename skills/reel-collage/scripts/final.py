@@ -17,7 +17,7 @@ El master y la comprobación son los de video-base (`masterizar.mjs`, `comprobar
 import subprocess
 import sys
 
-from comun import CONCURRENCIA, PROYECTO, base, ffmpeg, formato, tamano
+from comun import CON_SITIO, CONCURRENCIA, PROYECTO, base, ffmpeg, formato, tamano
 from espacio import comprobar_disco  # de video-base, que comun.py pone en sys.path
 
 
@@ -32,7 +32,7 @@ def main() -> None:
         crudo.unlink(missing_ok=True)
         # Rango limitado a mano: Remotion saca yuvj420p (rango completo) y hay reproductores que lo ven lavado. Con solo
         # --pixel-format=yuv420p sigue saliendo así; hace falta también --color-space=bt709.
-        r = subprocess.run("npx remotion render src/index.ts Reel out/crudo.mp4 --crf=16 --pixel-format=yuv420p "
+        r = subprocess.run(f"{CON_SITIO} npx remotion render src/index.ts Reel out/crudo.mp4 --crf=16 --pixel-format=yuv420p "
                            f"--color-space=bt709 --concurrency={CONCURRENCIA} --log=error",
                            shell=True, cwd=PROYECTO)
         if r.returncode == 0 and crudo.exists():

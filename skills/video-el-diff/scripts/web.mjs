@@ -12,6 +12,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 export const { abrirChrome } = await import(pathToFileURL(join(AQUI, "..", "..", "video-base", "scripts", "chrome.mjs")).href);
+export const { default: equipo } = await import(pathToFileURL(join(AQUI, "..", "..", "video-base", "scripts", "equipo.cjs")).href);
 
 /**
  * Cuántos navegadores a la vez para `n` trabajos. Más de 4 casi no gana (el render del episodio de Photon: 72 s con 4,

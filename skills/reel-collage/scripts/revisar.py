@@ -13,7 +13,7 @@ import json
 import subprocess
 import sys
 
-from comun import CONCURRENCIA, PROYECTO, base, formato
+from comun import CON_SITIO, CONCURRENCIA, PROYECTO, base, formato
 from espacio import limpiar_temporales  # de video-base, que comun.py pone en sys.path
 
 
@@ -22,7 +22,7 @@ def main() -> None:
     borrador = PROYECTO / "out" / "borrador.mp4"
     if "--sin-render" not in sys.argv:
         limpiar_temporales()
-        subprocess.run(f"npx remotion render src/index.ts Reel out/borrador.mp4 --scale=0.5 --concurrency={CONCURRENCIA} --log=error",
+        subprocess.run(f"{CON_SITIO} npx remotion render src/index.ts Reel out/borrador.mp4 --scale=0.5 --concurrency={CONCURRENCIA} --log=error",
                        shell=True, cwd=PROYECTO, check=True)
     voz = json.loads((PROYECTO / "public" / "voz.json").read_text(encoding="utf8"))
     tiempos = [(f["inicio"] + 0.85 * (f["fin"] - f["inicio"]), f"{f['i']}: {f['texto'][:34]}") for f in voz["frases"]]
