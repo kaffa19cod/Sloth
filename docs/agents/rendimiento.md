@@ -127,6 +127,29 @@ La prueba gira el modelo 3 s con el ratón; «por cuadro» es lo que tarda en di
 - Lo que ya subió a la GPU se suelta (`onUpload`); el `performance.memory` de después engaña, mide con una instantánea.
 - Lo que falta: la primera vez de la sesión, el entorno (`PMREMGenerator`) compila sus shaders, unos 0,2 s detenida.
 
+## El render 3D que trababa la computadora (16 de diciembre)
+
+Estilo 25 (three.js con GTAO, bloom y sombras de 4096) en 1080×1920, RTX 4060 de 8 GB, Ryzen 5 7600, 64 GB. El mismo tramo
+de 300 cuadros, con `render.cjs`:
+
+| Qué                                            | Cuadros por segundo | Tarjeta (mediana) |
+| ---------------------------------------------- | ------------------- | ----------------- |
+| Antes: 6 pestañas y Whisper cargado            | 3,1                 | 7,6 GB            |
+| 6 pestañas sin Whisper                         | 7,1                 | 7,4 GB            |
+| 4 pestañas sin Whisper                         | 14,8                | 6,0 GB            |
+| 4 pestañas y suavizado solo en la escena       | 16,2                | 5,0 GB            |
+| 3 pestañas y suavizado solo en la escena       | 14,9                | 4,2 GB            |
+
+El video entero (3.806 cuadros) pasó de 1.104 a 217 s, aunque a la vez renderizaba otro y sin contar el audio.
+
+- Lo que trababa todo era la memoria de la tarjeta, no el procesador (25 %) ni la RAM (52 %). Se ve en el motor «copy» del
+  proceso 4 (System) en `\GPU Engine(*)\Utilization Percentage`: al 70 % es Windows pasando memoria de un lado a otro.
+- `hacerSitio` y `cederPaso` de `equipo.cjs` sueltan Whisper y bajan la prioridad: Chrome se pone solo por encima de lo
+  normal. Con `--3d` y menos de 12 GB, 3 pestañas. El explicativo hace lo mismo menos el tope: no se ha medido.
+- En un `EffectComposer`, solo el búfer donde se dibuja la escena necesita `samples`. Un tramo salió idéntico bit a bit.
+- Comparar dos renders con PSNR: el mismo código con otro número de pestañas ya da de 48 a 50 dB en algunos planos, y la
+  entrega lleva la portada de primer cuadro (córrela uno).
+
 ## Arranque más ligero (22 de noviembre)
 
 Sin medirlo aquí: `npm start` arma la ventana de Electron mientras arranca el servidor; Vite recibe React y `marked` ya

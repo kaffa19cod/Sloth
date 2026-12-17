@@ -82,7 +82,10 @@ const reemplaza = async (nuevo, destino) => {
   if (empaqueta) return soltar();
   // Lo mismo que remotion.config.ts: el 3D con la tarjeta de video (ANGLE). Un solo Chrome para todo.
   const chromiumOptions = { gl: "angle" };
+  // Una video-base de antes no las trae.
+  const sitio = await equipo.hacerSitio?.();
   const navegador = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+  await equipo.cederPaso?.();
   const base = { serveUrl, chromiumOptions, logLevel: "error", puppeteerInstance: navegador };
   await equipo.tarjeta3D(navegador, desde);
   const composition = await selectComposition({ ...base, id: "Video" });
@@ -116,6 +119,7 @@ const reemplaza = async (nuevo, destino) => {
   });
   if (!frames && (!op.scale || Number(op.scale) === 1)) equipo.anotarRender(n, (Date.now() - inicio) / 1000);
   await navegador.close({ silent: true });
+  sitio?.fin();
   soltar();
   await reemplaza(temporal, destino);
 })().catch((e) => {

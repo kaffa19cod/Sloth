@@ -7,9 +7,13 @@
 //   equipo.estimado(cuadros)             // «unos 12 min» para tantos cuadros a tamaño completo, si ya se midió
 //   equipo.anotarRender(cuadros, segundos)   // solo el render final, a tamaño completo
 //   equipo.falta(parte, desde)           // «unos 4 min», de lo que lleva (0 a 1) desde `desde` (Date.now())
+//   const sitio = await equipo.hacerSitio()  // antes de abrir Chrome: suelta la voz de la tarjeta; `sitio.fin()` al acabar
+//   equipo.cederPaso()                   // con Chrome abierto: que el escritorio vaya antes que el render
 //
 // Los cuadros por segundo se promedian con los de antes: un render con la máquina ocupada no lo mueve todo.
+const { execFile } = require("node:child_process");
 const fs = require("node:fs");
+const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 
@@ -88,6 +92,69 @@ async function tarjeta3D(navegador, desde) {
   }
 }
 
+/** La memoria de la tarjeta NVIDIA en MB, o 0 si no hay. */
+const memoriaTarjeta = () =>
+  new Promise((listo) =>
+    execFile("nvidia-smi", ["--query-gpu=memory.total", "--format=csv,noheader,nounits"], { windowsHide: true, timeout: 10_000 }, (e, s) =>
+      listo(e ? 0 : Number.parseInt(s, 10) || 0)));
+
+/** Cierra la voz viva (voz_viva.py), si está. Si transcribe para otro video, acaba primero: no se la espera. */
+function soltarVoz() {
+  let puerto;
+  try {
+    puerto = JSON.parse(fs.readFileSync(path.join(os.tmpdir(), "lafabrica-voz.json"), "utf8")).puerto;
+  } catch {
+    return Promise.resolve();
+  }
+  return new Promise((listo) => {
+    const conexion = net.connect(puerto, "127.0.0.1");
+    const fin = () => (clearTimeout(reloj), conexion.destroy(), listo());
+    const reloj = setTimeout(fin, 5000);
+    conexion.once("connect", () => conexion.write('{"salir": true}\n'));
+    for (const e of ["data", "error", "close"]) conexion.once(e, fin);
+  });
+}
+
+/**
+ * Antes de abrir Chrome: baja la prioridad de este proceso, que heredan Chrome y FFmpeg, y en una tarjeta de menos de 12 GB
+ * cierra la voz viva. Con las dos cosas en una de 8 GB, la tarjeta se llenaba y Windows pasaba memoria de un lado a otro
+ * sin parar: se trababa toda la computadora (16 dic 2026). Mientras dura, `lafabrica-render/<pid>` de %TEMP% le dice a
+ * `calentar_voz` (lafabrica.py) que no la cargue otra vez. Devuelve `fin`, que se llama al acabar, y
+ * `pestanas`: las que conviene abrir si el video es 3D (sin valor, las de Remotion). En una RTX 4060 de 8 GB, 300 cuadros
+ * del estilo 25 salieron a 7 por segundo con 6 pestañas y la tarjeta llena, y a 15 con 3 o con 4, con 3 GB libres.
+ */
+async function hacerSitio() {
+  try {
+    os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {}
+  const memoria = await memoriaTarjeta();
+  if (!memoria || memoria >= 12_000) return { fin: () => {} };
+  const aviso = path.join(os.tmpdir(), "lafabrica-render", String(process.pid));
+  const avisar = () => {
+    try {
+      fs.mkdirSync(path.dirname(aviso), { recursive: true });
+      fs.writeFileSync(aviso, "");
+    } catch {}
+  };
+  avisar();
+  const reloj = setInterval(avisar, 30_000);
+  reloj.unref();
+  const fin = () => {
+    clearInterval(reloj);
+    fs.rmSync(aviso, { force: true });
+  };
+  process.once("exit", fin);
+  await soltarVoz();
+  return { fin, pestanas: Math.min(3, Math.max(1, Math.floor(os.cpus().length / 2))) };
+}
+
+/** Con Chrome ya abierto: en Windows su proceso de la tarjeta se sube solo la prioridad, y ceder.ps1 se la baja. */
+function cederPaso() {
+  if (process.platform !== "win32") return Promise.resolve();
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "ceder.ps1"), "-Padre", String(process.pid)];
+  return new Promise((listo) => execFile("powershell", args, { windowsHide: true, timeout: 30_000 }, () => listo()));
+}
+
 const falta = (parte, desde) => tiempo(((Date.now() - desde) / 1000) * ((1 - parte) / Math.max(parte, 0.01)));
 
-module.exports = { anotarRender, estimado, falta, tarjeta3D, tiempo };
+module.exports = { anotarRender, cederPaso, estimado, falta, hacerSitio, tarjeta3D, tiempo };

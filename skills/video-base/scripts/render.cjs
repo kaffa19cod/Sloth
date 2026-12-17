@@ -9,8 +9,9 @@
 // `--antes`: un módulo que exporta `async ({ serveUrl, raiz, op }) => {}` y corre con el paquete ya hecho, antes de
 // dibujar. `--props`: las `inputProps` de la composición.
 // `--3d`: antes de dibujar mira con qué dibuja el 3D Chrome y avisa si es por software (`tarjeta3D` de equipo.cjs).
-// `--concurrency`: cuántas pestañas dibujan a la vez; sin él, la mitad de los núcleos (lo de Remotion). Con la máquina
-// libre, dos tercios rinden más; con otro video renderizando, no.
+// `--concurrency`: cuántas pestañas dibujan a la vez; sin él, la mitad de los núcleos (lo de Remotion), y con `--3d` en una
+// tarjeta de menos de 12 GB, 3 (`hacerSitio` de equipo.cjs): más la llenan, y va más lento. Sin 3D y con la máquina libre,
+// dos tercios rinden más; con otro video renderizando, no.
 // Empaqueta en una carpeta de %TEMP% que se borra al terminar (remotion.cjs). Renderiza a un nombre nuevo y luego lo
 // pone en su sitio: Windows no deja reemplazar un archivo que otro tiene abierto.
 const fs = require("node:fs");
@@ -66,7 +67,9 @@ async function reemplaza(nuevo, destino) {
   const inputProps = op.props ? JSON.parse(op.props) : undefined;
   const empaquetado = (Date.now() - t0) / 1000;
   const chromiumOptions = { gl: "angle" };
+  const sitio = await equipo.hacerSitio();
   const navegador = await openBrowser("chrome", { chromiumOptions, logLevel: "error" });
+  await equipo.cederPaso();
   const base = { serveUrl, chromiumOptions, logLevel: "error", puppeteerInstance: navegador };
   if (op["3d"]) await equipo.tarjeta3D(navegador, desde);
   const composition = await selectComposition({ ...base, id: op.id || "Video", inputProps });
@@ -90,7 +93,7 @@ async function reemplaza(nuevo, destino) {
     x264Preset: op["x264-preset"],
     pixelFormat: op["pixel-format"],
     colorSpace: op["color-space"],
-    concurrency: op.concurrency ? (/%$/.test(op.concurrency) ? op.concurrency : Number(op.concurrency)) : undefined,
+    concurrency: op.concurrency ? (/%$/.test(op.concurrency) ? op.concurrency : Number(op.concurrency)) : op["3d"] ? sitio.pestanas : undefined,
     offthreadVideoThreads: op["video-threads"] ? Number(op["video-threads"]) : undefined,
     jpegQuality: op["jpeg-quality"] ? Number(op["jpeg-quality"]) : undefined,
     frameRange: frames,
@@ -104,6 +107,7 @@ async function reemplaza(nuevo, destino) {
   const segundos = (Date.now() - inicio) / 1000;
   console.log(`Render: ${cuadros} cuadros en ${segundos.toFixed(0)} s (${(cuadros / segundos).toFixed(1)} por segundo).`);
   await navegador.close({ silent: true });
+  sitio.fin();
   soltar();
   await reemplaza(temporal, destino);
 })().catch((e) => {

@@ -332,12 +332,21 @@ def _con_voz_viva(nombre: str, archivos: list[str], opciones: dict, voz: float) 
     return r["ok"]
 
 
+def _renderizando() -> bool:
+    """Si hay un render que pidió la tarjeta para él (`hacerSitio` de equipo.cjs): toca su archivo cada 30 s."""
+    try:
+        return any(time.time() - a.stat().st_mtime < 120 for a in (Path(tempfile.gettempdir()) / "lafabrica-render").iterdir())
+    except OSError:
+        return False
+
+
 def calentar_voz() -> None:
     """
     Deja Whisper cargado antes de que haga falta, con el turno de la GPU: lo lanza La Fábrica cuando un video empieza a
-    trabajar (`server/voz-viva.ts`). Sin NVIDIA no hace nada: Parakeet carga en 4 s.
+    trabajar (`server/voz-viva.ts`). Sin NVIDIA no hace nada: Parakeet carga en 4 s. Durante un render tampoco: en 8 GB
+    no caben los dos, y quien transcriba entonces la carga al pedirla.
     """
-    if _whisper_en_gpu():
+    if _whisper_en_gpu() and not _renderizando():
         with turno_gpu():
             if _pedir_voz({"ping": True}) is None:
                 _arrancar_voz()
