@@ -19,7 +19,9 @@ export function Estilos() {
   const navigation = useNavigation<NativeStackNavigationProp<Rutas>>()
   // Inicio va sin encabezado: lo de arriba empieza bajo la barra de estado del celular.
   const arriba = useSafeAreaInsets().top
-  const { cards, cargado, enLinea, error } = useFabrica()
+  const { cards: todas, cargado, enLinea, error } = useFabrica()
+  // Los archivados se desarchivan en Opciones de la computadora.
+  const cards = todas.filter((card) => !card.archivado)
   const conexion = useConexion()
   const [previas, setPrevias] = useState<Record<string, Previa>>({})
   const [tirando, setTirando] = useState(false)

@@ -3,7 +3,7 @@ import { NUEVO_ESTILO } from '../../shared/crear-estilo'
 import type { Card } from '../../shared/types'
 import { CampoAscii } from './CampoAscii'
 import { Icon } from './Composer'
-import { ImportarEstilo } from './Estilos'
+import { archivarEstilo, ImportarEstilo } from './Estilos'
 import { Icono } from './Iconos'
 import { filtrarBarra } from './menu-estilos'
 import './CatalogoEstilos.css'
@@ -14,8 +14,9 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
   abrir(cardId: string): void
 }) {
   const [consulta, setConsulta] = useState('')
+  const [fallo, setFallo] = useState('')
   const estilos = filtrarBarra(
-    cards.filter((card) => card.id !== NUEVO_ESTILO && !!card.etapas?.length)
+    cards.filter((card) => card.id !== NUEVO_ESTILO && !card.archivado && !!card.etapas?.length)
       .map((card) => ({ id: card.id, titulo: card.title, skill: card.skill, card })),
     consulta.trim()
   )
@@ -41,6 +42,7 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
         <input value={consulta} onChange={(e) => setConsulta(e.target.value)}
           type="search" placeholder="Buscar estilos" aria-label="Buscar estilos" />
       </label>
+      {fallo && <p className="bad small" role="alert">{fallo}</p>}
       <ul className="catalogo-estilos-lista">
         {estilos.map(({ card }) => <li key={card.id} className="catalogo-estilos-card">
           <div className="catalogo-estilos-identidad">
@@ -49,9 +51,14 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
           </div>
           <h2>{card.title}</h2>
           <p>{card.description}</p>
-          <button type="button" className="boton" onClick={() => abrir(card.id)} aria-label={`Usar estilo ${card.title}`}>
-            Usar estilo <Icono de="flecha" />
-          </button>
+          <div className="catalogo-estilos-pie">
+            <button type="button" className="boton" onClick={() => abrir(card.id)} aria-label={`Usar estilo ${card.title}`}>
+              Usar estilo <Icono de="flecha" />
+            </button>
+            <button type="button" className="ghost small" title="Archivar: deja de salir aquí y en el inicio. Lo desarchivas en Opciones" aria-label={`Archivar ${card.title}`} onClick={() => (setFallo(''), archivarEstilo(card.id, true).catch((e) => setFallo(`No se pudo archivar «${card.title}»: ${e instanceof Error ? e.message : String(e)}`)))}>
+              <Icono de="archivar" />
+            </button>
+          </div>
         </li>)}
       </ul>
       {!estilos.length && <p className="muted" role="status">

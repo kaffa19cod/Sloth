@@ -38,6 +38,11 @@ export function abrirBorrador(cardId: string, texto: string) {
 }
 
 /** Abre ese hilo, desde cualquier parte de la app (lo atiende `App`). */
+/** Archiva o desarchiva un estilo (`server/ajustes-cards.ts`): archivado no sale en el inicio ni en el catálogo. */
+export function archivarEstilo(cardId: string, archivado: boolean) {
+  return api(`/api/cards/${cardId}/archivar`, { archivado })
+}
+
 export function abrirHilo(id: string) {
   dispatchEvent(new CustomEvent('lafabrica-hilo', { detail: id }))
 }

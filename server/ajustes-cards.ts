@@ -8,16 +8,18 @@ import { bytes, cuerpo, json as send } from './http.ts'
 import { servir } from './etapas.ts'
 
 /**
- * Lo que cada quien cambia de una card desde el carrusel del inicio: su nombre y su foto. Va aparte, en
+ * Lo que cada quien cambia de una card desde el carrusel del inicio: su nombre, su foto y si está archivada. Va aparte, en
  * `data/ajustes-cards.json` y `data/fotos-cards`, para que valga igual con los estilos de La Fábrica (cuyo cards.json
  * reemplaza cada versión) que con los tuyos. El nombre pisa `title`; la foto sale en `Card.foto` y la card la enseña en
- * vez del cuadro de su último video.
+ * vez del cuadro de su último video. Archivar (un estilo viejo, o uno que ya tiene su v2) lo quita del carrusel, del
+ * catálogo y del menú de «/» (`Card.archivado`); sus hilos y sus videos siguen igual, y se desarchiva en Opciones.
  */
 
 interface Ajuste {
   titulo?: string
   /** El archivo en `data/fotos-cards`: su nombre cambia con la foto, así la URL no se queda en la caché. */
   foto?: string
+  archivado?: boolean
 }
 
 const TIPOS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }
@@ -34,7 +36,7 @@ export function ajustesCards(datos: string, cards: () => Card[], alCambiar: () =
   } catch {}
 
   function escribir() {
-    for (const [id, a] of Object.entries(ajustes)) if (!a.titulo && !a.foto) delete ajustes[id]
+    for (const [id, a] of Object.entries(ajustes)) if (!a.titulo && !a.foto && !a.archivado) delete ajustes[id]
     mkdirSync(datos, { recursive: true })
     guardar(archivo, JSON.stringify(ajustes, null, 2) + '\n')
     alCambiar()
@@ -45,23 +47,23 @@ export function ajustesCards(datos: string, cards: () => Card[], alCambiar: () =
     if (f) rmSync(join(fotos, f), { force: true })
   }
 
-  /** Las cards con su nombre y su foto de cada quien. */
+  /** Las cards con su nombre, su foto y su archivado de cada quien. */
   function aplicar(lista: Card[]): Card[] {
     return lista.map((c) => {
       const a = ajustes[c.id]
       if (!a) return c
-      return { ...c, ...(a.titulo ? { title: a.titulo } : {}), ...(a.foto && existsSync(join(fotos, a.foto)) ? { foto: `/api/fotos-cards/${a.foto}` } : {}) }
+      return { ...c, ...(a.titulo ? { title: a.titulo } : {}), ...(a.foto && existsSync(join(fotos, a.foto)) ? { foto: `/api/fotos-cards/${a.foto}` } : {}), ...(a.archivado ? { archivado: true } : {}) }
     })
   }
 
   /**
    * `POST /api/cards/<id>/nombre` `{ titulo }`: vacío, vuelve al de siempre. `POST /api/cards/<id>/foto` con la imagen
-   * de cuerpo; `DELETE`, la quita. `GET /api/fotos-cards/<archivo>` sirve una.
+   * de cuerpo; `DELETE`, la quita. `POST /api/cards/<id>/archivar` `{ archivado }` la archiva o la desarchiva. `GET /api/fotos-cards/<archivo>` sirve una.
    */
   async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
     const servida = /^\/api\/fotos-cards\/([\w-]+\.(?:jpg|png|webp|gif))$/.exec(url.pathname)
     if (servida && req.method === 'GET') return servir(req, res, join(fotos, servida[1]))
-    const m = /^\/api\/cards\/([\w-]+)\/(nombre|foto)$/.exec(url.pathname)
+    const m = /^\/api\/cards\/([\w-]+)\/(nombre|foto|archivar)$/.exec(url.pathname)
     if (!m) return false
     const [, id, que] = m
     if (!cards().some((c) => c.id === id)) return send(res, 404, { error: 'No existe esa card' })
@@ -72,6 +74,14 @@ export function ajustesCards(datos: string, cards: () => Card[], alCambiar: () =
       const limpio = typeof titulo === 'string' ? titulo.replace(/\s+/g, ' ').trim().slice(0, 60) : ''
       if (limpio) a.titulo = limpio
       else delete a.titulo
+      escribir()
+      return send(res, 200, { ok: true })
+    }
+
+    if (que === 'archivar' && req.method === 'POST') {
+      const { archivado } = await cuerpo<{ archivado?: unknown }>(req)
+      if (archivado === true) a.archivado = true
+      else delete a.archivado
       escribir()
       return send(res, 200, { ok: true })
     }
