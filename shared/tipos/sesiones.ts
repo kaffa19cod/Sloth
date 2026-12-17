@@ -81,6 +81,11 @@ export interface Card {
   cambio?: CambioEstilo
   /** La foto que le pusiste desde el carrusel (`server/ajustes-cards.ts`): su URL. La pone el servidor. */
   foto?: string
+  /**
+   * La archivaste (viejo, o ya hay una versión nueva): no sale en el carrusel, el catálogo ni el menú de «/»; sus hilos
+   * siguen. Se desarchiva en Opciones (`server/ajustes-cards.ts`). La pone el servidor.
+   */
+  archivado?: boolean
 }
 
 /** Lo que dice la card de un estilo de La Fábrica que cambió a fondo (`Card.cambio`). */

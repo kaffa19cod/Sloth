@@ -60,3 +60,19 @@ test('el nombre y la foto de una card se guardan aparte y sobreviven a un reinic
     rmSync(datos, { recursive: true, force: true })
   }
 })
+
+test('archivar un estilo lo marca en su card y desarchivarlo lo quita del archivo', async () => {
+  const datos = mkdtempSync(join(tmpdir(), 'ajustes-'))
+  try {
+    await conServidor(datos, async (url) => {
+      assert.equal((await fetch(`${url}/api/cards/low-poly/archivar`, { method: 'POST', body: JSON.stringify({ archivado: true }) })).status, 200)
+    })
+    assert.equal(ajustesCards(datos, () => base, () => {}).aplicar(base)[0].archivado, true)
+    await conServidor(datos, async (url) => {
+      await fetch(`${url}/api/cards/low-poly/archivar`, { method: 'POST', body: JSON.stringify({ archivado: false }) })
+    })
+    assert.equal(ajustesCards(datos, () => base, () => {}).aplicar(base)[0].archivado, undefined)
+  } finally {
+    rmSync(datos, { recursive: true, force: true })
+  }
+})

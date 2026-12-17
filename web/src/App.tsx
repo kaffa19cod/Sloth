@@ -802,7 +802,7 @@ export function App() {
         <AvisoMacViejo />
         <AvisoVideos />
         {view.kind === 'opciones' && (
-          <Opciones seccion={view.seccion} apartado={view.apartado} avisosEstilos={avisosEstilos} onAvisosEstilos={setAvisosEstilos} onDone={() => go({ kind: 'new' })} />
+          <Opciones seccion={view.seccion} apartado={view.apartado} avisosEstilos={avisosEstilos} onAvisosEstilos={setAvisosEstilos} cards={cards} onDone={() => go({ kind: 'new' })} />
         )}
         <Suspense fallback={<p className="vista-cargando" role="status">Abriendo apartado…</p>}>
         {view.kind === 'redes' && (

@@ -1,9 +1,11 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { NOMBRE_AGENTE, PROVEEDORES, type Proveedor } from '../../shared/providers'
-import { NAVEGADOR_REDES } from '../../shared/types'
+import { NAVEGADOR_REDES, type Card } from '../../shared/types'
 import { COBRAR } from '../../shared/cobro'
 import { VENTA } from '../../shared/venta'
 import { ActividadAgente } from './ActividadAgente'
+import { Icon } from './Composer'
+import { archivarEstilo } from './Estilos'
 import { AvisoAgentes } from './Actualizar'
 import { abrirBienvenida } from './Bienvenida'
 import { CampoAscii } from './CampoAscii'
@@ -38,15 +40,15 @@ export { AvisoPrimerAgente, CuentaAgente, CuentaClaude, CuentaOpenCode, Notifica
  * puesta (a veces se abre para cambiarla); a la derecha su estado, verde si está bien, ámbar si te toca hacer algo, y
  * lo que se puede hacer con ella, en un botón o en un desplegable.
  */
-type PreferenciaAvisosEstilos = { avisosEstilos: boolean; onAvisosEstilos(si: boolean): void }
+type PreferenciaAvisosEstilos = { avisosEstilos: boolean; onAvisosEstilos(si: boolean): void; cards: Card[] }
 
-export function Opciones({ onDone, seccion, apartado, avisosEstilos, onAvisosEstilos }: PreferenciaAvisosEstilos & { onDone(): void; seccion?: string; apartado?: string }) {
+export function Opciones({ onDone, seccion, apartado, avisosEstilos, onAvisosEstilos, cards }: PreferenciaAvisosEstilos & { onDone(): void; seccion?: string; apartado?: string }) {
   const [iniciando, setIniciando] = useState(false)
   // A la derecha, como en los hilos, el navegador de las redes mientras inicias sesión en él: se abre solo al conectar
   // TikTok, y el globo del título lo enseña o lo esconde.
   return (
     <ConNavegadorRedes puede={iniciando && (!seccion || seccion === 'redes')}>
-      <Ajustes seccion={seccion} apartado={apartado} onDone={onDone} iniciando={iniciando} onIniciando={setIniciando} avisosEstilos={avisosEstilos} onAvisosEstilos={onAvisosEstilos} />
+      <Ajustes seccion={seccion} apartado={apartado} onDone={onDone} iniciando={iniciando} onIniciando={setIniciando} avisosEstilos={avisosEstilos} onAvisosEstilos={onAvisosEstilos} cards={cards} />
     </ConNavegadorRedes>
   )
 }
@@ -57,7 +59,7 @@ const SECCIONES = [
   VENTA ? ['apoyo', COBRAR ? 'Apoyo' : 'Cuenta', 'estrella'] : ['integraciones', 'Integraciones', 'globo']
 ] as const satisfies readonly Apartado[]
 
-function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEstilos, onAvisosEstilos }: PreferenciaAvisosEstilos & { onDone(): void; iniciando: boolean; onIniciando(si: boolean): void; seccion?: string; apartado?: string }) {
+function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEstilos, onAvisosEstilos, cards }: PreferenciaAvisosEstilos & { onDone(): void; iniciando: boolean; onIniciando(si: boolean): void; seccion?: string; apartado?: string }) {
   const activa = SECCIONES.some(([id]) => id === seccion) ? seccion : 'redes'
   const [redesVisitadas, setRedesVisitadas] = useState(activa === 'redes')
   const contenido = useRef<HTMLDivElement>(null)
@@ -131,6 +133,9 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
             <Interruptor on={avisosEstilos} onCambiar={onAvisosEstilos} etiqueta="Avisos de cambios de estilos" />
           </div>
         </div>
+      </Grupo>
+      <Grupo titulo="Estilos archivados" nota="Archivas un estilo desde su card en el inicio o en Estilos: deja de salir ahí, y sus chats y sus videos se quedan. Desarchivado, vuelve a su sitio.">
+        <EstilosArchivados cards={cards} />
       </Grupo>
       <Grupo titulo="Apariencia" nota="Cambia al instante y se recuerda en esta computadora. Los fondos y el movimiento de Cristal se quedan quietos si tu sistema pide reducir el movimiento.">
         <Apariencia />
@@ -249,4 +254,26 @@ function OpcionesEquipo({ apartado }: { apartado?: string }) {
 function HerramientasEquipo() {
   const req = useRequisitos(true)
   return <Herramientas req={req} />
+}
+
+/** Los estilos archivados (`Card.archivado`), cada uno con su «Desarchivar». */
+function EstilosArchivados({ cards }: { cards: Card[] }) {
+  const [fallo, setFallo] = useState('')
+  const archivados = cards.filter((c) => c.archivado)
+  if (!archivados.length) return <div className="item"><p className="muted small">No tienes estilos archivados.</p></div>
+  return <>
+    {archivados.map((c) => <div key={c.id} className="item">
+      <div className="fila">
+        <span className="logo" aria-hidden><Icon icon={c.icon ?? 'claqueta'} /></span>
+        <div className="fila-nombre">
+          <strong>{c.title}{c.version && <span className="muted"> · v{c.version}</span>}</strong>
+          <span>{c.description}</span>
+        </div>
+        <button className="boton small" onClick={() => (setFallo(''), archivarEstilo(c.id, false).catch((e) => setFallo(`No se pudo desarchivar «${c.title}»: ${e instanceof Error ? e.message : String(e)}`)))}>
+          Desarchivar
+        </button>
+      </div>
+    </div>)}
+    {fallo && <p className="bad small" role="alert">{fallo}</p>}
+  </>
 }

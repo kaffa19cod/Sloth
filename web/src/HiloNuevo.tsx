@@ -14,7 +14,7 @@ import { Composer, Icon, Picker, type Choice, type Draft } from './Composer'
 import { Confirm } from './Confirm'
 import { TarjetasEnlaces } from './Enlaces'
 import { LoQueLeFalta, useRevisado } from './EstiloRevisado'
-import { abrirBorrador, BotonAdaptar, CompartirEstilo, ImportarEstilo } from './Estilos'
+import { abrirBorrador, archivarEstilo, BotonAdaptar, CompartirEstilo, ImportarEstilo } from './Estilos'
 import { LINK } from './etiquetas'
 import { SelectorClips, SelectorImagenes, useChatGPT, useFlow } from './Flow'
 import { GuiaVista } from './Guia'
@@ -161,10 +161,24 @@ export function NewSession(props: {
 
   const [sinCuenta, setSinCuenta] = useState<boolean>()
 
+  // Los archivados no salen en el carrusel ni en «/», salvo el que ya está elegido (`Card.archivado`).
+  const visibles = useMemo(() => props.cards.filter((c) => !c.archivado || c.id === card.id), [props.cards, card.id])
+  async function archivar(c: Card) {
+    setFallo('')
+    const i = visibles.findIndex((x) => x.id === c.id)
+    const siguiente = visibles.filter((x) => x.id !== c.id && !x.archivado)[Math.max(0, i - 1)] ?? visibles.find((x) => x.id !== c.id && !x.archivado)
+    try {
+      await archivarEstilo(c.id, true)
+      if (c.id === card.id && siguiente) props.onPick(siguiente)
+    } catch (e) {
+      setFallo(`No se pudo archivar «${c.title}»: ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
   const alCartel = useRef<AccionesCartel>(null as never)
   alCartel.current = {
     elegir: (c) => (props.onPick(c), setEnEstilo(false)),
     duplicar: (c) => void duplicar(c),
+    archivar: (c) => void archivar(c),
     borrar: setBorrando,
     compartir: setCompartiendo,
     fallo: setFallo
@@ -173,6 +187,7 @@ export function NewSession(props: {
     () => ({
       elegir: (c) => alCartel.current.elegir(c),
       duplicar: (c) => alCartel.current.duplicar(c),
+      archivar: (c) => alCartel.current.archivar(c),
       borrar: (c) => alCartel.current.borrar(c),
       compartir: (c) => alCartel.current.compartir(c),
       fallo: (m) => alCartel.current.fallo(m)
@@ -180,7 +195,7 @@ export function NewSession(props: {
     []
   )
 
-  const opcionesBarra = useMemo(() => props.cards.map((c) => ({ id: c.id, titulo: c.title, skill: c.skill, icono: c.icon, detalle: c.description })), [props.cards])
+  const opcionesBarra = useMemo(() => props.cards.filter((c) => !c.archivado).map((c) => ({ id: c.id, titulo: c.title, skill: c.skill, icono: c.icon, detalle: c.description })), [props.cards])
   const composer = (
     <Composer
       models={models}
@@ -366,7 +381,7 @@ export function NewSession(props: {
               <ImportarEstilo />
             </header>
             {fallo && <p className="bad small">{fallo}</p>}
-            <Carteles cards={props.cards} activa={card.id} sessions={props.sessions} acciones={accionesCartel} />
+            <Carteles cards={visibles} activa={card.id} sessions={props.sessions} acciones={accionesCartel} />
           </section>
         )}
       </div>
@@ -430,7 +445,7 @@ export function NewSession(props: {
   )
 }
 
-type AccionesCartel = { elegir(c: Card): void; duplicar(c: Card): void; borrar(c: Card): void; compartir(c: Card): void; fallo(mensaje: string): void }
+type AccionesCartel = { elegir(c: Card): void; duplicar(c: Card): void; archivar(c: Card): void; borrar(c: Card): void; compartir(c: Card): void; fallo(mensaje: string): void }
 
 /** Pone o quita (`null`) la foto de una card (`server/ajustes-cards.ts`). */
 async function ponerFoto(c: Card, archivo: File | null) {
@@ -605,6 +620,9 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
                       ⧉
                     </span>
                   )}
+                  <span role="button" className="archivar" title="Archivar: deja de salir en el inicio (viejo, o ya hay otra versión). Lo desarchivas en Opciones" onClick={(e) => (e.stopPropagation(), acciones.archivar(c))}>
+                    <Icono de="archivar" className="icon-trazo" />
+                  </span>
                   {c.tuya && (
                     <span role="button" className="compartir" title="Compartir: en la comunidad o como archivo" onClick={(e) => (e.stopPropagation(), acciones.compartir(c))}>
                       <Icono de="compartir" className="icon-trazo" />
