@@ -11,13 +11,13 @@ import { ejecutar } from './modelos3d-acciones.ts'
  * La biblioteca de modelos 3D (`skills/modelos-3d`), para verla en La Fábrica: cada modelo (`modelos/<id>`) con su foto, su
  * giro, qué es y qué puede hacer, sus etiquetas y de qué video salió, y los tipos en que se agrupan (`categorias.json`); y
  * el visor 3D de todos (`visor/`, que arma `modelos.py visor`), donde la ficha gira el modelo de verdad. Solo se lee:
- * los videos la llenan con `modelos.py guardar` y el agente busca en ella antes de hacer uno. Quitarlo es borrar este archivo, sus líneas en `server/index.ts` y las marcadas
+ * los videos la llenan con `modelos.py guardar`, y solos al terminar (`server/modelos3d-recoger.ts`), y el agente busca en ella antes de hacer uno. Quitarlo es borrar este archivo, sus líneas en `server/index.ts` y las marcadas
  * «modelos 3D» en `web/src`. Junto a los de la carpeta van los que instalaste de la comunidad (`comunidad`, que viven en la
  * memoria: `server/modelos3d-comunidad.ts`).
  */
 export function modelos3d(
   raiz: string,
-  opciones: { python?: () => string; sesiones?: () => { cardId?: string; modelo3d?: { resultado?: string } }[]; editado?: (id: string) => boolean; comunidad?: () => Modelo3D[] } = {}
+  opciones: { python?: () => string; sesiones?: () => { cardId?: string; modelo3d?: { resultado?: string } }[]; editado?: (id: string) => boolean; comunidad?: () => Modelo3D[]; recogiendo?: () => boolean } = {}
 ) {
   const dir = join(raiz, 'modelos')
   /** La URL de un archivo de la vista, con su fecha: si se vuelve a sacar, cambia y el navegador no usa la vieja. */
@@ -66,6 +66,8 @@ export function modelos3d(
     })
   }
   function alDia(ids: string[], v: number) {
+    // `recoger` (server/modelos3d-recoger.ts) saca las vistas y arma el visor de lo que guarda, al terminar.
+    if (opciones.recogiendo?.()) return
     repararVistas(ids)
     if (!opciones.python || armando || reparandoVistas) return
     const archivos = [join(raiz, 'visor.tsx'), ...ids.map((id) => join(dir, id, `${id}.tsx`))]

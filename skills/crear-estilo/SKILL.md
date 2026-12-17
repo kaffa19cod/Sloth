@@ -45,6 +45,9 @@ La Fábrica la enseña en el inicio en cuanto ese archivo cambia, y enlaza la sk
    **La voz, como elija el usuario:** si el estilo lleva voz narrada, el mensaje puede traer la línea `Voz:` (mandarla
    él o generarla tú en AI Studio). `SKILL.md` dice en qué paso está el guion y remite a
    [VOZ.md](../video-base/VOZ.md) para lo demás.
+   **Si hace 3D en código:** con React Three Fiber, y `SKILL.md` pide que cada objeto sea un componente exportado
+   (`export const Gallina: React.FC<…>`) con un comentario encima que diga qué es. Así La Fábrica los pasa sola a la
+   biblioteca al terminar cada video ([modelos-3d](../modelos-3d/SKILL.md), «Lo que se guarda solo»); con funciones de three sueltas, no.
 4. **La card.** No la escribas a mano en ningún JSON de La Fábrica: escríbela en `<skills>/../trabajo/<id>/card.json` y
    guárdala con `python -B -X utf8 <esta skill>/scripts/estilo.py card <skills>/../trabajo/<id>/card.json`, que la pone
    en `data/tus-cards.json` (créala o cámbiala, sin tocar las demás) y dice qué está mal si algo lo está. La guardaste en

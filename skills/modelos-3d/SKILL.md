@@ -125,6 +125,20 @@ en `plantilla/`, que `usar` encuentra y `buscar` no enseña (si mejoras uno y lo
 guardado queda en la biblioteca de esta computadora (`modelos/` de esta skill), que se ve en «Modelos 3D» de La Fábrica: al
 entregar el video, dile al usuario qué modelos sumaste o mejoraste.
 
+### Lo que se guarda solo
+
+Cuando un video queda terminado y ningún otro trabaja, La Fábrica corre `modelos.py recoger` en su carpeta
+(`server/modelos3d-recoger.ts`): busca en `src/` los objetos que el video modeló, los deja cada uno en un archivo suelto
+con lo que usa pegado, mide cuáles dibujan algo y los guarda con su vista. No gasta agente ni toca el video; solo deja en
+su carpeta `modelos-3d.json`, la lista de lo recogido. Uno que el usuario borra de la biblioteca no vuelve, y uno que se
+guarda a mano (`guardar`) ya no se pisa. `recoger --ver` dice cuáles guardaría.
+
+Recoge componentes de React Three Fiber exportados (`export const Gallina: React.FC<…>`), de cuatro piezas o más. No
+recoge los planos (`shots*`, `escenas*`…), los efectos (humo, chispas), lo que ya trae la plantilla del estilo, lo que
+lee archivos con `staticFile`, ni lo hecho en Blender o con funciones de three sueltas: eso se guarda con `guardar` o
+`importar`. Su ficha sale del código: **pon encima de cada objeto un comentario que diga qué es**, y dale a sus props
+valores por omisión. Guardarlo a mano (5) sigue valiendo la pena para la pieza central: queda con mejor ficha.
+
 ## 6. Un modelo sin video («Nuevo modelo» en La Fábrica)
 
 Desde «Modelos 3D», el usuario describe un objeto (a veces con una imagen de referencia, que llega en su mensaje: **mírala**
