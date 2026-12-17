@@ -23,10 +23,11 @@ import { ponerAppPerfiles } from './perfiles-agentes.ts' // varias cuentas de Cl
 import { alEntrarClaude, conectando } from './cuenta.ts'
 import { conectandoOpenCode } from './cuenta-opencode.ts'
 import { enlacesApi } from './enlaces.ts' // tarjeta de los enlaces
-import { cerrarVigilantesOciosos, etapasApi, folderOf, queFalta, videosApi, videosDe } from './etapas.ts' // panel de etapas
+import { cerrarVigilantesOciosos, etapasApi, folderOf, queFalta, terminados, videosApi, videosDe } from './etapas.ts' // panel de etapas
 import { cerrarMotoresOciosos } from './motor.ts'
 import { modelos3d } from './modelos3d.ts' // modelos 3D
 import { modelos3dAcciones } from './modelos3d-acciones.ts' // modelos 3D
+import { recolectorModelos3d } from './modelos3d-recoger.ts' // modelos 3D
 import { modelos3dComunidad } from './modelos3d-comunidad.ts' // modelos 3D de la comunidad
 import { nubeCostos } from './nube-costos.ts' // costos de la nube
 import { subtitulos } from './subtitulos.ts' // subtítulos
@@ -178,6 +179,7 @@ function broadcast(msg: ServerPush) {
   avance?.oir(msg)
 }
 
+let recolector3d: ReturnType<typeof recolectorModelos3d> | undefined // modelos 3D
 const eventos = eventosEnVivo((sessionId, from, events) => {
   broadcast({ type: 'events', sessionId, from, events })
   // Al acabar cada turno de «Nuevo estilo», el estilo que ya está en `skills/` y no tiene card la recibe ahí mismo (la
@@ -187,6 +189,8 @@ const eventos = eventosEnVivo((sessionId, from, events) => {
   const deCanal = events.some((e) => e.t === 'turn_end') && sessions.meta(sessionId)
   if (deCanal && deCanal.entrega)
     void misCanales.entregar(deCanal, cards().find((c) => c.id === deCanal.cardId), (entrega, pedida) => sessions.setEntrega(deCanal.id, entrega, pedida)).catch((e) => console.error('Entrega del canal:', e instanceof Error ? e.message : e))
+  // Al quedar terminado un video, los objetos 3D que modeló pasan a la biblioteca.
+  if (events.some((e) => e.t === 'turn_end' || e.t === 'background')) recolector3d?.avisar() // modelos 3D
   if (events.some((e) => e.t === 'turn_end') && usosEstilos?.deLaComunidad(sessions.meta(sessionId)?.cardId)) void usosEstilos.revisar()
   // Al acabar de leer un estilo de la comunidad, se le contesta a su autor y, ya con el hilo quieto, va el siguiente que espera.
   if (events.some((e) => e.t === 'turn_end') && revision?.esRevision(sessions.meta(sessionId)))
@@ -314,7 +318,8 @@ const biblioteca3d = modelos3d(carpetaSkill('modelos-3d') ?? join(APP, 'skills',
   python: () => rutaPythonFabrica() ?? (process.platform === 'win32' ? 'python' : 'python3'),
   sesiones: () => sessions.list(),
   editado: (id) => ediciones3d.tiene(id),
-  comunidad: () => comunidad3d?.enLaBiblioteca() ?? []
+  comunidad: () => comunidad3d?.enLaBiblioteca() ?? [],
+  recogiendo: () => recolector3d?.recogiendo() ?? false
 }) // modelos 3D
 // Las piezas que se movieron a mano en el visor, por modelo (`data/modelos3d-ediciones`).
 const ediciones3d = edicionesModelos3d(join(APP, 'data', 'modelos3d-ediciones')) // modelos 3D
@@ -332,6 +337,20 @@ const acciones3d = modelos3dAcciones({
   trabajo: join(carpetaTrabajo(APP), 'modelos-3d'),
   python: () => rutaPythonFabrica() ?? (process.platform === 'win32' ? 'python' : 'python3')
 }) // modelos 3D
+// Lo que cada video modela en su código pasa solo a la biblioteca, cuando ningún video trabaja.
+recolector3d = recolectorModelos3d({
+  sesiones: () => sessions.list(),
+  terminado: (meta) => {
+    const card = cards().find((c) => c.id === meta.cardId)
+    const carpeta = folderOf(meta)
+    return card?.etapas?.length && terminados(card, carpeta).length ? carpeta : undefined
+  },
+  ocupada: () => sessions.videosTrabajando() > 0,
+  python: () => rutaPythonFabrica() ?? (process.platform === 'win32' ? 'python' : 'python3'),
+  biblioteca: carpetaSkill('modelos-3d') ?? join(APP, 'skills', 'modelos-3d'),
+  registro: join(APP, 'data', 'modelos3d-recogidos.json')
+}) // modelos 3D
+recolector3d.avisar() // modelos 3D
 // Los subtítulos de un video terminado, desde su Entrega: con el transcriptor local y FFmpeg, sin agente.
 const subtitular = subtitulos({
   carpeta: (id) => {

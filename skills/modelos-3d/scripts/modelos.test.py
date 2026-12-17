@@ -1,6 +1,7 @@
 """Contrato público: modelos sin iconos no requieren Phosphor; pedir un icono sí. Los de la comunidad llegan de La Fábrica."""
 import base64
 import http.server
+import importlib.util
 import json
 import os
 import subprocess
@@ -141,6 +142,30 @@ class ModelosCLI(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout, r.stderr), (0, SALIDA, ""))
         self.assertEqual((self.proyecto / "public/iconos/heart.svg").read_text(encoding="utf-8"), '<svg><path/></svg>')
 
+    def test_recoger_decide_donde_va_cada_objeto(self):
+        """El mismo objeto no entra dos veces; otro con el mismo nombre, con número; el que el usuario borró no vuelve."""
+        espec = importlib.util.spec_from_file_location("modelos_de_prueba", self.script)
+        m = importlib.util.module_from_spec(espec)
+        espec.loader.exec_module(m)
+        perro = 'export const Perro: React.FC<any> = ({ t }) => {\n  return <Caja color="cafe" cola={2} patas={4} />;\n};\nexport const Muestra: React.FC<any> = () => <Perro t={0} />;\n'
+        otro = 'export const Perro: React.FC<any> = () => {\n  const pan = 1, salchicha = 2, mostaza = 3;\n  return <Bola r={pan} s={salchicha} c={mostaza} />;\n};\n'
+        r = {"id": "perro", "nombre": "Perro", "codigo": perro}
+        self.assertEqual(m.destino_de(r, "video-a", {}), "perro")
+        carpeta = self.biblioteca / "modelos" / "perro"
+        carpeta.mkdir()
+        (carpeta / "perro.tsx").write_text(perro, encoding="utf-8")
+        (carpeta / "modelo.json").write_text(json.dumps({"origen": "video-a", "recogido": True}), encoding="utf-8")
+        ya = {"Perro": "perro"}
+        # Igual, en el mismo video o en otro que lo copió con un retoque y otro número de esbuild: ya está.
+        self.assertIsNone(m.destino_de(r, "video-a", ya))
+        retocado = {**r, "codigo": perro.replace("Caja", "Caja2").replace("{4}", "{3}")}
+        self.assertIsNone(m.destino_de(retocado, "video-b", {}))
+        # El mismo video lo cambió: se actualiza, salvo que alguien lo haya mejorado a mano.
+        self.assertEqual(m.destino_de(retocado, "video-a", ya), "perro")
+        (carpeta / "modelo.json").write_text(json.dumps({"origen": "video-a"}), encoding="utf-8")
+        self.assertIsNone(m.destino_de(retocado, "video-a", ya))
+        self.assertEqual(m.destino_de({**r, "codigo": otro}, "video-b", {}), "perro-2")
+        self.assertIsNone(m.destino_de(r, "video-a", {"Perro": "perro-borrado"}))
 
 if __name__ == "__main__":
     unittest.main()

@@ -15,6 +15,9 @@ La biblioteca de modelos 3D: buscar uno antes de hacerlo, traerlo al proyecto y 
                                           un modelo sin video: arma aquí un proyecto de prueba y el andamio
     python -B -X utf8 modelos.py importar <archivo.glb> --nombre "…" --proyecto <carpeta nueva> [--categoria "…"]
                                           [--licencia "…"]   mete un .glb hecho fuera (lo usa La Fábrica, sin agente)
+    python -B -X utf8 modelos.py recoger [--titulo "…"] [--ver]
+                                          guarda los objetos 3D que este video hizo en su código (lo corre La Fábrica al
+                                          terminar cada video, sin agente); con --ver, solo dice cuáles
 
 Todo menos `buscar` e `importar` se corre en la carpeta del proyecto (la que tiene package.json). Un modelo vive en el proyecto en
 src/modelos/<id>.tsx (con src/modelos/comun.tsx) y sus archivos en public/modelos/<id>/; en la biblioteca, en
@@ -42,6 +45,7 @@ import tempfile
 import unicodedata
 import urllib.error
 import urllib.request
+from collections import Counter
 from datetime import date
 from pathlib import Path
 
@@ -50,7 +54,7 @@ MODELOS = BIBLIOTECA / "modelos"
 PLANTILLA = BIBLIOTECA / "plantilla"
 # Lo único que un modelo puede importar, además de comun y otros modelos: lo demás le llega por props.
 PERMITIDOS = re.compile(r"^(react|react-dom|three|three/.+|@react-three/fiber|remotion|@remotion/.+)$")
-ORDEN = ["nombre", "resumen", "categoria", "descripcion", "hace", "etiquetas", "exporta", "usa", "iconos", "cuadro", "caja", "frente", "actua", "origen", "creado", "actualizado"]
+ORDEN = ["nombre", "resumen", "categoria", "descripcion", "hace", "etiquetas", "exporta", "usa", "iconos", "cuadro", "caja", "frente", "actua", "origen", "recogido", "creado", "actualizado"]
 # Los tipos de modelo, en el orden en que La Fábrica los enseña. Uno nuevo se suma ahí, con su «para».
 CATEGORIAS = [c["nombre"] for c in json.loads((BIBLIOTECA / "categorias.json").read_text("utf-8"))]
 # Lo que la ficha tiene que traer cuando el modelo es nuevo.
@@ -252,6 +256,27 @@ def slug(texto: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", plano(texto)).strip("-") or "modelo"
 
 
+# Lo que hace falta para dibujar un modelo, sacar su vista y armar el visor.
+MODULOS_3D = ("remotion", "@remotion/cli", "@remotion/three", "@remotion/player", "@react-three/fiber", "three", "esbuild")
+
+
+def casa_modulos() -> Path:
+    """
+    La carpeta con los módulos de los videos: la del explicativo o, si aún no está entera, la de otro estilo que tenga los
+    mismos paquetes. Quien solo hace videos de sus estilos no baja nunca la del explicativo, y se quedaba sin vistas ni visor.
+    """
+    sys.path.insert(0, str(BIBLIOTECA.parent / "video-base" / "scripts"))
+    from espacio import MODULOS, casa_de  # noqa: PLC0415
+
+    propia = casa_de("video-explicativo", EXPLICATIVO)
+    otras = sorted(MODULOS.glob("*"), key=lambda d: d.stat().st_mtime, reverse=True) if MODULOS.is_dir() else []
+    return next((c for c in [propia, *otras] if modulos_listos(c)), propia)
+
+
+def modulos_listos(casa: Path) -> bool:
+    return all((casa / "node_modules" / p).is_dir() for p in MODULOS_3D)
+
+
 def proyecto_prueba(destino: Path, sin_modulos: bool = False) -> None:
     """
     Hace de `destino` el proyecto más pequeño donde se prueba un modelo y se le saca la vista: el package.json, el
@@ -267,10 +292,10 @@ def proyecto_prueba(destino: Path, sin_modulos: bool = False) -> None:
         (destino / d).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(BIBLIOTECA / "comun.tsx", destino / "src" / "modelos" / "comun.tsx")
     if not sin_modulos:
-        sys.path.insert(0, str(BIBLIOTECA.parent / "video-base" / "scripts"))
+        casa = casa_modulos()  # también deja video-base/scripts en sys.path
         from espacio import enlazar_modulos  # noqa: PLC0415
 
-        enlazar_modulos(destino, "video-explicativo", EXPLICATIVO)
+        enlazar_modulos(destino, "video-explicativo", EXPLICATIVO, casa=casa)
 
 
 def quitar_proyecto(raiz_: Path) -> None:
@@ -607,10 +632,7 @@ def reparar_vistas(ids: list[str]) -> None:
     if not ids:
         return
     # Reparar no debe iniciar una instalación de npm en segundo plano. El primer video deja estos módulos compartidos.
-    sys.path.insert(0, str(BIBLIOTECA.parent / "video-base" / "scripts"))
-    from espacio import casa_de  # noqa: PLC0415
-    compartidos = casa_de("video-explicativo", EXPLICATIVO) / "node_modules"
-    if not (compartidos / "remotion").is_dir() or not (compartidos / "@remotion" / "cli").is_dir():
+    if not modulos_listos(casa_modulos()):
         print("reparar-vistas: faltan los módulos compartidos; se reintentará cuando haya un video preparado.")
         return
     temporal = Path(tempfile.mkdtemp(prefix="vistas-3d-"))
@@ -637,13 +659,8 @@ def visor() -> None:
         return
     # Solo con los módulos de los videos ya bajados: armar el visor no baja ~1 GB por su cuenta (lo pide La Fábrica al abrir la
     # sección, sin avisar). Los baja el primer video explicativo.
-    sys.path.insert(0, str(BIBLIOTECA.parent / "video-base" / "scripts"))
-    from espacio import casa_de  # noqa: PLC0415
-
-    compartidos = casa_de("video-explicativo", EXPLICATIVO) / "node_modules"
-    # Las mismas que mira `enlazar_modulos` para no bajarlos (remotion y @remotion/cli), y las que usa el visor.
-    if not all((compartidos / p).is_dir() for p in ("remotion", "@remotion/cli", "@remotion/player", "esbuild")):
-        print("visor: faltan los módulos de los videos (los baja el primer video explicativo); la ficha seguirá con la vuelta en video.")
+    if not modulos_listos(casa_modulos()):
+        print("visor: faltan los módulos de los videos (los baja el primer video 3D); la ficha seguirá con la vuelta en video.")
         return
     aqui = Path.cwd()
     tmp = Path(tempfile.mkdtemp(prefix="visor3d-"))
@@ -665,7 +682,7 @@ def visor() -> None:
         quitar_proyecto(tmp)
 
 
-def guardar(id_: str, dados: dict[str, str | None], cuadro: int | None, sin_vista: bool, caja: str | None = None, frente: bool = False, actua: str | None = None) -> None:
+def guardar(id_: str, dados: dict[str, str | None], cuadro: int | None, sin_vista: bool, caja: str | None = None, frente: bool = False, actua: str | None = None, origen: str | None = None) -> None:
     raiz_ = proyecto()
     fuente = raiz_ / "src" / "modelos" / f"{id_}.tsx"
     if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", id_):
@@ -721,7 +738,8 @@ def guardar(id_: str, dados: dict[str, str | None], cuadro: int | None, sin_vist
         "caja": [float(x) for x in caja.split(",")] if caja else previo.get("caja"),
         "frente": True if frente else previo.get("frente"),
         "actua": actua or previo.get("actua"),
-        "origen": previo.get("origen", raiz_.name),
+        "origen": previo.get("origen", origen or raiz_.name),
+        "recogido": None,  # lo pone `recoger`; en cuanto alguien lo guarda a mano, deja de ser automático
         "creado": previo.get("creado", hoy),
         "actualizado": hoy,
     }
@@ -737,6 +755,161 @@ def guardar(id_: str, dados: dict[str, str | None], cuadro: int | None, sin_vist
     print(f"{'actualizado' if previo else 'nuevo'}: {destino}", flush=True)
     if not sin_vista:
         vista([id_])
+
+
+# ── Los objetos que un video hizo en su código ─────────────────────────────────────────────────────────────────────────
+
+# Lo que un video ya dejó en la biblioteca, en su carpeta: {componente: id}. Si el usuario borra uno, no vuelve.
+RECOGIDOS = "modelos-3d.json"
+# Un objeto tiene al menos estas mallas (un brillo, una barra o una nube de chispas no es un modelo) y mide, en metros,
+# entre estos dos. Más de ESCENARIO es un lugar, no una cosa.
+MALLAS, MINIMO, MAXIMO, ESCENARIO = 4, 0.04, 80, 14
+# Cuántos se miden o se fotografían con un solo Chrome.
+TANDA = 20
+
+
+def bloque(texto: str, nombre: str) -> Counter:
+    """Las palabras y números de un componente, sin lo común que trae pegado ni el número que esbuild le pone a un nombre repetido."""
+    m = re.search(rf"^export (?:const|function) {nombre}\b.*?(?=^(?:export|var|let|const|function|class|import) |\Z)", texto, re.M | re.S)
+    return Counter(re.sub(r"(?<=[A-Za-z_])\d+$", "", p) for p in re.findall(r"[A-Za-z_]\w*|[\d.]+", m.group(0))) if m else Counter()
+
+
+def parecidos(a: str, b: str, nombre: str) -> float:
+    """Cuánto comparten dos versiones de un componente, de 0 a 1."""
+    x, y = bloque(a, nombre), bloque(b, nombre)
+    return (x & y).total() / max(1, x.total(), y.total())
+
+
+def destino_de(r: dict, origen: str, ya: dict[str, str]) -> str | None:
+    """Con qué id va: el suyo si está libre o es del mismo video; otro si el nombre es de una cosa distinta; None si ya está."""
+    previo = ya.get(r["nombre"])
+    if previo:
+        if not (MODELOS / previo / "modelo.json").exists():
+            return None  # Lo borró el usuario.
+        # Si lo mejoró alguien después (otro video, el editor), ya no es el de aquí.
+        return previo if ficha(previo).get("origen") == origen and ficha(previo).get("recogido") and fuente(previo) != r["codigo"] else None
+    for n in range(1, 10):
+        id_ = r["id"] if n == 1 else f"{r['id']}-{n}"
+        if not local(id_):
+            return id_
+        if fuente(id_) == r["codigo"] or parecidos(fuente(id_), r["codigo"], r["nombre"]) > 0.6:
+            return None
+    return None
+
+
+def recoger(titulo: str | None, ver: bool, sin_vista: bool) -> None:
+    """
+    Guarda en la biblioteca los objetos que el video de esta carpeta modeló en su propio código (`src/`), sin agente y sin
+    tocar el video: `recoger.mjs` deja cada componente en un archivo suelto, `medir.mjs` ve cuáles dibujan algo de verdad,
+    y se guardan con la ficha que se puede sacar del código. Los estilos hechos con «Nuevo estilo» no saben de la
+    biblioteca, y de 20 videos solo llegaron 2 modelos (16 dic 2026).
+    """
+    video = proyecto()
+    nota = video / RECOGIDOS
+    ya = json.loads(nota.read_text("utf-8")) if nota.exists() else {}
+    if not modulos_listos(casa_modulos()):
+        sys.exit("recoger: faltan los módulos de los videos (los baja el primer video 3D).")
+    tmp = Path(tempfile.mkdtemp(prefix="recoger3d-"))
+    entorno = {**os.environ, "FABRICA_SKILLS": str(BIBLIOTECA.parent)}
+
+    def node(guion: str, *args: str) -> bool:
+        corre = tmp / "out" / f"_{guion}"
+        corre.parent.mkdir(exist_ok=True)
+        shutil.copyfile(BIBLIOTECA / "scripts" / guion, corre)
+        return subprocess.run(["node", str(corre), *args], cwd=tmp, env=entorno, timeout=600, **de_fondo()).returncode == 0
+
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            proyecto_prueba(tmp)
+        if not node("recoger.mjs", str(video), str(BIBLIOTECA.parent)):
+            sys.exit("recoger: no se pudo leer el código del video.")
+        van = []
+        for r in json.loads((tmp / "out" / "recogidos.json").read_text("utf-8")):
+            r["codigo"] = cabecera_recogida(r) + r["codigo"]
+            r["destino"] = destino_de(r, video.name, ya)
+            if r["destino"]:
+                van.append(r)
+        src = tmp / "src" / "modelos"
+        for r in van:
+            (src / f"{r['destino']}.tsx").write_text(r["codigo"], "utf-8", newline="\n")
+        shutil.copyfile(BIBLIOTECA / "medir.tsx", src / "_medir.tsx")
+        medidas: dict[str, dict | None] = {}
+
+        def medir(grupo: list[dict]) -> None:
+            lineas = [f'import {{ Muestra as m{i} }} from "./{r["destino"]}";' for i, r in enumerate(grupo)]
+            pares = ", ".join(f'"{r["destino"]}": m{i}' for i, r in enumerate(grupo))
+            (src / "_muestras.ts").write_text("\n".join([*lineas, f"export const MUESTRAS: Record<string, React.FC> = {{ {pares} }};"]) + "\n", "utf-8", newline="\n")
+            if node("medir.mjs"):
+                medidas.update(json.loads((tmp / "out" / "medidas.json").read_text("utf-8")))
+            elif len(grupo) > 1:  # Uno tumbó la página: se parte la tanda hasta dejarlo solo.
+                medir(grupo[: len(grupo) // 2])
+                medir(grupo[len(grupo) // 2 :])
+            else:
+                print(f"  {grupo[0]['destino']}: falla solo, se queda en su video")
+
+        for i in range(0, len(van), TANDA):
+            medir(van[i : i + TANDA])
+        nuevos = []
+        os.chdir(tmp)
+        for r in van:
+            m = medidas.get(r["destino"])
+            if not m or m["luces"] or m["mallas"] < MALLAS or not MINIMO <= max(m["tam"]) <= MAXIMO:
+                continue
+            id_ = r["destino"]
+            if ver:
+                print(f"{id_}  {r['nombre']} de {r['archivo']}, {m['mallas']} piezas, {max(m['tam']):.2f} m")
+                continue
+            existia = (MODELOS / id_ / "modelo.json").exists()
+            try:
+                guardar(id_, {} if existia else ficha_recogida(r, m, titulo), None, True, origen=video.name)
+            except SystemExit as e:
+                print(f"  {id_}: {e}")
+                continue
+            hecha = MODELOS / id_ / "modelo.json"
+            hecha.write_text(json.dumps({**json.loads(hecha.read_text("utf-8")), "recogido": True}, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
+            ya[r["nombre"]] = id_
+            nuevos.append(id_)
+        if ver:
+            return
+        if nuevos:
+            nota.write_text(json.dumps(ya, ensure_ascii=False, indent=2) + "\n", "utf-8", newline="\n")
+        print(f"recogidos: {len(nuevos)} ({', '.join(nuevos)})" if nuevos else "recogidos: 0", flush=True)
+        if nuevos and not sin_vista:
+            for i in range(0, len(nuevos), TANDA):
+                vista(nuevos[i : i + TANDA], armar_visor=False)
+            visor()
+    finally:
+        os.chdir(video)
+        quitar_proyecto(tmp)
+
+
+def palabras_de(nombre: str) -> str:
+    """«CamionetaVieja» → «Camioneta vieja»."""
+    return re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", nombre).capitalize()
+
+
+def cabecera_recogida(r: dict) -> str:
+    texto = " ".join(r["descripcion"].split()) or palabras_de(r["nombre"])
+    return f"// {palabras_de(r['nombre'])}: {texto[:400]}\n// Recogido solo de {r['archivo']} de su video, con lo que usa pegado: las medidas y el origen son los de ese video.\n// @ts-nocheck\n"
+
+
+def ficha_recogida(r: dict, m: dict, titulo: str | None) -> dict[str, str | None]:
+    nombre = palabras_de(r["nombre"])
+    de = f"Del video «{titulo}»." if titulo else ""
+    descripcion = " ".join(r["descripcion"].split())
+    if len(descripcion) > 260:
+        descripcion = descripcion[:260].rsplit(" ", 1)[0] + "…"
+    elif descripcion and descripcion[-1] not in ".!?…":
+        descripcion += "."
+    lugar = max(m["tam"]) > ESCENARIO
+    return {
+        "nombre": nombre,
+        "resumen": nombre[:45],
+        "categoria": "Escenarios" if lugar else "Objetos",
+        "descripcion": " ".join(x for x in (descripcion or f"{nombre}, hecho para un video.", de) if x),
+        "hace": "se anima con el tiempo del video" if r["anima"] else "se coloca donde lo pida la escena",
+        "etiquetas": ", ".join(dict.fromkeys([plano(nombre), *(p for p in plano(nombre).split() if len(p) > 2)])),
+    }
 
 
 def main() -> None:
@@ -772,6 +945,10 @@ def main() -> None:
     im.add_argument("--categoria", default="Objetos")
     im.add_argument("--licencia")
     im.add_argument("--sin-modulos", action="store_true", help="sin node_modules ni vista (para las pruebas)")
+    re_ = sub.add_parser("recoger")
+    re_.add_argument("--titulo", help="el título del video, para su ficha")
+    re_.add_argument("--ver", action="store_true", help="solo dice cuáles guardaría")
+    re_.add_argument("--sin-vista", action="store_true")
     a = p.parse_args()
     if a.orden == "buscar":
         buscar(a.palabras)
@@ -791,6 +968,8 @@ def main() -> None:
         importar(a.ruta, a.nombre, a.categoria, a.licencia, a.proyecto, a.sin_modulos, a.sin_modulos)
     elif a.orden == "visor":
         visor()
+    elif a.orden == "recoger":
+        recoger(a.titulo, a.ver, a.sin_vista)
     elif a.orden == "revisar":
         if not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", a.id):
             p.error("El id debe llevar solo minúsculas, números y guiones.")
@@ -801,4 +980,5 @@ def main() -> None:
         vista(a.ids)
 
 
-main()
+if __name__ == "__main__":
+    main()

@@ -247,7 +247,9 @@ Este es el mapa:
   lo pagado en Administrador → Fondo (`FondoAdmin.tsx`); el envío es a mano, desde Binance.
 - `server/modelos3d.ts` y `web/src/Modelos3D.tsx`: «Modelos 3D» enseña la biblioteca `skills/modelos-3d` que usan los
   agentes (la de `SKILLS`), que llenan los videos. Empieza vacía; la moneda de la plantilla
-  va en `modelos-3d/plantilla`, sin enseñarse. Sus botones (`server/modelos3d-acciones.ts`, `web/src/Modelos3DAcciones.tsx`):
+  va en `modelos-3d/plantilla`, sin enseñarse. Al terminar un video, `server/modelos3d-recoger.ts` corre `modelos.py recoger`:
+  guarda sin agente los objetos que modeló en su código, cuando ningún video trabaja (`data/modelos3d-recogidos.json`, por
+  cuáles ya pasó). Sus botones (`server/modelos3d-acciones.ts`, `web/src/Modelos3DAcciones.tsx`):
   «Importar .glb» corre `modelos.py importar` sin agente, en una carpeta temporal que se borra (Draco y Meshopt se
   abren; el decodificador de Draco va con el modelo); «Nuevo modelo» (con «Con Blender» si está instalado: skill `modelos-3d`, §7) abre un hilo de `MODELO3D_CARD` (`shared/modelos3d.ts`,
   no sale en el inicio) en su propia carpeta, `<trabajo>/modelos-3d/<nombre>` (skill `modelos-3d`, §6). Cada modelo tiene
