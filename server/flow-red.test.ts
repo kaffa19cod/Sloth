@@ -202,54 +202,65 @@ test('una tarjeta quieta que al recargar está hecha se da por lista', async (t)
   assert.equal(p.recargas(), 1)
 })
 
-/** Una descarga de mentira: el CDP del navegador avisa cuando empieza y cuánto lleva. */
+/**
+ * Una descarga de mentira: la página trae el archivo (el CDP de la página avisa de cada trozo que llega) y luego lo da
+ * como descarga de Playwright (`llegaArchivo`), como Flow desde diciembre de 2026.
+ */
 function descarga(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: INICIO })
   let soltado = false
   const cdp = Object.assign(new EventEmitter(), { send: async () => {}, detach: async () => { soltado = true } })
-  const navegador = { newBrowserCDPSession: async () => cdp } as unknown as Browser
-  const menu = { filter: () => ({ first: () => ({ click: async () => void cdp.emit('Browser.downloadWillBegin', { guid: 'g1' }) }) }) }
-  const page = { getByRole: () => menu, locator: () => ({}) } as unknown as Page
+  const page = Object.assign(new EventEmitter(), {
+    context: () => ({ newCDPSession: async () => cdp }),
+    getByRole: () => ({ filter: () => ({ first: () => ({ click: async () => {} }) }) }),
+    locator: () => ({})
+  }) as unknown as Page
   const tarjeta = { click: async () => {} } as unknown as Locator
   const carpeta = join(tmpdir(), `lafabrica-flow-bajada-${process.pid}`)
   t.after(() => rm(carpeta, { recursive: true, force: true }))
   let fin: { ok?: string; mal?: string } | undefined
   const empezar = async () => {
-    void bajar(page, navegador, tarjeta, carpeta).then((ok) => void (fin = { ok }), (e: Error) => void (fin = { mal: e.message }))
+    void bajar(page, tarjeta, carpeta).then((ok) => void (fin = { ok }), (e: Error) => void (fin = { mal: e.message }))
     await vaciar()
   }
-  const llega = (receivedBytes: number, guid = 'g1', state = 'inProgress') => cdp.emit('Browser.downloadProgress', { guid, state, receivedBytes })
-  return { empezar, llega, carpeta, fin: () => fin, soltado: () => soltado }
+  const llega = () => cdp.emit('Network.dataReceived', { dataLength: 1000 })
+  const llegaArchivo = async (fallo: string | null = null) => {
+    ;(page as unknown as EventEmitter).emit('download', {
+      suggestedFilename: () => 'Perezoso_en_taza_1a2b.mp4',
+      saveAs: async (ruta: string) => void writeFileSync(ruta, 'mp4'),
+      failure: async () => fallo
+    })
+    await vaciar()
+  }
+  return { empezar, llega, llegaArchivo, carpeta, fin: () => fin, soltado: () => soltado, oyentes: () => (page as unknown as EventEmitter).listenerCount('download') }
 }
 
-test('una descarga lenta pero que avanza se espera aunque pase de 90 s, y suelta su CDP al acabar', async (t) => {
+test('una descarga que la página trae lenta pero avanzando se espera aunque pase de 90 s, y suelta su CDP al acabar', async (t) => {
   const d = descarga(t)
   await d.empezar()
   for (let s = 1; s <= 10; s++) {
     await avanzar(t, 60_000)
-    d.llega(s * 100_000)
+    d.llega()
   }
   assert.equal(d.fin(), undefined)
-  d.llega(1_000_000, 'g1', 'completed')
-  await vaciar()
-  assert.deepEqual(d.fin(), { ok: join(d.carpeta, 'g1') })
+  await d.llegaArchivo()
+  assert.deepEqual(d.fin(), { ok: join(d.carpeta, 'Perezoso_en_taza_1a2b.mp4') })
+  assert.equal(existsSync(join(d.carpeta, 'Perezoso_en_taza_1a2b.mp4')), true)
   assert.equal(d.soltado(), true)
+  assert.equal(d.oyentes(), 0)
 })
 
-test('una descarga que deja de recibir bytes falla a los 90 s sin nada nuevo, y lo de otra descarga no cuenta', async (t) => {
+test('una descarga que deja de recibir bytes falla a los 90 s sin nada nuevo', async (t) => {
   const d = descarga(t)
   await d.empezar()
   await avanzar(t, 10_000)
-  d.llega(5000)
-  await avanzar(t, 30_000)
-  // Lo mismo otra vez, u otra descarga: no es avance.
-  d.llega(5000)
-  d.llega(9000, 'otra')
-  await avanzar(t, 59_000)
+  d.llega()
+  await avanzar(t, 89_000)
   assert.equal(d.fin(), undefined)
   await avanzar(t, 1000)
   assert.match(d.fin()?.mal ?? '', /dejó de bajar \(90 s sin llegar nada\)/)
   assert.equal(d.soltado(), true)
+  assert.equal(d.oyentes(), 0)
 })
 
 test('una descarga sin ningún byte falla a los 90 s', async (t) => {
@@ -266,17 +277,16 @@ test('una descarga que no acaba falla a los 15 minutos aunque sigan llegando byt
   await larga.empezar()
   for (let s = 1; !larga.fin() && s < 100; s++) {
     await avanzar(t, 30_000)
-    larga.llega(s * 1000)
+    larga.llega()
   }
   assert.match(larga.fin()?.mal ?? '', /no bajó en 15 minutos/)
 })
 
-test('una descarga que Edge cancela falla en el momento', async (t) => {
+test('una descarga que Edge no completa falla en el momento, con lo que dijo', async (t) => {
   const d = descarga(t)
   await d.empezar()
-  d.llega(100, 'g1', 'canceled')
-  await vaciar()
-  assert.match(d.fin()?.mal ?? '', /Edge canceló la descarga/)
+  await d.llegaArchivo('canceled')
+  assert.match(d.fin()?.mal ?? '', /Edge no bajó lo generado \(canceled\)/)
 })
 
 const exe = chromiumDelSistema(false)
@@ -394,4 +404,44 @@ test('la proporción de una imagen se elige en su menú, y la de un video en sus
   assert.equal(await page.title(), 'crop_square')
   await botonModelos(page).click()
   assert.equal(await page.title(), 'modelos')
+})
+
+test('un video terminado se reconoce tanto con play_circle (15 dic 2026) como con play_arrow o su hotbar, y no se confunde con una imagen', { skip: exe ? false : 'no hay Chromium en esta máquina', timeout: 60_000 }, async (t) => {
+  const b = await chromium.launch({ executablePath: exe, headless: true })
+  t.after(() => b.close())
+  const page = await b.newPage()
+  const tarjeta = page.locator('flow-tile-container').first()
+
+  // Tarjeta de video actual de Flow (`fluid`, 15 de diciembre de 2026): icono `play_circle`.
+  await page.setContent('<flow-tile-container><flow-video-tile><mat-icon>play_circle</mat-icon><span>El perro que escuchaba</span></flow-video-tile></flow-tile-container>')
+  await esperar(page, tarjeta, 'video', 'sloth-01.jpg')
+
+  // Tarjeta de video anterior: icono `play_arrow`.
+  await page.setContent('<flow-tile-container><mat-icon>play_arrow</mat-icon><span>El perro que escuchaba</span></flow-tile-container>')
+  await esperar(page, tarjeta, 'video', 'sloth-01.jpg')
+
+  // Aunque Flow vuelva a cambiar el icono del pie, `<flow-video-tile>` con su botón de descarga ya está listo.
+  await page.setContent('<flow-tile-container><flow-video-tile><button class="download-button"><mat-icon>download</mat-icon></button><span>El perro que escuchaba</span></flow-video-tile></flow-tile-container>')
+  await esperar(page, tarjeta, 'video', 'sloth-01.jpg')
+
+  // Mientras enseña el % (aunque ya tenga su contenedor), sigue esperando hasta que acaba.
+  await page.setContent('<flow-tile-container><flow-video-tile><span>42 %</span></flow-video-tile></flow-tile-container>')
+  setTimeout(() => void page.setContent('<flow-tile-container><flow-video-tile><mat-icon>play_circle</mat-icon><span>Listo</span></flow-video-tile></flow-tile-container>').catch(() => {}), 300)
+  await esperar(page, tarjeta, 'video', 'sloth-01.jpg')
+  assert.match(await tarjeta.innerText(), /Listo/)
+
+  // La que aún genera (15 dic 2026, de noche) trae `play_circle` dentro de `<flow-pending-tile>`, a veces sin su % todavía:
+  // no está lista hasta que la cambia la terminada.
+  await page.setContent('<flow-tile-container><flow-video-tile><flow-pending-tile><flow-soupy-overlay></flow-soupy-overlay></flow-pending-tile><mat-icon>play_circle</mat-icon><span>A sloth in a misty rainforest</span></flow-video-tile></flow-tile-container>')
+  setTimeout(() => void page.setContent('<flow-tile-container><flow-video-tile><img><flow-video-hotbar><button class="download-button"><mat-icon>download</mat-icon></button></flow-video-hotbar><mat-icon>play_circle</mat-icon><span>Terminado</span></flow-video-tile></flow-tile-container>').catch(() => {}), 2500)
+  await esperar(page, tarjeta, 'video', 'sloth-01.jpg')
+  assert.match(await tarjeta.innerText(), /Terminado/)
+
+  // Una imagen (`<flow-image-tile>`, aunque tenga `.download-button`) no pasa por video terminado.
+  await page.setContent('<flow-tile-container><flow-image-tile><button class="download-button"><mat-icon>download</mat-icon></button><span>sloth-01.jpg</span></flow-image-tile></flow-tile-container>')
+  const esVideo = await tarjeta.evaluate((d) => {
+    const texto = (d as HTMLElement).innerText
+    return /play_(?:arrow|circle)\w*/.test(texto) || !!d.querySelector('flow-video-tile .download-button, flow-video-tile video')
+  })
+  assert.equal(esVideo, false)
 })

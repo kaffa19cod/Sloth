@@ -3,23 +3,24 @@ import test from 'node:test'
 import { crearRelevo, type PaginaDelRelevo } from './relevo.ts'
 
 /** Una página de mentira que apunta lo que le llega a su depurador. */
-function probar() {
+function probar(responder: (metodo: string) => Promise<unknown> = async (metodo) => ({ ok: metodo })) {
   const enviados: { metodo: string; sesion?: string }[] = []
   const salida: Record<string, unknown>[] = []
+  const carpetas: (string | null)[] = []
   const pagina: PaginaDelRelevo = {
-    enviar: async (metodo, _params, sesion) => (enviados.push({ metodo, sesion }), { ok: metodo }),
+    enviar: async (metodo, _params, sesion) => (enviados.push({ metodo, sesion }), responder(metodo)),
     id: async () => 'PAGINA',
     url: () => 'https://example.com/',
     titulo: () => 'Ejemplo',
     agente: () => 'Mozilla/5.0',
-    descargas: () => {}
+    descargas: (carpeta) => void carpetas.push(carpeta)
   }
   const relevo = crearRelevo(pagina, (t) => salida.push(JSON.parse(t)))
   const mandar = async (c: Record<string, unknown>) => {
     relevo.recibir(JSON.stringify(c))
     await new Promise((r) => setTimeout(r, 0))
   }
-  return { relevo, enviados, salida, mandar }
+  return { relevo, enviados, salida, carpetas, mandar }
 }
 
 test('Playwright ve un navegador con una sola página: la anuncia después de contestar a setAutoAttach', async () => {
@@ -100,4 +101,14 @@ test('el agente no abre archivos de la computadora, páginas internas ni scripts
   assert.equal(enviados.filter((e) => e.metodo === 'Page.navigate').length, 0)
   await mandar({ id: 6, method: 'Page.navigate', params: { url: 'https://example.com/file:x' }, sessionId })
   assert.equal(enviados.filter((e) => e.metodo === 'Page.navigate').length, 1)
+})
+
+test('si setDownloadBehavior falla en Electron, el relevo anota igual la carpeta y no tumba connectOverCDP', async () => {
+  const { carpetas, salida, mandar } = probar(async (metodo) => {
+    if (metodo === 'Browser.setDownloadBehavior') throw new Error('Browser context management is not supported.')
+    return { ok: metodo }
+  })
+  await mandar({ id: 1, method: 'Browser.setDownloadBehavior', params: { behavior: 'allowAndName', downloadPath: '/tmp/voz', eventsEnabled: true } })
+  assert.deepEqual(carpetas, ['/tmp/voz'])
+  assert.deepEqual(salida[0], { id: 1, result: {} })
 })

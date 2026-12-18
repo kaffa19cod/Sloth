@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
-import { extname, join } from 'node:path'
-import type { Browser, Locator, Page, Request } from 'playwright-core'
+import { basename, extname, join } from 'node:path'
+import type { Browser, Download, Locator, Page, Request } from 'playwright-core'
 import { paginaNueva } from '../chromium.ts'
 import { creditosDe, FORMATOS_IMAGEN, FORMATOS_VIDEO, gastoDeRechazo, PALABRA_CREDITOS, type Saldo, saldoDe, sinSesion } from '../../shared/flow.ts'
 
@@ -22,6 +22,19 @@ import { creditosDe, FORMATOS_IMAGEN, FORMATOS_VIDEO, gastoDeRechazo, PALABRA_CR
  * La proporción de una imagen es un menú desde el 4 de diciembre de 2026 (`elegirFormato`); la de un video, botones.
  * Comprobado el 5 de diciembre con una cuenta gratis: las cinco proporciones en los tres Nano Banana, una imagen hasta
  * bajarla, otra con referencia y un video con su primer fotograma (estos dos, sin generar).
+ *
+ * Comprobado otra vez el 12 de diciembre, con Edge 159: el diagnóstico de video (Lite), imagen (Nano Banana 2.1) y
+ * fotogramas (Omni 1.2) sin generar, y una imagen con referencia hasta bajarla. Lo único que cambió fue la descarga
+ * (`bajar`).
+ *
+ * Comprobado el 15 de diciembre: en la vista `fluid` de las tarjetas (`<flow-video-tile>`), Flow cambió el icono del
+ * video terminado de `play_arrow` a `play_circle`. `esperar` solo buscaba `play_arrow`, así que todo video terminado
+ * parecía rechazado tras 2 minutos y quedaba como cobrado sin MP4. Ahora acepta ambos iconos y el botón de descarga
+ * propio de `<flow-video-tile>`, y `bajar` cierra antes el fondo de `flow-mobile-long-press-menu` si quedó abierto.
+ * Generando un video de punta a punta (15 de diciembre, de noche): la tarjeta que aún genera también enseña
+ * `play_circle`, dentro de `<flow-pending-tile>` y a veces aún sin su %. `esperar` la daba por terminada al segundo de
+ * pedirla y `bajar` insistía sobre una tarjeta sin archivo; si Flow tardaba más que `ENLACE_MAXIMO`, o lo rechazaba,
+ * quedaba «cobrado sin MP4». Ahora una tarjeta con `<flow-pending-tile>` nunca está lista.
  */
 
 /** Flow no empezó a generar, así que no gastó: el pedido puede ir a otra cuenta. `aviso` es lo que dijo, si dijo algo. */
@@ -488,9 +501,12 @@ export async function esperar(page: Page, tarjeta: Locator, tipo: PedidoFlow['ti
       .evaluate((d, video) => {
         const texto = (d as HTMLElement).innerText
         const img = d.querySelector('img')
-        // El icono de reproducir: `play_arrow` hasta diciembre de 2026 y `play_circle` desde el 11 (sin verlo, cada video
-        // pagado se daba por rechazado y no se bajaba).
-        return { avanza: /\d+\s*%/.test(texto), lista: !/\d+\s*%/.test(texto) && (video ? /play_(arrow|circle)/.test(texto) : !!img?.complete && img.naturalWidth > 0), texto }
+        // El icono de reproducir: `play_arrow` hasta diciembre de 2026 y `play_circle` desde el 11, o el botón de
+        // descarga de flow-video-tile (sin verlo, cada video pagado se daba por rechazado y no se bajaba).
+        // La que aún genera (`flow-pending-tile`) también trae `play_circle`: sin esto se bajaba antes de acabar.
+        const pendiente = !!d.querySelector('flow-pending-tile')
+        const videoListo = !pendiente && (/play_(?:arrow|circle)\w*/.test(texto) || !!d.querySelector('flow-video-tile .download-button, flow-video-tile video'))
+        return { avanza: /\d+\s*%/.test(texto), lista: !/\d+\s*%/.test(texto) && (video ? videoListo : !!img?.complete && img.naturalWidth > 0), texto }
       }, tipo === 'video')
       .catch(() => ({ avanza: false, lista: false, texto: '' }))
     if (e.lista) return
@@ -516,42 +532,49 @@ export async function esperar(page: Page, tarjeta: Locator, tipo: PedidoFlow['ti
 }
 
 /**
- * Baja lo de la tarjeta, con la opción de su menú, a `carpeta`. Devuelve la ruta. Un tope fijo (2 min) cortaba descargas
- * largas de algo ya pagado: en su lugar se vigila el avance: mientras sigan llegando bytes se espera, hasta `BAJADA_MAXIMA`;
- * solo falla si pasan `BAJADA_QUIETA` sin recibir nada.
+ * Baja lo de la tarjeta, con la opción de su menú, a `carpeta`. Devuelve la ruta.
+ *
+ * Desde diciembre de 2026 Flow trae el archivo a la página y lo da como `blob:`: la descarga que Sloth le pedía a Edge por
+ * CDP (`Browser.setDownloadBehavior`) salía cancelada al momento, con lo generado ya pagado (comprobado el 12 de
+ * diciembre, en imágenes y videos). Se recibe con la descarga de Playwright, que sí lo baja entero.
+ *
+ * Lo lento con mala conexión es que la página traiga el archivo, antes de la descarga: un tope fijo cortaba lo ya pagado.
+ * Mientras sigan llegando bytes a la página se espera, hasta `BAJADA_MAXIMA`; solo falla si pasan `BAJADA_QUIETA` sin
+ * recibir nada.
  */
-export async function bajar(page: Page, b: Browser, tarjeta: Locator, carpeta: string): Promise<string> {
+export async function bajar(page: Page, tarjeta: Locator, carpeta: string): Promise<string> {
   mkdirSync(carpeta, { recursive: true })
-  const cdp = await b.newBrowserCDPSession()
-  await cdp.send('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: carpeta, eventsEnabled: true })
+  const cdp = await page.context().newCDPSession(page)
   let reloj: NodeJS.Timeout | undefined
+  let soltar = () => {}
   try {
-    const bajada = new Promise<string>((ok, mal) => {
+    const descarga = new Promise<Download>((ok, mal) => {
       const tope = Date.now() + BAJADA_MAXIMA
       const vigilar = () => {
         clearTimeout(reloj)
         const falta = tope - Date.now()
         reloj = setTimeout(() => mal(new Error(falta <= BAJADA_QUIETA ? `Lo generado no bajó en ${BAJADA_MAXIMA / 60_000} minutos.` : `Lo generado dejó de bajar (${BAJADA_QUIETA / 1000} s sin llegar nada).`)), Math.max(0, Math.min(BAJADA_QUIETA, falta))).unref()
       }
-      let guid = ''
-      let recibido = -1
       vigilar()
-      cdp.on('Browser.downloadWillBegin', (e) => void (guid ||= e.guid))
-      cdp.on('Browser.downloadProgress', (e) => {
-        if (e.guid !== guid) return
-        if (e.state === 'completed') ok(join(carpeta, guid))
-        else if (e.state === 'canceled') mal(new Error('Edge canceló la descarga.'))
-        else if (e.receivedBytes !== recibido) {
-          recibido = e.receivedBytes
-          vigilar()
-        }
-      })
+      cdp.on('Network.dataReceived', vigilar)
+      page.once('download', ok)
+      soltar = () => page.off('download', ok)
     })
+    await cdp.send('Network.enable').catch(() => {})
+    // En ventana angosta, el clic derecho abre `flow-mobile-long-press-menu`, que no se cierra con Escape: si quedó de un intento anterior, tapa la tarjeta.
+    const fondo = page.locator('flow-mobile-long-press-menu .backdrop')
+    if (typeof fondo?.count === 'function' && (await fondo.count().catch(() => 0))) await fondo.first().click({ force: true, timeout: 2000 }).catch(() => {})
     await tarjeta.click({ button: 'right', timeout: 15_000 })
     await page.getByRole('menuitem').filter({ has: page.locator('mat-icon:text-is("download")') }).first().click({ timeout: 10_000 })
-    return await bajada
+    const d = await descarga
+    const ruta = join(carpeta, basename(d.suggestedFilename()) || 'descarga')
+    await d.saveAs(ruta)
+    const fallo = await d.failure()
+    if (fallo) throw new Error(`Edge no bajó lo generado (${fallo}).`)
+    return ruta
   } finally {
     clearTimeout(reloj)
+    soltar()
     await cdp.detach().catch(() => {})
   }
 }
@@ -638,7 +661,7 @@ export async function generarEnFlow(b: Browser, page: Page, proyecto: string | u
   // Ya está pagado: si la descarga no arranca, se intenta otra vez antes de rendirse (pedirlo de nuevo lo pagaría dos veces).
   for (let intento = 1; ; intento++) {
     try {
-      return { creditos, archivo: await bajar(page, b, tarjeta, carpeta) }
+      return { creditos, archivo: await bajar(page, tarjeta, carpeta) }
     } catch (e) {
       if (intento >= 3) throw new Error(`${primeraLinea(e)} Ya se hizo${p.tipo === 'video' ? ' (y se pagó)' : ''} en el proyecto de Flow de La Fábrica: no lo pidas otra vez; el usuario lo baja en Opciones → Google Flow → Abrir Flow.`)
       await page.keyboard.press('Escape').catch(() => {})

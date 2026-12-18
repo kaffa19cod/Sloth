@@ -5,7 +5,7 @@ import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { McpStdioServerConfig } from '@anthropic-ai/claude-agent-sdk'
-import type { Browser, Page, Response as Respuesta } from 'playwright-core'
+import type { Browser, Download, Locator, Page, Response as Respuesta } from 'playwright-core'
 import { conectarCDP } from '../playwright.ts'
 import { type EstadoVoz, type ProveedorVoz, NAVEGADOR_VOZ, type TrabajoVoz, type VozApi, type VozStudio } from '../../shared/types.ts'
 import { VENTA } from '../../shared/venta.ts'
@@ -33,11 +33,14 @@ import { voicesCloning } from './voices-cloning.ts'
  * Google acepta en la app la sesión copiada, y una frase sale en unos 4 s; un guion de 6 minutos, en unos 100 s.
  *
  * Una voz a la vez, en fila: los videos de un lote no se pisan la página. El WAV (24 kHz, mono) lo baja el botón
- * Download de la página a una carpeta propia y se copia a donde lo pidió el agente. Si el texto y la voz no cambiaron
- * desde el último WAV de ese sitio (`.huella`), no se pide nada.
+ * Download de la página a una carpeta propia y se copia a donde lo pidió el agente (comprobado el 14 de diciembre de
+ * 2026: en Edge 159 el `blob:null` de AI Studio ya no baja con `Browser.setDownloadBehavior` de CDP y se recibe con el
+ * evento `download` de Playwright, `bajarWav`). Si el texto y la voz no cambiaron desde el último WAV de ese sitio
+ * (`.huella`), no se pide nada.
  *
- * Los botones se buscan por su texto en inglés, que es como sale AI Studio en cualquier idioma de la cuenta (solo
- * cambian los de la cuenta y el de cerrar el panel). Si la página cambia, falla con una captura en `data/voz/error.png`.
+ * Los botones se buscan por su texto en inglés, que es como sale AI Studio en cualquier idioma de la cuenta (cambian
+ * los de la cuenta, el de cerrar el panel y, desde el 16 de diciembre de 2026, el de bajar el audio, que se busca por su
+ * clase). Si la página cambia, falla con una captura en `data/voz/error.png`.
  *
  * Desde noviembre de 2026 Google le niega la voz a muchas cuentas (403, a veces 404; su foro está lleno de casos): a
  * unas un rato y a otras hasta que las verifican en `VERIFICAR`. Se pide hasta `INTENTOS_STUDIO` veces, y si sigue,
@@ -217,7 +220,9 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
     const page = await paginaNueva(b)
     return {
       page,
-      bajarA: async (c) => void (await (await b.newBrowserCDPSession()).send('Browser.setDownloadBehavior', { behavior: 'allowAndName', downloadPath: c, eventsEnabled: true })),
+      // En Edge 159 (diciembre de 2026), `Browser.setDownloadBehavior` por CDP ya no guarda el `blob:null` de AI Studio
+      // en disco; `bajarWav` recibe el WAV con el evento `download` de Playwright (`saveAs`), como hace Flow.
+      bajarA: async () => {},
       soltar: async () => {
         await page.close().catch(() => {})
         if (!fila.length) await cerrarEdge()
@@ -429,22 +434,14 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
       // Llega por partes (la página ya reproduce el principio): Download baja lo que haya, así que se espera a que acabe.
       const corte = await r.finished()
       if (corte) throw new Error(`AI Studio cortó la voz a medias (${corte}). Vuelve a pedirla una vez; si se repite, pide la voz al usuario.`)
-      const bajar = p.page.getByRole('button', { name: 'Download' }).first()
+      // Su nombre sale en el idioma de la cuenta («Descargar» en español desde diciembre de 2026): va por su clase.
+      const bajar = p.page.locator('button.download-button').or(p.page.getByRole('button', { name: /^(download|descargar)$/i })).first()
       await bajar.waitFor({ timeout: 120_000 }).catch(async () => {
         const motivo = motivoDeStudio('', await avisos(p.page))
         throw new Error(`AI Studio no dio el audio${motivo ? `: ${motivo}` : ''}.`)
       })
       // El botón sale antes de que el audio esté listo, y ese primer clic no baja nada: se repite hasta que baje.
-      let wav: { ruta: string; segundos: number } | null = null
-      for (let i = 0; i < 10 && !wav; i++) {
-        await p.page.mouse.move(5, 5) // el aviso de Run tapa el botón
-        await bajar.click({ force: true })
-        for (let k = 0; k < 10 && !wav; k++) {
-          await espera(300)
-          wav = completo(bajada)
-        }
-      }
-      if (!wav) throw new Error('El WAV de AI Studio no bajó.')
+      const wav = await bajarWav(p.page, bajar, bajada, () => completo(bajada))
       mkdirSync(dirname(t.salida), { recursive: true })
       copyFileSync(wav.ruta, t.salida)
       guardar(`${t.salida}.huella`, t.huella)
@@ -718,6 +715,73 @@ async function avisos(page: Page): Promise<string[]> {
       })
     )
     .catch(() => [])
+}
+
+/**
+ * Baja el WAV del botón Download de AI Studio a `carpeta` y devuelve su ruta y duración.
+ *
+ * El botón sale antes de que el audio esté listo, así que el primer clic puede no bajar nada y se repite. En Edge (sin
+ * la ventana de La Fábrica), AI Studio entrega el WAV como `blob:null` y desde diciembre de 2026 Edge 159 ya no guarda esa
+ * descarga con `Browser.setDownloadBehavior` de CDP: aquí se recibe con el evento `download` de Playwright (`saveAs`).
+ * En la app de Electron, el `blob:null` de otro proceso no avisa por CDP y lo guarda `will-download` en `carpeta`, donde
+ * lo recoge `leer`.
+ */
+export async function bajarWav(
+  page: Pick<Page, 'mouse' | 'on' | 'off'>,
+  bajar: Pick<Locator, 'click'>,
+  carpeta: string,
+  leer: () => { ruta: string; segundos: number } | null,
+  pasoMs = 300
+): Promise<{ ruta: string; segundos: number }> {
+  let wav: { ruta: string; segundos: number } | null = null
+  let enCurso: Promise<void> | null = null
+  let fallo: string | null = null
+  const alBajar = (d: Download) => {
+    if (wav || enCurso) return void d.cancel().catch(() => {})
+    enCurso = (async () => {
+      const ruta = join(carpeta, 'playwright.wav')
+      try {
+        await d.saveAs(ruta)
+        const f = await d.failure()
+        if (f) {
+          fallo = f
+          rmSync(ruta, { force: true })
+          return
+        }
+        const bytes = readFileSync(ruta)
+        const segundos = bytes.length > 44 ? segundosWav(bytes) : null
+        if (segundos) wav = { ruta, segundos }
+        else rmSync(ruta, { force: true })
+      } catch (e) {
+        fallo = mensaje(e)
+        rmSync(ruta, { force: true })
+      } finally {
+        enCurso = null
+      }
+    })()
+  }
+  page.on('download', alBajar)
+  try {
+    for (let i = 0; i < 10 && !wav; i++) {
+      if (!enCurso) {
+        await page.mouse.move(5, 5) // el aviso de Run tapa el botón
+        await bajar.click({ force: true })
+      }
+      for (let k = 0; k < 10 && !wav; k++) {
+        if (enCurso) await enCurso
+        if (wav) return wav
+        await espera(pasoMs)
+        if (enCurso) await enCurso
+        if (wav) return wav
+        wav = leer()
+      }
+    }
+    if (enCurso) await enCurso
+    if (wav) return wav
+    throw new Error(fallo ? `El WAV de AI Studio no bajó (${fallo}).` : 'El WAV de AI Studio no bajó.')
+  } finally {
+    page.off('download', alBajar)
+  }
 }
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
