@@ -721,7 +721,7 @@ async function avisos(page: Page): Promise<string[]> {
  * Baja el WAV del botón Download de AI Studio a `carpeta` y devuelve su ruta y duración.
  *
  * El botón sale antes de que el audio esté listo, así que el primer clic puede no bajar nada y se repite. En Edge (sin
- * la ventana de Sloth), AI Studio entrega el WAV como `blob:null` y desde diciembre de 2026 Edge 159 ya no guarda esa
+ * la ventana de La Fábrica), AI Studio entrega el WAV como `blob:null` y desde diciembre de 2026 Edge 159 ya no guarda esa
  * descarga con `Browser.setDownloadBehavior` de CDP: aquí se recibe con el evento `download` de Playwright (`saveAs`).
  * En la app de Electron, el `blob:null` de otro proceso no avisa por CDP y lo guarda `will-download` en `carpeta`, donde
  * lo recoge `leer`.
