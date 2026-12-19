@@ -133,10 +133,12 @@ con lo que usa pegado, mide cuáles dibujan algo y los guarda con su vista. No g
 su carpeta `modelos-3d.json`, la lista de lo recogido. Uno que el usuario borra de la biblioteca no vuelve, y uno que se
 guarda a mano (`guardar`) ya no se pisa. `recoger --ver` dice cuáles guardaría.
 
-Recoge componentes de React Three Fiber exportados (`export const Gallina: React.FC<…>`), de cuatro piezas o más. No
-recoge los planos (`shots*`, `escenas*`…), los efectos (humo, chispas), lo que ya trae la plantilla del estilo, lo que
-lee archivos con `staticFile`, ni lo hecho en Blender o con funciones de three sueltas: eso se guarda con `guardar` o
-`importar`. Su ficha sale del código: **pon encima de cada objeto un comentario que diga qué es**, y dale a sus props
+Recoge componentes de React Three Fiber exportados (`export const Gallina: React.FC<…>`) y funciones que arman un
+objeto con three.js suelto sobre el grupo que reciben (`function silla(p,x,z,ry,color)`, como en los estilos PS2), de
+cuatro piezas o más. A una función la llama con `x`, `y`, `z` y `ry` en 0, lo demás con su valor por omisión o, si no
+tiene, con el de una llamada del video que lo da fijo; si ninguna lo da, no la recoge. Lo que trae la plantilla del estilo
+también entra (una vez). No recoge los planos (`shots*`, `escenas*`…), los efectos (humo, chispas), lo que tiene luces,
+lo que lee archivos con `staticFile`, ni lo hecho en Blender: eso se guarda con `guardar` o `importar`. Su ficha sale del código: **pon encima de cada objeto un comentario que diga qué es**, y dale a sus props
 valores por omisión. Guardarlo a mano (5) sigue valiendo la pena para la pieza central: queda con mejor ficha.
 
 ## 6. Un modelo sin video («Nuevo modelo» en La Fábrica)
