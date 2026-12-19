@@ -73,7 +73,7 @@ test('sin los módulos de los videos no lo da por hecho; un error suyo, sí, par
   assert.equal(error.mock.callCount(), 1)
 })
 
-test('recoger.mjs deja cada objeto del video en un archivo suelto, sin planos, efectos ni lo de la plantilla', (t) => {
+test('recoger.mjs deja cada objeto del video en un archivo suelto, sin planos ni efectos, también los de three.js suelto', (t) => {
   const raiz = mkdtempSync(join(tmpdir(), 'recoger-mjs-'))
   const enlace = join(raiz, 'prueba', 'node_modules')
   t.after(() => {
@@ -102,6 +102,15 @@ test('recoger.mjs deja cada objeto del video en un archivo suelto, sin planos, e
     'export const Pide: React.FC<{alDar: () => void}> = ({alDar}) => <mesh onClick={alDar} />;',
     grua
   ].join('\r\n'))
+  // Como en el estilo PS2: funciones que arman el objeto sobre el grupo que reciben.
+  escribir('video/src/lugares.js', [
+    "import * as T from 'three';",
+    'function caja(p,c,x,y,z){const m=new T.Mesh(new T.BoxGeometry(.1,.1,.1));m.position.set(x,y,z);p.add(m);return m}',
+    '// silla de oficina',
+    'function silla(p,x,z,ry,color){const g=new T.Group();p.add(g);g.position.set(x,0,z);caja(g,color,0,.4,0);return g}',
+    'function cuadro(a,W,H){a.fillRect(0,0,W,H)}',
+    "export function montar(lugar,base){silla(lugar,1,2,.3,'#a33');silla(lugar,0,0,0,base)}"
+  ].join('\n'))
   escribir('video/src/video/shots1.tsx', "import React from 'react';\nimport * as THREE from 'three';\nexport const Toma: React.FC = () => <mesh />;\n")
   mkdirSync(join(raiz, 'prueba', 'src', 'modelos'), { recursive: true })
   mkdirSync(join(raiz, 'prueba', 'out'))
@@ -110,8 +119,12 @@ test('recoger.mjs deja cada objeto del video en un archivo suelto, sin planos, e
   const r = spawnSync(process.execPath, ['out/_recoger.mjs', join(raiz, 'video'), join(raiz, 'skills')], { cwd: join(raiz, 'prueba'), encoding: 'utf8' })
   assert.equal(r.status, 0, r.stderr)
   const salen = JSON.parse(readFileSync(join(raiz, 'prueba', 'out', 'recogidos.json'), 'utf8')) as { id: string; descripcion: string; codigo: string }[]
-  assert.deepEqual(salen.map((s) => s.id), ['gallina-roja'])
-  const [{ descripcion, codigo }] = salen
+  // La grúa también viene en el motor del estilo, y entra igual: lo repetido lo quita `modelos.py`.
+  assert.deepEqual(salen.map((s) => s.id), ['silla', 'gallina-roja', 'grua'])
+  const [silla, { descripcion, codigo }] = salen
+  assert.equal(silla.descripcion, 'silla de oficina')
+  assert.match(silla.codigo, /^export const Silla\b/m)
+  assert.match(silla.codigo, /silla\(g, 0, 0, 0, "#a33"\)/)
   assert.equal(descripcion, 'gallina de rancho, colorada')
   assert.match(codigo, /^export const GallinaRoja\b/m)
   assert.match(codigo, /^export const Muestra\b/m)
