@@ -21,7 +21,7 @@
  */
 import { existsSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { abrirEdge, pagina, procesos, servir } from "./web.mjs";
+import { abrirEdge, equipo, pagina, procesos, servir } from "./web.mjs";
 
 const RAIZ = resolve(".");
 const { bitrate = 20_000_000, tramos } = JSON.parse(readFileSync(process.argv[2], "utf8"));
@@ -61,17 +61,23 @@ window.renderizar = async ({ desde, hasta, bitrate, a, tipo }) => {
 
 // Sirve la página, el paquete y public/, y recibe los tramos en out/.
 let servidor, primero;
+const sitio = await equipo.hacerSitio();
+// Cada Edge se sube solo la prioridad al abrir: se le baja, sin esperarlo.
+const abrir = async () => {
+  const c = await abrirEdge(servidor.url);
+  void equipo.cederPaso();
+  return c;
+};
 try {
   const rutas = pagina(RAIZ, ENTRADA);
   if (existsSync(join(RAIZ, "portada.png"))) rutas["/portada.png"] = readFileSync(join(RAIZ, "portada.png"));
   servidor = await servir({ raiz: join(RAIZ, "public"), rutas, salida: join(RAIZ, "out") });
-  primero = await abrirEdge(servidor.url);
+  primero = await abrir();
 } catch (e) {
   servidor?.cerrar();
   console.error(e.message);
   process.exit(2);
 }
-const abrir = () => abrirEdge(servidor.url);
 
 const parcial = (f) => f.replace(/(\.\w+)$/, ".parcial$1");
 const cola = [...tramos].sort((x, y) => y.hasta - y.desde - (x.hasta - x.desde));
@@ -113,6 +119,7 @@ try {
   }));
 } finally {
   servidor.cerrar();
+  sitio.fin();
 }
 if (fallas.length) {
   console.error(`No salieron: ${fallas.join(", ")}`);

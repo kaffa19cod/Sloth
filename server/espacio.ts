@@ -73,7 +73,7 @@ export function espacio(o: OpcionesEspacio) {
     // Los temporales de Remotion: un render en marcha toca los suyos, y uno de horas no deja pasar tanto sin tocarlos.
     const limite = ahora - (auto ? 6 : 1) * HORA
     for (const nombre of listar(tmpdir())) {
-      if (!nombre.startsWith('remotion-') && !nombre.startsWith('ed-rev-')) continue
+      if (!/^(remotion|react-motion|ed-rev)-/.test(nombre)) continue
       const ruta = join(tmpdir(), nombre)
       if (esCarpeta(ruta) && mtime(ruta) < limite) await poner('temporales', ruta)
     }

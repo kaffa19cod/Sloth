@@ -7,9 +7,16 @@
 //   equipo.estimado(cuadros)             // «unos 12 min» para tantos cuadros a tamaño completo, si ya se midió
 //   equipo.anotarRender(cuadros, segundos)   // solo el render final, a tamaño completo
 //   equipo.falta(parte, desde)           // «unos 4 min», de lo que lleva (0 a 1) desde `desde` (Date.now())
+//   const sitio = await equipo.hacerSitio()  // antes de abrir Chrome: suelta la voz de la tarjeta; `sitio.fin()` al acabar
+//   await equipo.abrirNavegadores(openBrowser, opciones, 4)  // varios Chrome que Remotion usa como uno: va más rápido
+//   equipo.cederPaso()                   // con Chrome abierto: que el escritorio vaya antes que el render
+//
+//   node equipo.cjs con <comando> [...]  // las dos cosas alrededor de un comando que abre su propio Chrome (`npx remotion`)
 //
 // Los cuadros por segundo se promedian con los de antes: un render con la máquina ocupada no lo mueve todo.
+const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");
+const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 
@@ -88,6 +95,112 @@ async function tarjeta3D(navegador, desde) {
   }
 }
 
+/** La memoria de la tarjeta NVIDIA en MB, `[toda, libre]`, o ceros si no hay. */
+const memoriaTarjeta = () =>
+  new Promise((listo) =>
+    execFile("nvidia-smi", ["--query-gpu=memory.total,memory.free", "--format=csv,noheader,nounits"], { windowsHide: true, timeout: 10_000 }, (e, s) => {
+      const [toda, libre] = e ? [] : s.split("\n")[0].split(",").map(Number);
+      listo([toda || 0, libre || 0]);
+    }));
+
+/** Cierra la voz viva (voz_viva.py), si está. Si transcribe para otro video, acaba primero: no se la espera. */
+function soltarVoz() {
+  let puerto;
+  try {
+    puerto = JSON.parse(fs.readFileSync(path.join(os.tmpdir(), "lafabrica-voz.json"), "utf8")).puerto;
+  } catch {
+    return Promise.resolve();
+  }
+  return new Promise((listo) => {
+    const conexion = net.connect(puerto, "127.0.0.1");
+    const fin = () => (clearTimeout(reloj), conexion.destroy(), listo());
+    const reloj = setTimeout(fin, 5000);
+    conexion.once("connect", () => conexion.write('{"salir": true}\n'));
+    for (const e of ["data", "error", "close"]) conexion.once(e, fin);
+  });
+}
+
+/**
+ * Antes de abrir Chrome: baja la prioridad de este proceso, que heredan Chrome y FFmpeg, y en una tarjeta de menos de 12 GB
+ * cierra la voz viva. Con las dos cosas en una de 8 GB, la tarjeta se llenaba y Windows pasaba memoria de un lado a otro
+ * sin parar: se trababa toda la computadora (16 dic 2026). Mientras dura, `lafabrica-render/<pid>` de %TEMP% le dice a
+ * `calentar_voz` (lafabrica.py) que no la cargue otra vez. Devuelve `fin`, que se llama al acabar, y
+ * `pestanas`: las que conviene abrir si el video es 3D (sin valor, las de Remotion): de 2 a 4, una por cada GB libre de la
+ * tarjeta dejando 1,5 para lo demás. En una RTX 4060 de 8 GB, 300 cuadros del estilo 25 salieron a 7 por segundo con 6
+ * pestañas y la tarjeta llena, y a 15 con 4.
+ */
+async function hacerSitio() {
+  try {
+    os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
+  } catch {}
+  const [memoria] = await memoriaTarjeta();
+  if (!memoria || memoria >= 12_000) return { fin: () => {} };
+  const aviso = path.join(os.tmpdir(), "lafabrica-render", String(process.pid));
+  const avisar = () => {
+    try {
+      fs.mkdirSync(path.dirname(aviso), { recursive: true });
+      fs.writeFileSync(aviso, "");
+    } catch {}
+  };
+  avisar();
+  const reloj = setInterval(avisar, 30_000);
+  reloj.unref();
+  const fin = () => {
+    clearInterval(reloj);
+    fs.rmSync(aviso, { force: true });
+  };
+  process.once("exit", fin);
+  await soltarVoz();
+  const [, libre] = await memoriaTarjeta();
+  const caben = Math.min(4, Math.max(2, Math.floor((libre - 1500) / 1000)));
+  return { fin, pestanas: Math.min(caben, Math.max(1, Math.floor(os.cpus().length / 2))) };
+}
+
+/**
+ * `n` Chrome (hasta 4) que Remotion usa como si fueran uno: cada pestaña va en el suyo. Las de un mismo Chrome dibujan por
+ * un solo proceso de la tarjeta y se esperan entre sí, y Chrome solo tiene una al frente. Con las mismas 4 pestañas, 600
+ * cuadros del estilo 25 fueron de 19 a 25 por segundo, y la imagen es la misma.
+ */
+async function abrirNavegadores(openBrowser, opciones, n) {
+  const todos = await Promise.all(Array.from({ length: Math.min(4, Math.max(1, n)) }, () => openBrowser("chrome", opciones)));
+  if (todos.length === 1) return todos[0];
+  const propio = {
+    newPage: (o) => todos[(o?.pageIndex ?? 0) % todos.length].newPage(o),
+    pages: async () => (await Promise.all(todos.map((c) => c.pages()))).flat(),
+    close: (o) => Promise.all(todos.map((c) => c.close(o))),
+  };
+  return new Proxy(todos[0], {
+    get: (uno, k) => propio[k] ?? (typeof uno[k] === "function" ? uno[k].bind(uno) : uno[k]),
+  });
+}
+
+/** Con Chrome ya abierto: en Windows su proceso de la tarjeta se sube solo la prioridad, y ceder.ps1 se la baja. */
+function cederPaso() {
+  if (process.platform !== "win32") return Promise.resolve();
+  const args = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(__dirname, "ceder.ps1"), "-Padre", String(process.pid)];
+  return new Promise((listo) => execFile("powershell", args, { windowsHide: true, timeout: 30_000 }, () => listo()));
+}
+
 const falta = (parte, desde) => tiempo(((Date.now() - desde) / 1000) * ((1 - parte) / Math.max(parte, 0.01)));
 
-module.exports = { anotarRender, estimado, falta, tarjeta3D, tiempo };
+module.exports = { abrirNavegadores, anotarRender, cederPaso, estimado, falta, hacerSitio, tarjeta3D, tiempo };
+
+if (require.main === module) {
+  const [orden, ...comando] = process.argv.slice(2);
+  if (orden !== "con" || !comando.length) {
+    console.error("Uso: node equipo.cjs con <comando> [argumentos]");
+    process.exit(1);
+  }
+  (async () => {
+    const sitio = await hacerSitio();
+    const p = spawn(comando.join(" "), { stdio: "inherit", shell: true });
+    // Su Chrome abre a los pocos segundos, tras empaquetar: se mira unas cuantas veces.
+    const relojes = [10, 30, 60].map((s) => setTimeout(cederPaso, s * 1000).unref());
+    p.on("error", (e) => (console.error(e.message), process.exit(1)));
+    p.on("exit", (codigo) => {
+      relojes.forEach(clearTimeout);
+      sitio.fin();
+      process.exit(codigo ?? 1);
+    });
+  })();
+}
