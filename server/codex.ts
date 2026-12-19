@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Model, Tokens } from '../shared/types.ts'
 import { codexConLlave, llaveEnUso, type CodexLlave } from './acceso.ts'
 import type { AgentOptions, AgentRun, SkillRef } from './agent.ts'
@@ -246,9 +246,10 @@ ${USA_EL_NAVEGADOR}`)
   function input(text: string, images: string[], skill?: SkillRef) {
     const path = skill && rutaSkill(skill)
     if (path && !existsSync(path)) throw new Error(`No se encontró la skill ${skill!.name}.`)
+    const extra = path ? loQueLeeClaude(path, opts.cwd) : ''
     return [
       ...images.map((path) => ({ type: 'localImage', path })),
-      { type: 'text', text: skill ? `Usa la skill ${skill.name} de La Fábrica, la de ${path} (no otra copia con ese nombre).
+      { type: 'text', text: skill ? `Usa la skill ${skill.name} de La Fábrica, la de ${path} (no otra copia con ese nombre).${extra}
 
 ${text}` : text, text_elements: [] },
       ...(skill ? [{ type: 'skill', name: skill.name, path }] : [])
@@ -298,6 +299,20 @@ ${text}` : text, text_elements: [] },
     },
     close() { cerrado = true; rpc.close() }
   }
+}
+
+/**
+ * Lo que Claude lee solo y Codex no: el CLAUDE.md de la skill, lo aprendido por Claude en los videos de esa card (su
+ * memoria, en `projects/<carpeta>/memory` de su configuración) y un AGENTS.md de la skill con lo que es solo para Codex.
+ * Sin ellos, Astra hacía en La Fábrica una escena casi vacía con la misma skill con que Claude arma el mundo entero
+ * (dic 2026). Codex solo los lee: la memoria la sigue escribiendo Claude, así lo suyo no cambia.
+ */
+export function loQueLeeClaude(skillMd: string, cwd: string, configClaude = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')): string {
+  const carpeta = dirname(skillMd)
+  const memoria = join(configClaude, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory', 'MEMORY.md')
+  const leer = [join(carpeta, 'AGENTS.md'), join(carpeta, 'CLAUDE.md'), memoria].filter((f) => existsSync(f))
+  if (!leer.length) return ''
+  return `\n\nAntes de empezar, lee completos estos archivos y síguelos como parte de la skill: ${leer.join(', ')}.${existsSync(memoria) ? ' El último es lo aprendido en los videos anteriores de este estilo: lee también los archivos que enlaza. Solo léelo; no lo cambies.' : ''} Lee todos los archivos que la skill nombra antes de escribir el video y reúsalos: no empieces la escena desde cero.`
 }
 
 /** Solo la parte del protocolo que se dibuja; los campos nuevos del app-server no entran en la interfaz. */
