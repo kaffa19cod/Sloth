@@ -11,19 +11,40 @@
  * - `entrada()`: adónde volver a entrar si se pierde la conexión (`ConexionWeb.tsx`).
  * - `enLaNube`: La Fábrica corre en un Codespace de GitHub (ADR 0026), no en una computadora de quien la usa: no hay
  *   Explorador que abrir ni túnel; lo que se abre o se descarga se baja a este dispositivo.
+ * - `enRed`: la página va directo a la computadora por la red (ADR 0035, `server/en-red.ts`), sin túnel.
  */
-import { enlaceEntrada, esDeLaWeb, TUNEL, type EstadoWeb } from '../../shared/web'
+import { enlaceEntrada, esDeLaRed, esDeLaWeb, TUNEL, type EstadoWeb } from '../../shared/web'
 import { api } from './api'
 
 export const enLaWeb = esDeLaWeb(location)
 /** En la nube: por la web y no por un túnel a una computadora (`server/nube.ts`). */
-export const enLaNube = enLaWeb && !TUNEL.test(location.origin)
+export const enRed = esDeLaRed(location)
+export const enLaNube = enLaWeb && !enRed && !TUNEL.test(location.origin)
+
+// Por http el navegador no da el portapapeles: «Copiar» va por el camino de antes, que sí funciona.
+if (enRed && !navigator.clipboard)
+  Object.defineProperty(navigator, 'clipboard', {
+    value: {
+      async writeText(texto: string) {
+        const t = document.createElement('textarea')
+        const antes = document.activeElement as HTMLElement | null
+        t.value = texto
+        t.style.cssText = 'position:fixed;opacity:0'
+        document.body.append(t)
+        t.select()
+        const ok = document.execCommand('copy')
+        t.remove()
+        antes?.focus?.()
+        if (!ok) throw new Error('No se pudo copiar.')
+      }
+    }
+  })
 /** Dónde corre esta Fábrica, para los textos de la web: la computadora de quien la usa o su Fábrica en la nube. */
 export const ALLA = enLaNube ? 'tu Fábrica en la nube' : 'tu computadora'
 
 /** El id de esta computadora ante el cobro, para volver a entrar. Se pregunta al abrir. */
 let equipo = ''
-export const estadoWeb: Promise<EstadoWeb | null> = enLaWeb && !enLaNube
+export const estadoWeb: Promise<EstadoWeb | null> = enLaWeb && !enLaNube && !enRed
   ? api<EstadoWeb>('/api/web').then(
       (e) => ((equipo = e.equipo), e),
       () => null
@@ -33,8 +54,8 @@ export const estadoWeb: Promise<EstadoWeb | null> = enLaWeb && !enLaNube
 /** La entrada del cobro, que manda a la dirección de ahora y vuelve a esta misma vista. */
 export const entrada = () => `${enlaceEntrada(equipo)}${location.hash.startsWith('#/') ? `#h=${encodeURIComponent(location.hash)}` : ''}`
 
-// En la nube la dirección no cambia: lo guardado se queda en cada navegador, como en cualquier página.
-if (!enLaNube) guardarEnLaComputadora()
+// En la nube y por la red la dirección no cambia: lo guardado se queda en cada navegador, como en cualquier página.
+if (!enLaNube && !enRed) guardarEnLaComputadora()
 
 // En la nube, tocar o teclear aquí le dice a La Fábrica que la usas, y ella a GitHub, que si no la detiene (server/nube.ts,
 // el latido). Uno por minuto basta.
@@ -110,7 +131,7 @@ const TROZO = 50 * 1024 * 1024
  * el servidor junta; la respuesta es la del último, la misma que la de una subida entera.
  */
 export async function subir(ruta: string, archivo: Blob): Promise<Response> {
-  if (!enLaWeb || archivo.size <= DE_UNA_VEZ) return fetch(ruta, { method: 'POST', body: archivo })
+  if (!enLaWeb || enRed || archivo.size <= DE_UNA_VEZ) return fetch(ruta, { method: 'POST', body: archivo })
   const id = crypto.randomUUID()
   const partes = Math.ceil(archivo.size / TROZO)
   let r: Response | undefined

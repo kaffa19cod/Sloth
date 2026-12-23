@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, watch } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { createServer as servidorTcp } from 'node:net'
+import { hostname } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocketServer, type WebSocket } from 'ws'
@@ -59,6 +60,7 @@ import { actualizarYtDlp, BANDERAS, instalandoAlgo, pythonFabricaEntero, rutaPyt
 import { espacio } from './espacio.ts' // espacio en disco
 import { equipo } from './equipo.ts' // tu equipo
 import { celular } from './celular.ts' // tu celular
+import { enRed } from './en-red.ts' // otra computadora de tu red
 import { licencia } from './licencia.ts' // suscripción
 import { Sessions, ultimoTexto } from './sessions.ts'
 import { imagenCodex } from './imagen-codex.ts' // estudio de Imágenes
@@ -642,6 +644,7 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
   if (await disco.api(req, res, path)) return true // espacio en disco
   if (await maquina.api(req, res, path)) return true // tu equipo
   if (await movil.api(req, res, path)) return true // tu celular
+  if (await red.api(req, res, path)) return true // otra computadora de tu red
   if (await narrar.api(req, res, path)) return true // voz de AI Studio
   if (await generarFlow.api(req, res, path)) return true // Google Flow
   if (await generarMeta.api(req, res, path)) return true // Meta Muse
@@ -689,6 +692,8 @@ async function api(req: IncomingMessage, res: ServerResponse, url: URL): Promise
 }
 
 const server = createServer()
+// Otra computadora de tu red (server/en-red.ts, ADR 0035): lo que trae su sesión lo atiende este mismo servidor.
+const red = enRed({ app: APP, puerto: PORT, pasar: server })
 // Compilada, la interfaz ya viene armada en `web/` (`scripts/compilar.mjs`); aquí la sirve Vite, que la recarga con cada cambio.
 // Vite se importa en esta rama, que la compilada descarta: importado dentro de la función, la app que se vende lo pedía.
 const interfaz = VENTA ? estaticos(join(APP, 'web')) : await interfazDelRepo(await import('vite'), (await import('@vitejs/plugin-react')).default)
@@ -716,8 +721,8 @@ async function interfazDelRepo(vite: typeof import('vite'), react: typeof import
       // Las dependencias de siempre, ya dichas, y `main.tsx` precalentado: la primera carga no espera a descubrirlas.
       optimizeDeps: { include: ['react', 'react-dom/client', 'marked'], rolldownOptions: { transform: { define: produccion } } },
       environments: { client: { keepProcessEnv: true } },
-      // Por la web llega con el host del túnel (server/web.ts), que Vite no deja pasar si no lo conoce.
-      server: { middlewareMode: true, hmr: { server }, allowedHosts: ['.trycloudflare.com'], warmup: { clientFiles: ['./src/main.tsx'] } },
+      // Por la web llega con el host del túnel (server/web.ts), y por la red, con el nombre de esta computadora, que Vite no deja pasar si no lo conoce.
+      server: { middlewareMode: true, hmr: { server }, allowedHosts: ['.trycloudflare.com', hostname().toLowerCase(), `${hostname().toLowerCase()}.local`], warmup: { clientFiles: ['./src/main.tsx'] } },
       appType: 'spa'
     })
     return servidor.middlewares
@@ -734,12 +739,13 @@ async function interfazDelRepo(vite: typeof import('vite'), react: typeof import
  * peticiones que vienen de otra página.
  */
 function deConfianza(req: IncomingMessage): boolean {
-  return peticionDeConfianza(req, PORT) || deLaNube(req)
+  // Lo que entró por la puerta de la red ya trae su sesión, y su `Host` no es el de aquí.
+  return red.esSuya(req) || peticionDeConfianza(req, PORT) || deLaNube(req)
 }
 
-/** Si quien pide no ve la pantalla donde corre La Fábrica: un dispositivo por la web, o cualquiera en la nube (ADR 0026). */
+/** Si quien pide no ve la pantalla donde corre La Fábrica: un dispositivo por la web o por la red, o cualquiera en la nube (ADR 0026). */
 function remoto(req: IncomingMessage): boolean {
-  return !!NUBE || !!web.sesionDe(req)
+  return !!NUBE || red.esSuya(req) || !!web.sesionDe(req)
 }
 
 /** En la nube, lo que le dice a GitHub que La Fábrica sigue en uso (server/nube.ts). */

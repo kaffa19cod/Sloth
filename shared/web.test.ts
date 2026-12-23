@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CODIGO_CORTO, enlaceEntrada, esDeLaWeb, limpiarCodigo, nombreDispositivo, verCodigo } from './web.ts'
+import { CODIGO_CORTO, enlaceEntrada, esDeLaRed, esDeLaWeb, limpiarCodigo, nombreDispositivo, verCodigo } from './web.ts'
 
-test('la web es lo que llega por https y no es esta computadora', () => {
+test('la web es lo que no se abre en esta computadora; por http, directo por la red', () => {
   assert.equal(esDeLaWeb({ protocol: 'https:', hostname: 'algo.trycloudflare.com' }), true)
   assert.equal(esDeLaWeb({ protocol: 'http:', hostname: 'localhost' }), false)
   assert.equal(esDeLaWeb({ protocol: 'http:', hostname: '127.0.0.1' }), false)
+  assert.equal(esDeLaWeb({ protocol: 'http:', hostname: '192.168.1.20' }), true)
+  assert.equal(esDeLaRed({ protocol: 'http:', hostname: '192.168.1.20' }), true)
+  assert.equal(esDeLaRed({ protocol: 'http:', hostname: 'localhost' }), false)
+  assert.equal(esDeLaRed({ protocol: 'https:', hostname: 'algo.trycloudflare.com' }), false)
 })
 
 test('el código corto se escribe como se quiera: con guion, espacios o en minúsculas', () => {

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { enLaNube, entrada } from './web'
+import { enLaNube, enRed, entrada } from './web'
 
 /**
  * Desde la web (ADR 0025): si la conexión con la computadora se pierde y no vuelve sola en unos segundos, lo dice. Pasa
  * al apagarse la computadora o cerrarse La Fábrica, al reiniciarse (el túnel cambia de dirección y la sesión de esta se
  * pierde) o al quitar este dispositivo en Opciones. «Volver a entrar» va a la entrada del cobro, que busca la dirección
  * de ahora y regresa a esta misma vista. En cuanto vuelve, se va solo. En la nube (ADR 0026) la dirección es siempre la
- * misma: se recarga, y si el Codespace se detuvo, se enciende en GitHub.
+ * misma: se recarga, y si el Codespace se detuvo, se enciende en GitHub. Por la red (ADR 0035) también basta recargar.
  */
 const ESPERA = 8000
 
@@ -58,13 +58,13 @@ export function ConexionWeb() {
             <h2>Se perdió la conexión con tu Fábrica</h2>
             <div className="modal-body">
               <p>Puede que tu computadora se haya apagado, que La Fábrica se haya cerrado o que se esté reiniciando. Lo que hacían tus agentes sigue allá.</p>
-              <p className="small muted">Si La Fábrica se reinició, su dirección cambió: vuelve a entrar y te lleva a donde estabas.</p>
+              <p className="small muted">{enRed ? 'Revisa que las dos computadoras sigan en la misma red (o en Tailscale). Si solo se reinició, vuelve sola.' : 'Si La Fábrica se reinició, su dirección cambió: vuelve a entrar y te lleva a donde estabas.'}</p>
             </div>
           </>
         )}
         <div className="modal-actions">
-          <button className="primary" autoFocus onClick={() => (enLaNube ? location.reload() : (location.href = entrada()))}>
-            {enLaNube ? 'Volver a intentar' : 'Volver a entrar'}
+          <button className="primary" autoFocus onClick={() => (enLaNube || enRed ? location.reload() : (location.href = entrada()))}>
+            {enLaNube || enRed ? 'Volver a intentar' : 'Volver a entrar'}
           </button>
         </div>
       </div>
