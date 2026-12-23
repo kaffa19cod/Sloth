@@ -4,7 +4,6 @@ import { clipsPosible, imagenPosible, lineaClips, lineaImagenes } from '../../sh
 import type { Afinado, Card, Marcas, Model, Previa, Serie, SessionMeta, VideoHecho } from '../../shared/types'
 import { VENTA } from '../../shared/venta'
 import { lineaMusica, lineaVoz } from '../../shared/voz'
-import { VIDEOS_SIN_AVISO } from '../../shared/limites'
 import { nombreVozCanal, vozDeCanal } from '../../shared/canales'
 import { api } from './api'
 import { useCanales } from './Canales'
@@ -133,7 +132,7 @@ export function NewSession(props: {
   const conMarcas = (marcas.base !== undefined ? 1 : 0) + marcas.otras.length > 1
   const laMarca = conMarcas && marcas.otras.includes(marca) ? marca : ''
   const lote = !!card.lote && enlaces.length > 1 && !!porEnlace[card.id]
-  // «En cola»: el video espera a que acabe uno de los que trabajan (`encolar` de server/sessions.ts), sin el aviso de más de dos.
+  // «En cola»: el video espera a que no quede ninguno trabajando (`encolar` de server/sessions.ts), sin el aviso de más de dos.
   const [enCola, setEnCola] = useStored<boolean>('videoEnCola', false)
   const esVideo = !!card.etapas?.some((e) => e.fase)
   const [formatos, setFormatos] = useStored<Record<string, 'vertical' | 'horizontal'>>('formato', {})
@@ -296,7 +295,7 @@ export function NewSession(props: {
                 {
                   id: 'varios',
                   texto: `${enlaces.length} videos`,
-                  title: `Se crean ${enlaces.length} hilos, uno por enlace, cada uno con su carpeta. Arrancan solos, tantos a la vez como aguante la máquina`
+                  title: `Se crean ${enlaces.length} hilos, uno por enlace, cada uno con su carpeta. Van solos, uno detrás de otro`
                 }
               ]}
               onCambio={(n) => setPorEnlace({ ...porEnlace, [card.id]: n === 'varios' })}
@@ -307,8 +306,8 @@ export function NewSession(props: {
               label="Empieza"
               valor={enCola ? 'cola' : 'ya'}
               opciones={[
-                { id: 'ya', texto: 'Ya', title: 'Arranca en cuanto lo mandas' },
-                { id: 'cola', texto: 'En cola', title: `Espera su turno: arranca solo cuando trabajen menos de ${VIDEOS_SIN_AVISO} videos` }
+                { id: 'ya', texto: 'Ya', title: 'Arranca en cuanto lo mandas, aunque haya otros trabajando' },
+                { id: 'cola', texto: 'En cola', title: 'Espera su turno: arranca solo cuando no quede ningún video trabajando, uno detrás de otro' }
               ]}
               onCambio={(v) => setEnCola(v === 'cola')}
             />

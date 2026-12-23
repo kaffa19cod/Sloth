@@ -5,6 +5,16 @@
  */
 export const VIDEOS_SIN_AVISO = 2
 
+/**
+ * Cuántos videos trabajan a la vez cuando lo que espera está «En cola»: uno. Lo de la cola arranca solo cuando no queda
+ * ningún video trabajando, y nunca junto a otro de su mismo estilo, para que no se pisen. Quien quiere dos a
+ * la vez los manda con «Ya».
+ */
+export const COLA_A_LA_VEZ = 1
+
+/** El aviso antes de arrancar un video con otro de su mismo estilo trabajando. */
+export const AVISO_MISMO_ESTILO = 'Ya hay un video de este estilo trabajando. Dos del mismo estilo a la vez pueden pisarse y salir mal: lo seguro es esperar a que acabe.'
+
 /** El aviso antes de arrancar `nuevos` videos más, si se pasa de `VIDEOS_SIN_AVISO`. Sin pasarse, nada. */
 export function avisoDeVideos(trabajando: number, nuevos = 1): string | undefined {
   const total = trabajando + nuevos

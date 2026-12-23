@@ -6,7 +6,7 @@ import { basename, dirname, extname, join, resolve } from 'node:path'
 import { pipeline } from 'node:stream'
 import { pipeline as pipelineP } from 'node:stream/promises'
 import { paraMandar, salidaDe, sinSalidasLargas } from '../shared/historial.ts'
-import { avisoDeVideos } from '../shared/limites.ts'
+import { AVISO_MISMO_ESTILO, avisoDeVideos } from '../shared/limites.ts'
 import { proveedorDe } from '../shared/providers.ts'
 import { PUBLICACIONES_CARD } from '../shared/publicaciones.ts'
 import type { Card } from '../shared/types.ts'
@@ -101,9 +101,12 @@ export function rutasSesiones(ctx: CtxSesiones) {
     return nombre
   }
 
-  /** Si arrancar `nuevos` videos pasa de los que van sin aviso y no lo han confirmado: contesta 409 con confirmación. */
-  function pideConfirmar(res: ServerResponse, confirmado: boolean | undefined, nuevos = 1, cola = false): boolean {
-    const aviso = confirmado ? undefined : avisoDeVideos(sessions.videosTrabajando(), nuevos)
+  /**
+   * Si arrancar `nuevos` videos pasa de los que van sin aviso, o arranca uno con otro de su estilo trabajando (`estilo`), y
+   * no lo han confirmado: contesta 409 con confirmación.
+   */
+  function pideConfirmar(res: ServerResponse, confirmado: boolean | undefined, nuevos = 1, cola = false, estilo?: { cardId: string; salvo?: string }): boolean {
+    const aviso = confirmado ? undefined : avisoDeVideos(sessions.videosTrabajando(), nuevos) ?? (estilo && sessions.estiloTrabajando(estilo.cardId, estilo.salvo) ? AVISO_MISMO_ESTILO : undefined)
     if (aviso) send(res, 409, { confirmar: true, error: aviso, ...(cola ? { cola: true } : {}) })
     return !!aviso
   }
@@ -136,7 +139,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       const card = input.cardId === PUBLICACIONES_CARD.id ? { ...PUBLICACIONES_CARD, cwd: join(carpetaTrabajo(app), PUBLICACIONES_CARD.id) } : cards().find((c) => c.id === input.cardId)
       if (!card) return send(res, 404, { error: 'No existe esa card' }), true
       if (card.bloqueada) return send(res, 402, { error: sinApoyo }), true
-      if (card.etapas?.some((e) => e.fase) && pideConfirmar(res, input.masDeDos, 1, true)) return true
+      if (card.etapas?.some((e) => e.fase) && pideConfirmar(res, input.masDeDos, 1, true, { cardId: card.id })) return true
       const sinSkill = await conSuSkill(card)
       if (sinSkill) return send(res, 502, { error: sinSkill }), true
       mkdirSync(card.cwd, { recursive: true })
@@ -167,7 +170,8 @@ export function rutasSesiones(ctx: CtxSesiones) {
       if (card.bloqueada) return send(res, 402, { error: sinApoyo }), true
       const n = input.enlaces.length
       if (n < 2) return send(res, 400, { error: 'Un lote lleva al menos dos enlaces' }), true
-      if (pideConfirmar(res, input.masDeDos, n)) return true
+      // De un lote arranca uno: los demás esperan, que son del mismo estilo (`repartir`).
+      if (pideConfirmar(res, input.masDeDos)) return true
       const sinSkill = await conSuSkill(card)
       if (sinSkill) return send(res, 502, { error: sinSkill }), true
       mkdirSync(card.cwd, { recursive: true })
@@ -204,7 +208,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
     if (otra) {
       const meta = sessions.meta(otra[1])
       const { masDeDos } = await body<{ masDeDos?: boolean }>(req)
-      if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, masDeDos)) return true
+      if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, masDeDos, 1, false, { cardId: meta.cardId, salvo: meta.id })) return true
     }
 
     return false
@@ -277,7 +281,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       } else if (action === 'send' && method === 'POST') {
         const input = await body<{ text: string; images?: string[]; masDeDos?: boolean }>(req)
         const meta = sessions.meta(id)
-        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos)) return true
+        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos, 1, false, { cardId: meta.cardId, salvo: id })) return true
         try {
           sessions.steer(id, input.text, input.images)
           send(res, 200, { ok: true })
@@ -287,7 +291,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       } else if (action === 'empezar' && method === 'POST') {
         const input = await body<{ masDeDos?: boolean }>(req)
         const meta = sessions.meta(id)
-        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos)) return true
+        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos, 1, false, { cardId: meta.cardId, salvo: id })) return true
         sessions.empezarYa(id)
         send(res, 200, { ok: true })
       } else if (action === 'stop' && method === 'POST') {

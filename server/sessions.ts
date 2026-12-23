@@ -18,7 +18,7 @@ import { startOpenCode } from './opencode.ts'
 import { OTROS } from './proveedores.ts'
 import { guardar } from './disco.ts'
 import { resumenDelHilo } from './relevo.ts'
-import { VIDEOS_SIN_AVISO } from '../shared/limites.ts'
+import { COLA_A_LA_VEZ } from '../shared/limites.ts'
 
 /**
  * Cuántos agentes trabajan a la vez mientras un lote espera: uno por cada 3 hilos de CPU (un render ya abre un Chrome por
@@ -316,6 +316,11 @@ export class Sessions {
     return [...this.metas.values()].filter((m) => (m.running || m.background?.length) && this.esVideo(m)).length
   }
 
+  /** Si trabaja ya un video de esta card (de este estilo), sin contar el hilo `salvo`. */
+  estiloTrabajando(cardId: string, salvo?: string): boolean {
+    return [...this.metas.values()].some((m) => m.id !== salvo && m.cardId === cardId && (m.running || m.background?.length) && this.esVideo(m))
+  }
+
   /** Si mandarle algo a este hilo pone a trabajar un video más: el que ya trabaja no suma, ni lo que no es video. */
   sumaVideo(meta: SessionMeta): boolean {
     return !meta.running && !meta.background?.length && this.esVideo(meta)
@@ -357,8 +362,8 @@ export class Sessions {
   }
 
   /**
-   * Un video suelto a la cola, en vez de arrancarlo con otros dos trabajando (el aviso de `AvisoVideos.tsx`): su primer
-   * mensaje ya a la vista, y `repartir` lo arranca cuando trabajen menos de `VIDEOS_SIN_AVISO`.
+   * Un video suelto a la cola («En cola» al crearlo, o desde el aviso de `AvisoVideos.tsx`): su primer mensaje ya a la
+   * vista, y `repartir` lo arranca, por orden de llegada, cuando trabajen menos de `COLA_A_LA_VEZ` videos y ninguno de su estilo.
    */
   encolar(id: string, text: string, skill?: SkillRef, images: string[] = []) {
     const meta = this.metas.get(id)
@@ -405,25 +410,31 @@ export class Sessions {
     let trabajan = todos.filter((m) => m.running || m.background?.length).length
     const esperan = todos.filter((m) => m.pendiente && !m.lote?.pausa).sort((a, b) => a.createdAt - b.createdAt || (a.lote?.n ?? 0) - (b.lote?.n ?? 0))
     // Los sueltos arrancan siempre, y cuentan: un lote no arranca si con ellos ya no cabe. Los que se pusieron en la cola,
-    // uno a uno, mientras trabajen menos videos de los que van sin aviso.
+    // en su orden, mientras trabajen menos de `COLA_A_LA_VEZ` videos y ninguno de su estilo.
     for (const meta of esperan.filter((m) => !m.lote && !m.enCola)) {
       trabajan++
       this.empezar(meta)
     }
     let videos = this.videosTrabajando()
+    const ocupados = new Set(todos.filter((m) => (m.running || m.background?.length) && this.esVideo(m)).map((m) => m.cardId))
     for (const meta of esperan.filter((m) => m.enCola)) {
-      if (videos >= VIDEOS_SIN_AVISO) break
+      if (videos >= COLA_A_LA_VEZ) break
+      if (ocupados.has(meta.cardId)) continue
       videos++
       trabajan++
+      ocupados.add(meta.cardId)
       this.empezar(meta)
     }
+    // Los del lote, tampoco junto a otro de su estilo: casi siempre van de uno en uno, y «Empezar ya» adelanta el que quieras.
     for (const meta of esperan.filter((m) => m.lote)) {
+      if (ocupados.has(meta.cardId)) continue
       if (trabajan >= CABEN || (trabajan > 0 && freemem() < LIBRE)) return
       const libre = libreEn(meta.cwd)
       if (libre !== null && libre < DISCO) {
         return this.pausar(meta.lote!.id, `Quedan ${(libre / 1e9).toFixed(1)} GB libres en el disco de los videos, y un render llena varios: libera espacio y dale «Seguir».`)
       }
       trabajan++
+      if (this.esVideo(meta)) ocupados.add(meta.cardId)
       this.empezar(meta)
     }
   }
