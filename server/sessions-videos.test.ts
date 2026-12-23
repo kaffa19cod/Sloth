@@ -61,18 +61,33 @@ test('solo pregunta lo que pone a trabajar un video más', (t) => {
   h.fondo(deFondo, [])
 })
 
-test('un video puesto en la cola espera a que acabe uno de los que trabajan', async (t) => {
+test('un video en la cola espera a que no quede ninguno trabajando, y van uno detrás de otro', async (t) => {
   const h = preparar(t)
   const [a, b, c] = [h.hilo(), h.hilo(), h.hilo()]
   h.sessions.send(a.id, 'uno')
-  h.sessions.send(b.id, 'dos')
+  h.sessions.encolar(b.id, 'dos')
   h.sessions.encolar(c.id, 'tres')
-  assert.equal(h.recibido.get(c.id), undefined)
-  assert.equal(h.sessions.meta(c.id)?.enCola, true)
+  // Con uno solo trabajando, la cola ya espera.
+  assert.equal(h.recibido.get(b.id), undefined)
+  assert.equal(h.sessions.meta(b.id)?.enCola, true)
 
   h.acaba(a)
   await new Promise((r) => setTimeout(r, 10))
+  assert.deepEqual(h.recibido.get(b.id), ['dos'])
+  assert.equal(h.sessions.meta(b.id)?.enCola, undefined)
+  assert.equal(h.recibido.get(c.id), undefined)
+
+  h.acaba(b)
+  await new Promise((r) => setTimeout(r, 10))
   assert.deepEqual(h.recibido.get(c.id), ['tres'])
-  assert.equal(h.sessions.meta(c.id)?.enCola, undefined)
   assert.equal(h.sessions.meta(c.id)?.pendiente, undefined)
+})
+
+test('dos videos del mismo estilo no corren juntos desde la cola', (t) => {
+  const h = preparar(t)
+  const a = h.hilo()
+  h.sessions.send(a.id, 'uno')
+  assert.equal(h.sessions.estiloTrabajando('video'), true)
+  assert.equal(h.sessions.estiloTrabajando('video', a.id), false)
+  assert.equal(h.sessions.estiloTrabajando('otro'), false)
 })
