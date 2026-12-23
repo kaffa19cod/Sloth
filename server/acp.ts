@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { extname } from 'node:path'
 import type { AgentEvent, Tokens } from '../shared/types.ts'
@@ -31,7 +31,7 @@ export interface SaborAcp {
   cuenta?(opts: AgentOptions): string
   /** Cómo se presenta La Fábrica: Antigravity solo ofrece los modelos que no son de Gemini a clientes que conoce (Zed). */
   clientInfo?: { name: string; version: string }
-  /** Lee él mismo los archivos que le piden (Antigravity). */
+  /** La Fábrica le lee los archivos (Antigravity). Por ahí solo cabe texto: una imagen que abre le llega adjunta en el mensaje siguiente. */
   leeArchivos?: boolean
   /** Inicia sesión antes de abrirla, cada vez (Antigravity). */
   autenticar?: string
@@ -94,6 +94,8 @@ export interface Conexion {
   desde: number
   lista?: boolean
   sesiones: Map<string, (method: string, params: any) => void>
+  /** Las imágenes que abre cada sesión con `fs/read_text_file`. */
+  imagenes: Map<string, (ruta: string) => void>
   cierres: Set<(error?: Error) => void>
   usos: number
   reloj?: ReturnType<typeof setTimeout>
@@ -124,11 +126,11 @@ export function conectar(sabor: SaborAcp, opts: AgentOptions, cuenta = sabor.cue
     return viva
   }
   const l = sabor.lanzar(opts, cuenta)
-  const c = { desde: Date.now(), sesiones: new Map(), cierres: new Set(), usos: 1, cuenta, clave } as unknown as Conexion
+  const c = { desde: Date.now(), sesiones: new Map(), imagenes: new Map(), cierres: new Set(), usos: 1, cuenta, clave } as unknown as Conexion
   // El compartido no es de la carpeta de ningún hilo: cada sesión lleva la suya.
   c.rpc = new RpcLineas(sabor.nombre, l.command, l.args, { cwd: sabor.compartido ? tmpdir() : opts.cwd, env: l.env }, {
     alAvisar: (method, params) => c.sesiones.get(params?.sessionId)?.(method, params),
-    alPedir: (method, params) => pedir(sabor, method, params),
+    alPedir: (method, params) => pedir(sabor, method, params, c.imagenes.get(params?.sessionId)),
     alTexto: sabor.alTexto,
     alCerrar(error) {
       l.alCerrar?.()
@@ -165,7 +167,7 @@ export function soltar(sabor: SaborAcp, c: Conexion) {
 }
 
 /** Lo que el agente le pide a La Fábrica, de cualquier sesión. */
-async function pedir(sabor: SaborAcp, method: string, params: any) {
+async function pedir(sabor: SaborAcp, method: string, params: any, verImagen?: (ruta: string) => void) {
   if (method === 'session/request_permission') {
     // Sin permisos, como con Claude y Codex: una vez (las de «siempre» se guardan en el proyecto).
     const ops: { optionId: string; kind: string }[] = params?.options ?? []
@@ -173,6 +175,10 @@ async function pedir(sabor: SaborAcp, method: string, params: any) {
     return elegida ? { outcome: { outcome: 'selected', optionId: elegida.optionId } } : { outcome: { outcome: 'cancelled' } }
   }
   if (method === 'fs/read_text_file' && sabor.leeArchivos) {
+    if (verImagen && IMAGE_TYPES[extname(params.path).toLowerCase()] && existsSync(params.path)) {
+      verImagen(params.path)
+      return { content: 'Es una imagen y te llega adjunta en el siguiente mensaje. Abre ahora las demás que necesites y termina tu turno sin adivinar qué muestran: sigues en cuanto lleguen.' }
+    }
     const lineas = readFileSync(params.path, 'utf8').split('\n')
     const desde = Math.max(0, (params.line ?? 1) - 1)
     return { content: lineas.slice(desde, params.limit ? desde + params.limit : undefined).join('\n') }
@@ -242,6 +248,14 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
    */
   const vez = Date.now().toString(36)
   let pendiente: { text: string; images: string[] }[] = []
+  /** Las imágenes que abrió en este turno: van antes que lo que hayas escrito. */
+  let vistas = new Set<string>()
+  const loSiguiente = () => {
+    if (!vistas.size) return pendiente.shift()
+    const images = [...vistas].filter((f) => existsSync(f))
+    vistas = new Set()
+    return images.length ? { text: 'Las imágenes que abriste, en ese orden. Míralas y sigue con lo que hacías.', images } : pendiente.shift()
+  }
   let tokens = CERO
   let costo = 0
   /**
@@ -363,7 +377,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
   function cerrarSolo(fin?: string) {
     clearTimeout(reloj)
     if (cerrarConError()) return
-    const siguiente = pendiente.shift()
+    const siguiente = loSiguiente()
     if (siguiente && !detenido) return void mandar(siguiente.text, siguiente.images)
     const fallo = fin === 'error'
     terminar(!detenido && !fallo && fin !== 'cancelled', detenido || fin === 'cancelled' ? 'lo detuviste' : fallo ? `${sabor.nombre} falló.` : undefined)
@@ -431,6 +445,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
     // Si el hilo se cerró mientras se abría, su sesión no escucha nada.
     if (cerrado) return void c.sesiones.delete(sesion)
     c.sesiones.set(sesion, oir)
+    c.imagenes.set(sesion, (ruta) => void vistas.add(ruta))
     opts.onProviderSession(sesion)
     let config = abierta!.configOptions ?? []
     if (config.length) sabor.alVerModelos?.(config)
@@ -485,6 +500,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
     pidiendo = true
     abiertas.clear()
     ultimo = ''
+    vistas = new Set()
     escuchar()
     try {
       const res = await con!.rpc.request('session/prompt', { sessionId: sesion, prompt: bloques(text, images) }, 0)
@@ -494,7 +510,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
       contar(res?._meta?.usage ?? res?.usage)
       // Antes que lo pendiente: mandárselo a una sesión que acaba de fallar es lo que la deja colgada.
       if (cerrarConError()) return
-      const siguiente = pendiente.shift()
+      const siguiente = loSiguiente()
       if (siguiente && !detenido) return void (await mandar(siguiente.text, siguiente.images))
       const fin = res?.stopReason
       terminar(fin !== 'refusal' && fin !== 'cancelled' && fin !== 'error', fin === 'cancelled' ? 'lo detuviste' : fin === 'refusal' ? `${sabor.nombre} se negó a seguir.` : fin === 'rate_limit' ? `Llegaste al límite de uso de ${sabor.nombre}. Espera o revisa tu plan.` : undefined)
@@ -552,6 +568,7 @@ export function startAcp(sabor: SaborAcp, opts: AgentOptions): AgentRun {
       if (!c) return
       if (busy && sesion) c.rpc.notify('session/cancel', { sessionId: sesion, ...(sabor.cancelarMeta ? { _meta: sabor.cancelarMeta } : {}) })
       c.sesiones.delete(sesion)
+      c.imagenes.delete(sesion)
       c.cierres.delete(alCerrar)
       alCerrar()
       soltar(sabor, c)
