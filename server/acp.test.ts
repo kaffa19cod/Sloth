@@ -251,6 +251,73 @@ test('ACP compartido con varias cuentas: un proceso por cuenta, y cada hilo vuel
   for (const pid of new Set([a.pid(), b.pid()])) process.kill(Number(pid))
 })
 
+/** Uno que en su primer mensaje abre los archivos de `ABRE` con `fs/read_text_file`, y dice lo que le llega. */
+const LECTOR = `
+let resto = '', prompts = 0, turno
+const decir = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
+const texto = (t) => decir({ method: 'session/update', params: { sessionId: 's1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: t + '|' } } } })
+const abre = JSON.parse(process.env.ABRE)
+process.stdin.on('data', (d) => {
+  resto += d
+  let i
+  while ((i = resto.indexOf('\\n')) >= 0) {
+    const m = JSON.parse(resto.slice(0, i))
+    resto = resto.slice(i + 1)
+    if (m.method === 'initialize') decir({ id: m.id, result: { protocolVersion: 1 } })
+    else if (m.method === 'session/new') decir({ id: m.id, result: { sessionId: 's1' } })
+    else if (m.method === 'session/prompt') {
+      turno = m.id
+      if (++prompts === 1) abre.forEach((path, k) => decir({ id: 'leer' + k, method: 'fs/read_text_file', params: { sessionId: 's1', path } }))
+      else {
+        texto(m.params.prompt.filter((b) => b.type === 'image').map((b) => b.mimeType + ':' + Buffer.from(b.data, 'base64')).join(',') || 'sin imagen')
+        decir({ id: turno, result: { stopReason: 'end_turn' } })
+      }
+    } else if (String(m.id).startsWith('leer')) {
+      texto(m.result.content)
+      if (m.id === 'leer' + (abre.length - 1)) decir({ id: turno, result: { stopReason: 'end_turn' } })
+    } else if (m.id !== undefined && m.method) decir({ id: m.id, result: {} })
+  }
+})
+`
+const SCRIPT_LECTOR = join(dirname(SCRIPT), 'lector.mjs')
+writeFileSync(SCRIPT_LECTOR, LECTOR)
+
+async function leer(...abre: string[]) {
+  let texto = ''
+  let turnos = 0
+  let fin!: () => void
+  const listo = new Promise<void>((ok) => (fin = ok))
+  const run = startAcp({
+    nombre: 'Antigravity',
+    prefijo: 'antigravity',
+    lanzar: () => ({ command: process.execPath, args: [SCRIPT_LECTOR], env: { ...process.env, ABRE: JSON.stringify(abre) } }),
+    sinCuenta: 'Conecta tu cuenta.',
+    leeArchivos: true
+  }, { cwd: tmpdir(), model: 'antigravity:x', onEvent: (e) => (e.t === 'text' && (texto += e.delta), e.t === 'turn_end' && (turnos++, fin())), onProviderSession() {} })
+  run.send('hola')
+  await listo
+  run.close()
+  return { partes: texto.split('|').slice(0, -1), turnos }
+}
+
+test('ACP: las imágenes que abre el agente le llegan adjuntas en el mensaje siguiente, dentro del mismo turno', async () => {
+  const [a, b, nota] = ['a.jpg', 'b.PNG', 'nota.txt'].map((n) => join(dirname(SCRIPT), n))
+  writeFileSync(a, 'uno')
+  writeFileSync(b, 'dos')
+  writeFileSync(nota, 'texto')
+  const { partes, turnos } = await leer(a, nota, b)
+  assert.match(partes[0], /te llega adjunta/)
+  assert.equal(partes[1], 'texto')
+  assert.equal(partes[3], 'image/jpeg:uno,image/png:dos')
+  assert.equal(turnos, 1)
+})
+
+test('ACP: un archivo de texto se lee como siempre, sin otro mensaje', async () => {
+  const nota = join(dirname(SCRIPT), 'sola.txt')
+  writeFileSync(nota, 'texto')
+  assert.deepEqual(await leer(nota), { partes: ['texto'], turnos: 1 })
+})
+
 /** Uno que contesta como Gemini CLI 0.66.0: modo y modelo fuera de `configOptions`, y el uso en `result.usage`. */
 const COMO_GEMINI = `
 let resto = ''
