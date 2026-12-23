@@ -305,7 +305,7 @@ const elPiloto = piloto({
       .filter((v) => v.sessionId === sesion && v.vertical !== false)
       .sort((a, b) => (b.segundos ?? 0) - (a.segundos ?? 0))[0]?.ruta,
   redes: { ritmo: publicar.estadoRitmo, programar: publicar.programarVideo },
-  aviso: (n) => avisoDeVideos(sessions.videosTrabajando(), n)
+  aviso: () => avisoDeVideos(sessions.videosTrabajando()) // son del mismo estilo: arrancan de uno en uno
 }) // piloto
 elPiloto.arrancar() // piloto
 

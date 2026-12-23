@@ -425,13 +425,16 @@ export class Sessions {
       ocupados.add(meta.cardId)
       this.empezar(meta)
     }
+    // Los del lote, tampoco junto a otro de su estilo: casi siempre van de uno en uno, y «Empezar ya» adelanta el que quieras.
     for (const meta of esperan.filter((m) => m.lote)) {
+      if (ocupados.has(meta.cardId)) continue
       if (trabajan >= CABEN || (trabajan > 0 && freemem() < LIBRE)) return
       const libre = libreEn(meta.cwd)
       if (libre !== null && libre < DISCO) {
         return this.pausar(meta.lote!.id, `Quedan ${(libre / 1e9).toFixed(1)} GB libres en el disco de los videos, y un render llena varios: libera espacio y dale «Seguir».`)
       }
       trabajan++
+      if (this.esVideo(meta)) ocupados.add(meta.cardId)
       this.empezar(meta)
     }
   }

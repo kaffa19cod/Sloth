@@ -170,7 +170,8 @@ export function rutasSesiones(ctx: CtxSesiones) {
       if (card.bloqueada) return send(res, 402, { error: sinApoyo }), true
       const n = input.enlaces.length
       if (n < 2) return send(res, 400, { error: 'Un lote lleva al menos dos enlaces' }), true
-      if (pideConfirmar(res, input.masDeDos, n)) return true
+      // De un lote arranca uno: los demás esperan, que son del mismo estilo (`repartir`).
+      if (pideConfirmar(res, input.masDeDos)) return true
       const sinSkill = await conSuSkill(card)
       if (sinSkill) return send(res, 502, { error: sinSkill }), true
       mkdirSync(card.cwd, { recursive: true })
@@ -207,7 +208,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
     if (otra) {
       const meta = sessions.meta(otra[1])
       const { masDeDos } = await body<{ masDeDos?: boolean }>(req)
-      if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, masDeDos)) return true
+      if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, masDeDos, 1, false, { cardId: meta.cardId, salvo: meta.id })) return true
     }
 
     return false
@@ -280,7 +281,7 @@ export function rutasSesiones(ctx: CtxSesiones) {
       } else if (action === 'send' && method === 'POST') {
         const input = await body<{ text: string; images?: string[]; masDeDos?: boolean }>(req)
         const meta = sessions.meta(id)
-        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos)) return true
+        if (meta && sessions.sumaVideo(meta) && pideConfirmar(res, input.masDeDos, 1, false, { cardId: meta.cardId, salvo: id })) return true
         try {
           sessions.steer(id, input.text, input.images)
           send(res, 200, { ok: true })

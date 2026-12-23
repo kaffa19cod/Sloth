@@ -91,3 +91,27 @@ test('dos videos del mismo estilo no corren juntos desde la cola', (t) => {
   assert.equal(h.sessions.estiloTrabajando('video', a.id), false)
   assert.equal(h.sessions.estiloTrabajando('otro'), false)
 })
+
+test('un lote va de uno en uno: dos del mismo estilo no arrancan juntos', async (t) => {
+  const h = preparar(t)
+  const metas = h.sessions.crearLote({ cardId: 'video', model: 'codex:gpt-prueba', cwd: tmpdir() }, [1, 2].map((n) => ({ title: `${n}`, text: `video ${n}`, carpeta: `v${n}` })))
+  // Sin disco de sobra el lote se pausa, y aquí no se prueba eso.
+  if (metas[0].lote?.pausa) return t.skip('poco disco')
+  assert.deepEqual(h.recibido.get(metas[0].id), ['video 1'])
+  assert.equal(h.recibido.get(metas[1].id), undefined)
+  h.acaba(metas[0])
+  await new Promise((r) => setTimeout(r, 10))
+  if (metas[1].lote?.pausa) return t.skip('poco disco')
+  assert.deepEqual(h.recibido.get(metas[1].id), ['video 2'])
+})
+
+test('la cola no arranca mientras trabaje un video de otro estilo, y respeta «Empezar ya»', (t) => {
+  const h = preparar(t)
+  h.sessions.esVideo = () => true
+  const [a, b] = [h.hilo('uno'), h.hilo('dos')]
+  h.sessions.send(a.id, 'uno')
+  h.sessions.encolar(b.id, 'dos')
+  assert.equal(h.recibido.get(b.id), undefined)
+  h.sessions.empezarYa(b.id)
+  assert.deepEqual(h.recibido.get(b.id), ['dos'])
+})

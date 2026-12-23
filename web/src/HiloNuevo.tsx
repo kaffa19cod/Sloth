@@ -295,7 +295,7 @@ export function NewSession(props: {
                 {
                   id: 'varios',
                   texto: `${enlaces.length} videos`,
-                  title: `Se crean ${enlaces.length} hilos, uno por enlace, cada uno con su carpeta. Arrancan solos, tantos a la vez como aguante la máquina`
+                  title: `Se crean ${enlaces.length} hilos, uno por enlace, cada uno con su carpeta. Van solos, uno detrás de otro`
                 }
               ]}
               onCambio={(n) => setPorEnlace({ ...porEnlace, [card.id]: n === 'varios' })}

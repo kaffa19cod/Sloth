@@ -41,7 +41,8 @@ Nada de esto es de un hilo: cada uno se porta bien por su cuenta. Por eso los l�
 - Quien confirma un tercer video acepta el riesgo: La Fábrica no intenta adivinar cuánto cabe en cada máquina.
 - La cola volvió como opción (dic 2026): «Empieza: En cola» al crear un video (`HiloNuevo.tsx`), o «Ponerlo en cola» en el
   aviso. Un video en cola arranca solo cuando no queda ninguno trabajando (`COLA_A_LA_VEZ`), por orden de llegada
-  y nunca junto a otro de su estilo (`repartir` de `server/sessions.ts`). Con «Ya» y otro de su estilo trabajando, se pregunta.
+  y nunca junto a otro de su estilo (`repartir` de `server/sessions.ts`). Un lote tampoco arranca dos del mismo
+  estilo a la vez. Con «Ya», «Empezar ya», un mensaje u otra versión, y otro de su estilo trabajando, se pregunta.
 - Whisper ocupa 2,6 GB de la tarjeta mientras trabaje un video. Desde el 16 dic 2026, un render en una tarjeta de menos de
   12 GB lo cierra y no deja que se vuelva a cargar solo hasta acabar (`hacerSitio` de `equipo.cjs`): con los dos, una de 8 GB
   se llenaba y el render iba a menos de la mitad. Si otro video transcribe entonces, lo carga al pedirlo. Ideas sigue cerrándolo antes de
