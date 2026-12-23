@@ -11,7 +11,7 @@ import './FabricaWeb.css'
 
 const ENTRADA_CORTA = ENTRADA.replace(/^https:\/\//, '')
 
-function hace(iso: string) {
+export function hace(iso: string) {
   const min = Math.floor((Date.now() - Date.parse(iso)) / 60_000)
   if (min < 2) return 'hace un momento'
   if (min < 60) return `hace ${min} min`

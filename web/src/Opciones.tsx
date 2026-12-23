@@ -26,6 +26,7 @@ import { RadarOpciones } from './RadarOpciones' // radar
 import { ConNavegadorRedes, RedesOpciones } from './Redes' // redes
 import { CanalesOpciones } from './Canales'
 import { RespaldoOpciones } from './Respaldo' // tu Fábrica en otra computadora
+import { EnRedOpciones } from './EnRed'
 import { FabricaWebOpciones } from './FabricaWeb' // La Fábrica en la web
 import { SobreTi } from './SobreTi'
 import { useVoz, VozOpciones } from './Voz' // voz de AI Studio
@@ -143,6 +144,14 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
       </>}
       {/* Lo que solo tiene La Fábrica: usarla desde otro dispositivo, traer tu Fábrica a otra computadora y el celular. */}
       {activa === 'dispositivos' && <>
+      {!enLaNube && (
+        <Grupo
+          titulo="Desde otra computadora"
+          nota="Abre tu Fábrica en el navegador de tu laptop, con tus mismos estilos, chats y videos. Va directo por tu red, sin internet de por medio, y esta computadora hace todo el trabajo: tiene que estar prendida con La Fábrica abierta. Fuera de casa, con Tailscale en las dos. Si tu sistema pregunta si La Fábrica puede recibir conexiones, di que sí: en Windows, en redes privadas."
+        >
+          <EnRedOpciones />
+        </Grupo>
+      )}
       {enLaNube ? (
         <Grupo
           titulo="La Fábrica en la nube"

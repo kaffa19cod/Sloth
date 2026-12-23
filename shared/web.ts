@@ -39,8 +39,24 @@ export const verCodigo = (c: string) => `${c.slice(0, 5)}-${c.slice(5)}`
 /** El enlace de entrada de una computadora; con `codigo`, el que conecta un dispositivo nuevo. */
 export const enlaceEntrada = (equipo: string, codigo?: string) => `${ENTRADA}/${equipo}${codigo ? `#c=${codigo}` : ''}`
 
-/** Si la página se abrió desde la web (por el túnel) y no en la ventana de La Fábrica ni en `localhost`. */
-export const esDeLaWeb = (l: { protocol: string; hostname: string }) => l.protocol === 'https:' && l.hostname !== 'localhost' && l.hostname !== '127.0.0.1'
+/** Si la página se abrió en otro dispositivo (por el túnel o por la red) y no en la ventana de La Fábrica ni en `localhost`. */
+export const esDeLaWeb = (l: { protocol: string; hostname: string }) => l.hostname !== 'localhost' && l.hostname !== '127.0.0.1'
+/** De esas, la que va directo por la red, sin túnel (`server/en-red.ts`): la única por http. */
+export const esDeLaRed = (l: { protocol: string; hostname: string }) => esDeLaWeb(l) && l.protocol === 'http:'
+
+/** Lo que enseña Opciones de la puerta para otra computadora de la red (`GET /api/en-red`). */
+export interface EstadoRed {
+  activo: boolean
+  error?: string
+  /** Por dónde se entra: el nombre de esta computadora y sus direcciones. */
+  direcciones: { url: string; tipo: 'nombre' | 'casa' | 'tailscale' }[]
+  dispositivos: DispositivoWeb[]
+}
+/** Un código para conectar otra computadora (`POST /api/en-red/codigo`). */
+export interface CodigoRed {
+  codigo: string
+  vence: string
+}
 
 /** Un dispositivo que entra a esta computadora desde la web. */
 export interface DispositivoWeb {

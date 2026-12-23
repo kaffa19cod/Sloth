@@ -45,6 +45,9 @@ Este es el mapa:
   `remoto` en `electron/navegador.ts`). Las cuentas se conectan desde la web con `server/ventanas-remotas.ts`
   (terminales sin ventana, los Edge de Google a distancia, la vuelta a `localhost`) y `web/src/VentanasRemotas.tsx`. Para
   probarla con el cobro local: `FABRICA_COBRO_WEB`.
+- La Fábrica desde otra computadora de la red (`server/en-red.ts`, `web/src/EnRed.tsx`, ADR 0035): la interfaz entera por
+  otra puerta (el puerto más dos), directo y sin internet. Entra un navegador conectado con un código, que recibe una
+  cookie; `esSuya` dice qué peticiones pasaron por ahí. En la página es `enRed`, además de `enLaWeb`.
 - La Fábrica en la nube (`.devcontainer/`, `server/nube.ts`, ADR 0026): sin computadora, La Fábrica de Linux corre en un
   Codespace de GitHub de cada quien, con su ventana en una pantalla virtual. `lafabrica-nube.sh` la baja, guarda lo tuyo en
   `/workspaces/.lafabrica-nube` y la vigila; se entra por la dirección privada del puerto 4848 (`FABRICA_NUBE`), que el

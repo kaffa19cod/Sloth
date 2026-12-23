@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { enRed } from './web'
 import { api } from './api'
 import { Icono } from './Iconos'
 
@@ -113,7 +114,7 @@ export function Dictado({ onTexto, onFin, onActivo }: { onTexto(texto: string, f
     setError('')
     setEstado('preparando')
     try {
-      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error('Este navegador no deja grabar audio.')
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') throw new Error(enRed ? 'Por la red, el navegador no deja usar el micrófono: dicta en tu computadora o escribe.' : 'Este navegador no deja grabar audio.')
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const r = recursos.current
       if (!r.vivo) return void stream.getTracks().forEach((t) => t.stop())
