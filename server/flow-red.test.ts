@@ -13,7 +13,8 @@ import type { TrabajoFlow } from '../shared/types.ts'
 import { chromiumDelSistema } from './chromium.ts'
 import type { CuentaFlow } from './flow/cuentas.ts'
 import { type EnFlow, flow } from './flow/index.ts'
-import { bajar, botonModelos, elegirFormato, elegirModelo, esperar, mirarEnvios, ponerAportar, Rechazado, SinConexion } from './flow/pagina.ts'
+import { recienCreada, tarjetas } from './flow/tarjetas.ts'
+import { aparece, bajar, bajarLoHecho, botonModelos, elegirFormato, elegirModelo, escribir, esperar, mirarEnvios, ponerAportar, Rechazado, SinConexion } from './flow/pagina.ts'
 
 // La resiliencia de red de Flow (#42) sin Google: la fila con una página de Flow de mentira y el reloj de mentira, la
 // descarga con un CDP de mentira, y `mirarEnvios` con un Chromium de verdad y la red frenada por CDP.
@@ -212,7 +213,7 @@ function descarga(t: TestContext) {
   const cdp = Object.assign(new EventEmitter(), { send: async () => {}, detach: async () => { soltado = true } })
   const page = Object.assign(new EventEmitter(), {
     context: () => ({ newCDPSession: async () => cdp }),
-    getByRole: () => ({ filter: () => ({ first: () => ({ click: async () => {} }) }) }),
+    getByRole: () => ({ filter: () => ({ or: () => ({ first: () => ({ click: async () => {} }) }) }) }),
     locator: () => ({})
   }) as unknown as Page
   const tarjeta = { click: async () => {} } as unknown as Locator
@@ -444,4 +445,69 @@ test('un video terminado se reconoce tanto con play_circle (15 dic 2026) como co
     return /play_(?:arrow|circle)\w*/.test(texto) || !!d.querySelector('flow-video-tile .download-button, flow-video-tile video')
   })
   assert.equal(esVideo, false)
+})
+
+const FOTO = (color: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="${color}"/></svg>`
+/** Un Chromium con una galería de Flow de mentira en un servidor local, donde cada `/foto/…` es una miniatura. */
+async function galeria(t: TestContext) {
+  const servidor = createServer((req, res) => {
+    const foto = req.url!.startsWith('/foto/')
+    res.setHeader('content-type', foto ? 'image/svg+xml' : 'text/html')
+    res.end(foto ? FOTO('red') : '<!doctype html><body></body>')
+  })
+  await new Promise<void>((r) => servidor.listen(0, '127.0.0.1', r))
+  t.after(() => servidor.close())
+  const b = await chromium.launch({ executablePath: exe, headless: true })
+  t.after(() => b.close())
+  const page = await b.newPage()
+  await page.goto(`http://127.0.0.1:${(servidor.address() as AddressInfo).port}/`)
+  const poner = (html: string) => page.evaluate((h) => void (document.body.innerHTML = h), html)
+  return { page, poner }
+}
+const imagen = (src: string) => `<flow-tile-container><flow-image-tile><img src="${src}"></flow-image-tile></flow-tile-container>`
+const sinChromium = { skip: exe ? false : 'no hay Chromium en esta máquina', timeout: 60_000 } as const
+
+test('una miniatura vieja que carga tarde no pasa por la imagen recién pedida', sinChromium, async (t) => {
+  const { page, poner } = await galeria(t)
+  await poner(imagen('/foto/vieja?firma=1'))
+  const tarjeta = page.locator('flow-tile-container').first()
+  const anteriores = (await tarjetas(page)).map((x) => x.clave)
+  const salio = await aparece(page, tarjeta, 'otra firma', anteriores, async () => {
+    // La de antes cambia de dirección (otra firma) y solo después sale la nueva.
+    await poner(imagen('/foto/vieja?firma=2'))
+    setTimeout(() => void poner(imagen('/foto/nueva?firma=3') + imagen('/foto/vieja?firma=2')).catch(() => {}), 1500)
+  })
+  assert.equal(salio, true)
+  await page.waitForFunction(() => document.querySelector('img')!.naturalWidth > 0)
+  assert.equal(recienCreada(await tarjetas(page), false, anteriores), '/foto/nueva')
+})
+
+test('la vista previa borrosa de una imagen no se baja: se espera la definitiva', sinChromium, async (t) => {
+  const { page, poner } = await galeria(t)
+  await poner(imagen(`data:image/svg+xml,${encodeURIComponent(FOTO('gray'))}`))
+  const tarjeta = page.locator('flow-tile-container').first()
+  setTimeout(() => void poner(imagen('/foto/final')).catch(() => {}), 1000)
+  await esperar(page, tarjeta, 'imagen', '')
+  assert.equal(await page.locator('img').getAttribute('src'), '/foto/final')
+})
+
+test('el pedido se escribe en lugar de lo que quedó en la caja', sinChromium, async (t) => {
+  const { page, poner } = await galeria(t)
+  await poner('<div class="base-prompt-box"><div role="textbox" contenteditable="true">lo de antes</div></div>')
+  await escribir(page, ' un camión\n en la  carretera ')
+  assert.equal(await page.locator('[role=textbox]').innerText(), 'un camión en la carretera')
+})
+
+test('un video pagado se sigue intentando bajar 12 minutos; una imagen, tres veces', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: INICIO })
+  const page = { keyboard: { press: async () => {} }, waitForTimeout: async (ms: number) => t.mock.timers.tick(ms) } as unknown as Page
+  const intentos = async (tipo: 'imagen' | 'video') => {
+    let n = 0
+    await assert.rejects(bajarLoHecho(page, tipo, async () => { n++; throw new Error('sin enlace') }, async () => {}), /no lo pidas otra vez/)
+    return n
+  }
+  assert.equal(await intentos('imagen'), 3)
+  assert.ok((await intentos('video')) > 10)
+  let n = 0
+  assert.equal(await bajarLoHecho(page, 'video', async () => { if (++n < 5) throw new Error('sin enlace'); return 'clip.mp4' }, async () => {}), 'clip.mp4')
 })

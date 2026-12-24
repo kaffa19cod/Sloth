@@ -38,9 +38,9 @@ import { voicesCloning } from './voices-cloning.ts'
  * evento `download` de Playwright, `bajarWav`). Si el texto y la voz no cambiaron desde el último WAV de ese sitio
  * (`.huella`), no se pide nada.
  *
- * Los botones se buscan por su texto en inglés, que es como sale AI Studio en cualquier idioma de la cuenta (cambian
- * los de la cuenta, el de cerrar el panel y, desde el 16 de diciembre de 2026, el de bajar el audio, que se busca por su
- * clase). Si la página cambia, falla con una captura en `data/voz/error.png`.
+ * Los botones se buscan por su texto en inglés o en español: AI Studio los va traduciendo al idioma de la cuenta desde
+ * diciembre de 2026. El de bajar el audio va por su clase. Si la página cambia, falla con una captura en
+ * `data/voz/error.png`.
  *
  * Desde noviembre de 2026 Google le niega la voz a muchas cuentas (403, a veces 404; su foro está lleno de casos): a
  * unas un rato y a otras hasta que las verifican en `VERIFICAR`. Se pide hasta `INTENTOS_STUDIO` veces, y si sigue,
@@ -265,19 +265,19 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
       guardarCuenta()
       throw new Error('AI Studio ya no tiene tu sesión de Google. Conecta tu cuenta otra vez (Opciones → Voz).')
     }
-    const caja = page.locator('textarea[aria-label="Speech block text"]').first()
-    if (!(await caja.isVisible().catch(() => false))) await page.getByText('Create new dialog', { exact: true }).first().click({ timeout: 30_000 })
+    const caja = page.getByRole('textbox', { name: /^(Speech block text|Texto del bloque de voz|Texto del diálogo)$/i }).first()
+    if (!(await caja.isVisible().catch(() => false))) await page.getByText(/^(Create new dialog|Crear (un )?nuevo diálogo)$/i).first().click({ timeout: 30_000 })
     await caja.waitFor({ timeout: 20_000 })
     return caja
   }
 
-  const hablante = (page: Page) => page.locator('button:has-text("Speaker 1")').first()
-  const vozPuesta = async (page: Page) => (await hablante(page).innerText()).match(/Speaker 1\s*-\s*(\S+)/)?.[1] ?? ''
+  const hablante = (page: Page) => page.locator('button:has-text("Speaker 1"), button:has-text("Hablante 1")').first()
+  const vozPuesta = async (page: Page) => (await hablante(page).innerText()).match(/(?:Speaker|Hablante) 1\s*-\s*(\S+)/)?.[1] ?? ''
 
   /** Abre el panel de voces del hablante, hace `fn` con él y lo cierra. */
   async function conPanel<T>(page: Page, fn: (panel: ReturnType<Page['locator']>) => Promise<T>): Promise<T> {
     await hablante(page).click()
-    const panel = page.locator('.cdk-overlay-pane').filter({ hasText: 'Speaker settings' }).last()
+    const panel = page.locator('.cdk-overlay-pane').filter({ hasText: /Speaker settings|Ajustes del hablante|Configuración del hablante/i }).last()
     await panel.waitFor({ timeout: 15_000 })
     try {
       return await fn(panel)
@@ -291,7 +291,7 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
   async function ponerVoz(page: Page, nombre: string): Promise<string> {
     if ((await vozPuesta(page)).toLowerCase() === nombre.toLowerCase()) return vozPuesta(page)
     await conPanel(page, async (panel) => {
-      await panel.locator('input[aria-label="Search voices"]').fill(nombre)
+      await panel.locator('input[aria-label="Search voices"], input[aria-label="Buscar voces"]').fill(nombre)
       const boton = panel.locator('button[aria-label]').filter({ hasText: new RegExp(`^\\s*${nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i') }).first()
       await boton.click({ timeout: 15_000 })
       await page.waitForTimeout(500)
@@ -311,13 +311,13 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
         // Sin filtro, el panel solo enseña 3 de cada grupo; filtrado por género, todas. Si algo de esto cambia en la
         // página, se quedan las de los grupos.
         const porGenero: Parameters<typeof juntarVoces>[1] = {}
-        const genero = (cual: string) => async () => {
+        const genero = (cual: RegExp) => async () => {
           await panel.locator('button:has-text("arrow_drop_down")').nth(1).click({ timeout: 5000 })
-          await p.page.locator('.cdk-overlay-pane').last().getByText(cual, { exact: true }).click({ timeout: 5000 })
+          await p.page.locator('.cdk-overlay-pane').last().getByText(cual).click({ timeout: 5000 })
           await p.page.waitForTimeout(1500)
         }
         try {
-          for (const [g, cual] of [['mujer', 'Feminine'], ['hombre', 'Masculine']] as const) {
+          for (const [g, cual] of [['mujer', /^(Feminine|Femenin[oa])$/i], ['hombre', /^(Masculine|Masculin[oa])$/i]] as const) {
             await genero(cual)()
             porGenero[g] = vocesDeLista(await panel.innerText())
           }
@@ -325,7 +325,7 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
           // Se quedan las de los grupos.
         } finally {
           // El filtro se queda puesto en la página: se quita, o `ponerVoz` no encontraría las del otro género.
-          await genero('All genders')().catch(() => {})
+          await genero(/^(All genders|Todos los géneros)$/i)().catch(() => {})
         }
         return juntarVoces(grupos, porGenero)
       })
@@ -413,12 +413,10 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
       mkdirSync(bajada, { recursive: true })
       await p.bajarA(bajada)
       // Si Google la niega (403, 404) se repite: a muchas cuentas, al rato sí sale. Lo que dijo va en el error.
-      let r: Respuesta
+      let r: Respuesta | undefined
       for (let intento = 1; ; intento++) {
-        const respuesta = p.page.waitForResponse((x) => x.url().includes('MakerSuiteService/GenerateContent'), { timeout: 15 * 60_000 })
-        await p.page.locator('button:has-text("Run")').last().click()
-        r = await respuesta
-        if (r.status() === 200) break
+        r = await ejecutarStudio(p.page)
+        if (!r || r.status() === 200) break
         await p.page.waitForTimeout(1500)
         const motivo = motivoDeStudio(await r.text().catch(() => ''), await avisos(p.page))
         // Con la verificación, la página pone un diálogo encima de Run: repetir no serviría.
@@ -432,7 +430,7 @@ export function voz(app: string, socio: Parameters<typeof voicesCloning>[1]) {
       }
       if (negada) (negada = false), (error = undefined)
       // Llega por partes (la página ya reproduce el principio): Download baja lo que haya, así que se espera a que acabe.
-      const corte = await r.finished()
+      const corte = await r?.finished()
       if (corte) throw new Error(`AI Studio cortó la voz a medias (${corte}). Vuelve a pedirla una vez; si se repite, pide la voz al usuario.`)
       // Su nombre sale en el idioma de la cuenta («Descargar» en español desde diciembre de 2026): va por su clase.
       const bajar = p.page.locator('button.download-button').or(p.page.getByRole('button', { name: /^(download|descargar)$/i })).first()
@@ -786,3 +784,41 @@ export async function bajarWav(
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const mensaje = (e: unknown) => String(e instanceof Error ? e.message : e).split('\n')[0]
+
+/**
+ * Pulsa Run y espera la voz. Lo normal es que lo diga la respuesta de `GenerateContent`; si la página cambia el nombre de
+ * esa petición, vale un reproductor nuevo con la pista entera y el botón otra vez disponible (y no devuelve respuesta).
+ */
+export async function ejecutarStudio(page: Page): Promise<Respuesta | undefined> {
+  const boton = page.getByRole('button', { name: /^(Run|Ejecutar|Generar)(?:\s|$)/i }).last()
+  const audios = page.locator('audio')
+  const previos = await audios.evaluateAll((lista) => lista.map((a) => (a as HTMLAudioElement).currentSrc))
+  let resultado: Respuesta | undefined
+  const recibir = (r: Respuesta) => {
+    if (r.url().includes('MakerSuiteService/GenerateContent')) resultado = r
+  }
+  page.on('response', recibir)
+  try {
+    await boton.click({ timeout: 15_000 })
+    const fin = Date.now() + 15 * 60_000
+    let ultimo = ''
+    let iguales = 0
+    while (!resultado && Date.now() < fin) {
+      await page.waitForTimeout(1000)
+      if (resultado) break
+      const nuevo = await audios.evaluateAll((lista, antes) => {
+        for (const a of lista as HTMLAudioElement[])
+          if (a.currentSrc && !antes.includes(a.currentSrc) && a.readyState === 4 && Number.isFinite(a.duration) && a.duration > 0 && a.buffered.length && a.buffered.end(a.buffered.length - 1) >= a.duration - 0.05)
+            return `${a.currentSrc} ${a.duration}`
+        return ''
+      }, previos)
+      iguales = nuevo && nuevo === ultimo && (await boton.isEnabled().catch(() => false)) ? iguales + 1 : 0
+      if (iguales >= 3) return resultado
+      ultimo = nuevo
+    }
+    if (!resultado) throw new Error('AI Studio no contestó en 15 minutos. Vuelve a pedir la voz una vez; si se repite, pídesela al usuario.')
+    return resultado
+  } finally {
+    page.off('response', recibir)
+  }
+}
