@@ -14,7 +14,7 @@ import { chromiumDelSistema } from './chromium.ts'
 import type { CuentaFlow } from './flow/cuentas.ts'
 import { type EnFlow, flow } from './flow/index.ts'
 import { recienCreada, tarjetas } from './flow/tarjetas.ts'
-import { aparece, bajar, bajarLoHecho, botonModelos, elegirFormato, elegirModelo, escribir, esperar, mirarEnvios, ponerAportar, Rechazado, SinConexion } from './flow/pagina.ts'
+import { aparece, bajar, bajarLoHecho, botonModelos, elegirFormato, elegirModelo, escribir, esperar, pasarPortada, mirarEnvios, ponerAportar, Rechazado, SinConexion } from './flow/pagina.ts'
 
 // La resiliencia de red de Flow (#42) sin Google: la fila con una página de Flow de mentira y el reloj de mentira, la
 // descarga con un CDP de mentira, y `mirarEnvios` con un Chromium de verdad y la red frenada por CDP.
@@ -510,4 +510,13 @@ test('un video pagado se sigue intentando bajar 12 minutos; una imagen, tres vec
   assert.ok((await intentos('video')) > 10)
   let n = 0
   assert.equal(await bajarLoHecho(page, 'video', async () => { if (++n < 5) throw new Error('sin enlace'); return 'clip.mp4' }, async () => {}), 'clip.mp4')
+})
+
+test('la portada pública de Flow se pasa sola si el navegador sigue dentro de Google', sinChromium, async (t) => {
+  const { page, poner } = await galeria(t)
+  const inicio = page.url()
+  await page.goto(`${inicio}about`)
+  await poner('<a href="/about">Google Flow</a><button onclick="location.href=\'/inicio\'">Crear con Google Flow</button><a href="/about">Preguntas frecuentes</a>')
+  assert.equal(await pasarPortada(page), true)
+  assert.equal(page.url(), `${inicio}inicio`)
 })

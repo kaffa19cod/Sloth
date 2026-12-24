@@ -123,6 +123,20 @@ export const paginaFlow = (b: Browser): Promise<Page> => paginaNueva(b, { ancho:
 /** Lo que espera, tras cargar, a que Flow enseñe sus novedades. */
 const NOVEDADES = 2500
 
+/** La página pública de Flow. Sale sin la sesión de Flow, aunque el navegador siga dentro de Google. */
+const EN_PORTADA = /^https?:\/\/[^/]+\/about\b/
+
+/**
+ * Pulsa «Crear con Google Flow» en la portada: si el navegador aún tiene la sesión de Google, entra solo, sin tener que
+ * conectar la cuenta otra vez. Si no la tiene, acaba en el inicio de sesión de Google, donde no se escribe nada, y da `false`.
+ */
+export async function pasarPortada(page: Page): Promise<boolean> {
+  const flow = new URL(page.url()).hostname
+  const crear = page.locator('a, button').filter({ hasText: /^\s*(\S+ \S+ Google Flow|Google Flow \S+.*)\s*$/i }).first()
+  if (!(await crear.click({ timeout: 10_000 }).then(() => true, () => false))) return false
+  return page.waitForURL((u) => u.hostname === flow && !EN_PORTADA.test(u.href), { timeout: 20_000, waitUntil: 'domcontentloaded' }).then(() => true, () => false)
+}
+
 /**
  * Abre `url` sin el aviso de novedades de Flow encima. Ese aviso («A faster, easier-to-reach Flow Agent», 20 de noviembre
  * de 2026) tapa toda la página, no se cierra con Escape y su botón de cerrar se apaga hasta pasar sus hojas; todo clic
@@ -134,6 +148,8 @@ export async function ir(page: Page, url: string) {
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {})
     // Google a veces pasa por su página de cuentas para renovar la sesión, sin pedir nada: se espera a que vuelva.
     if (page.url().startsWith('https://accounts.google.com/')) await page.waitForURL((u) => u.hostname !== 'accounts.google.com', { timeout: 12_000, waitUntil: 'domcontentloaded' }).catch(() => {})
+    // Ya dentro, se vuelve a pedir la dirección: la portada deja en el inicio.
+    if (!i && EN_PORTADA.test(page.url()) && (await pasarPortada(page))) continue
     if (sinSesion(page.url())) throw new SinEmpezar('Flow ya no tiene la sesión de esta cuenta de Google: vuelve a conectarla (la de la voz en Opciones → Voz; las demás, agregándola otra vez en Opciones → Google Flow).', '', true)
     if (!(await page.locator('mat-dialog-container').first().waitFor({ timeout: NOVEDADES }).then(() => true, () => false))) return
   }
