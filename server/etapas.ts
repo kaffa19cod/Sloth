@@ -116,9 +116,9 @@ function cuenta(st: Stats, ruta: string, ahora: number): boolean {
 
 /**
  * Un MP4 con nombre de prueba (`mov-m1`, `toma-01`, `borrador-…`, `_crudo`): el agente revisa el movimiento con clips de
- * 15 s y a veces los deja en `out/` junto al final. Solo con un número detrás: `prueba-3-secretos` es un video.
+ * 15 s y a veces los deja en `out/` junto al final. Solo con un número o una letra detrás: `prueba-3-secretos` es un video.
  */
-const DE_PRUEBA = /^(_.*|borrador.*|(mov|toma|clip|tramo|parte|bloque|prueba|test)[-_]?[a-z]?\d+)\.mp4$/i
+const DE_PRUEBA = /^(_.*|borrador.*|(mov|toma|clip|tramo|parte|bloque|prueba|test)[-_]?([a-z]?\d+|[a-z]))\.mp4$/i
 const dePrueba = (ruta: string) => DE_PRUEBA.test(basename(ruta))
 
 /** Lo que da por hecha una etapa. La del video, sin contar las pruebas: con ellas parecía terminado antes del render. */

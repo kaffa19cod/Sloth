@@ -77,6 +77,7 @@ test('los clips de prueba que quedan junto al final no son videos', () => {
     // Antes del render final, por su nombre: ni salen ni dan el video por hecho.
     mp4(join(d, 'out', 'mov-m1.mp4'), 14)
     mp4(join(d, 'out', 'toma-01.mp4'), 15)
+    mp4(join(d, 'out', 'mov-b.mp4'), 15)
     assert.deepEqual(ver(), [])
     assert.deepEqual(falta(), ['Video'])
     // Con el final, también los de otro nombre, por lo que duran.
