@@ -84,6 +84,9 @@ en el script.
 
 ### Revisar
 
+- Las pruebas de movimiento y los tramos sueltos van en `revision/` o en `out/borrador-*.mp4`, nunca en `out/` con otro nombre
+  (`mov-m1.mp4`): ahí salían en «Mis videos» y en la carpeta de entrega como si fueran videos. Si copias un script de otro
+  video (`mov.sh`), cámbiale la salida. Al acabar, en `out/` queda solo la versión final.
 - Hojas de contacto, no cuadros sueltos: un revisor que abrió 90 imágenes sueltas gastó la mitad de su costo en eso.
 - Revisa cada momento cuando ya terminó de entrar (al 85–95 % de su tramo), no al 70 %: lo que aún se está dibujando
   parece un error y no lo es.
