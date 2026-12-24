@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type { Browser, Download, Locator, Page, Request } from 'playwright-core'
 import { paginaNueva } from '../chromium.ts'
+import { esAnterior, recienCreada, tarjetas } from './tarjetas.ts'
 import { creditosDe, FORMATOS_IMAGEN, FORMATOS_VIDEO, gastoDeRechazo, PALABRA_CREDITOS, type Saldo, saldoDe, sinSesion } from '../../shared/flow.ts'
 
 /**
@@ -83,6 +84,13 @@ const SUBIDA_MAXIMA = 6 * 60_000
 const BAJADA_QUIETA = 90_000
 const BAJADA_MAXIMA = 15 * 60_000
 /**
+ * Lo que se sigue intentando bajar un video ya pagado desde que falla la primera vez, y lo que se espera entre un intento
+ * y el siguiente: Google limita el servicio que da los enlaces de descarga, y un video hecho y cobrado puede tardar
+ * minutos en tener el suyo. Tres intentos en 15 s lo daban por perdido.
+ */
+const ENLACE_MAXIMO = 12 * 60_000
+const ENTRE_BAJADAS = 60_000
+/**
  * Lo que espera a que salga la tarjeta del pedido; mientras la página siga mandando el pedido, hasta `APARECE_MAXIMO`.
  * Si no sale, antes de darlo por no empezado se comprueba recargando (`comprobarSiEmpezo`): con mala conexión la tarjeta
  * tarda, y darlo por no empezado mandaba el mismo video a otra cuenta, que lo cobraba otra vez.
@@ -115,6 +123,20 @@ export const paginaFlow = (b: Browser): Promise<Page> => paginaNueva(b, { ancho:
 /** Lo que espera, tras cargar, a que Flow enseñe sus novedades. */
 const NOVEDADES = 2500
 
+/** La página pública de Flow. Sale sin la sesión de Flow, aunque el navegador siga dentro de Google. */
+const EN_PORTADA = /^https?:\/\/[^/]+\/about\b/
+
+/**
+ * Pulsa «Crear con Google Flow» en la portada: si el navegador aún tiene la sesión de Google, entra solo, sin tener que
+ * conectar la cuenta otra vez. Si no la tiene, acaba en el inicio de sesión de Google, donde no se escribe nada, y da `false`.
+ */
+export async function pasarPortada(page: Page): Promise<boolean> {
+  const flow = new URL(page.url()).hostname
+  const crear = page.locator('a, button').filter({ hasText: /^\s*(\S+ \S+ Google Flow|Google Flow \S+.*)\s*$/i }).first()
+  if (!(await crear.click({ timeout: 10_000 }).then(() => true, () => false))) return false
+  return page.waitForURL((u) => u.hostname === flow && !EN_PORTADA.test(u.href), { timeout: 20_000, waitUntil: 'domcontentloaded' }).then(() => true, () => false)
+}
+
 /**
  * Abre `url` sin el aviso de novedades de Flow encima. Ese aviso («A faster, easier-to-reach Flow Agent», 20 de noviembre
  * de 2026) tapa toda la página, no se cierra con Escape y su botón de cerrar se apaga hasta pasar sus hojas; todo clic
@@ -126,6 +148,8 @@ export async function ir(page: Page, url: string) {
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {})
     // Google a veces pasa por su página de cuentas para renovar la sesión, sin pedir nada: se espera a que vuelva.
     if (page.url().startsWith('https://accounts.google.com/')) await page.waitForURL((u) => u.hostname !== 'accounts.google.com', { timeout: 12_000, waitUntil: 'domcontentloaded' }).catch(() => {})
+    // Ya dentro, se vuelve a pedir la dirección: la portada deja en el inicio.
+    if (!i && EN_PORTADA.test(page.url()) && (await pasarPortada(page))) continue
     if (sinSesion(page.url())) throw new SinEmpezar('Flow ya no tiene la sesión de esta cuenta de Google: vuelve a conectarla (la de la voz en Opciones → Voz; las demás, agregándola otra vez en Opciones → Google Flow).', '', true)
     if (!(await page.locator('mat-dialog-container').first().waitFor({ timeout: NOVEDADES }).then(() => true, () => false))) return
   }
@@ -323,16 +347,20 @@ async function elegir(page: Page, p: PedidoFlow): Promise<number> {
       while (e.parentElement && !new RegExp(palabra, 'i').test(e.innerText)) e = e.parentElement
       return e.innerText
     }, PALABRA_CREDITOS.source)
+  let estable = false
   let costo = creditosDe(await panel())
   for (let i = 0; i < 10; i++) {
     await page.waitForTimeout(500)
     const otro = creditosDe(await panel())
-    if (i && otro === costo) break
+    if (i && otro !== null && otro === costo) {
+      estable = true
+      break
+    }
     costo = otro
   }
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
-  if (costo === null) throw new Error('Flow no dijo cuánto cuesta. No se generó nada.')
+  if (!estable || costo === null) throw new Error('Flow no dijo cuánto cuesta. No se generó nada.')
   return costo
 }
 
@@ -374,13 +402,18 @@ export function mirarEnvios(page: Page) {
 async function subir(page: Page, hueco: Locator, ruta: string): Promise<boolean> {
   // Desde antes de poner el archivo: la subida sale al ponerlo, y una petición que ya iba en camino no contaría.
   const envios = mirarEnvios(page)
-  const panel = page.locator('.cdk-overlay-pane').filter({ has: page.locator('mat-icon:text-is("upload")') }).last()
   const ext = extname(ruta).toLowerCase()
   const nombre = `lafabrica-${randomBytes(4).toString('hex')}${ext}`
-  const item = panel.locator('button[role=option]').filter({ hasText: nombre })
+  // El panel suele ser un `.cdk-overlay-pane`, pero Flow lo ha cambiado de contenedor: si ahí no aparece, valen el
+  // último botón de subir y la lista de toda la página (el nombre del archivo es único).
+  let item = page.locator('[role=option]').filter({ hasText: nombre })
+  let visto = false
   try {
     await hueco.click({ timeout: 10_000 })
-    const [selector] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), panel.locator('button:has(mat-icon:text-is("upload"))').click({ timeout: 10_000 })])
+    const flotante = page.locator('.cdk-overlay-pane').filter({ has: page.locator('mat-icon:text-is("upload")') }).last()
+    const panel = (await flotante.waitFor({ timeout: 5000 }).then(() => true, () => false)) ? flotante : page.locator('body')
+    item = panel.locator('[role=option]').filter({ hasText: nombre })
+    const [selector] = await Promise.all([page.waitForEvent('filechooser', { timeout: 15_000 }), panel.locator('button:has(mat-icon:text-is("upload"))').last().click({ timeout: 10_000 })])
     await selector.setFiles({ name: nombre, mimeType: ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', buffer: readFileSync(ruta) })
     await page.locator('mat-dialog-container button').last().click({ timeout: 3000 }).catch(() => {})
     // Elegirla mientras sube la deja marcada sin entrar al compositor. Subiendo, su renglón lleva una rueda (antes, una
@@ -392,11 +425,22 @@ async function subir(page: Page, hueco: Locator, ruta: string): Promise<boolean>
     const yaSubio = item.filter({ hasNot: page.locator('[role=progressbar], img:not([src^="https://"])') }).first()
     const desde = Date.now()
     while (!(await yaSubio.count())) {
+      const hay = (await item.count()) > 0
+      // Estaba en la lista y ya no: Flow la quitó (abajo se dice por qué).
+      if (visto && !hay) break
+      visto ||= hay
       if (envios.quieta() > SUBIDA_QUIETA || Date.now() - desde > SUBIDA_MAXIMA) break
       await page.waitForTimeout(1000)
     }
   } finally {
     envios.soltar()
+  }
+  // La imagen que Flow no acepta (piel, una cara conocida, un menor) sale en la lista mientras sube y desaparece al
+  // acabar, con un aviso que dura poco: se dice eso en vez de culpar a la conexión y reintentar en vano.
+  if (visto) {
+    await page.waitForTimeout(1500)
+    if (!(await item.first().isVisible().catch(() => false)))
+      throw new Error(`Google Flow no aceptó la foto ${ruta}: la subió y la quitó de su lista${(await avisos(page)) || ', sin decir por qué. Suele pasar con mucha piel, caras conocidas y menores'}. Cambia la foto por otra. No se gastó nada.`)
   }
   return item.first().click({ timeout: 10_000 }).then(() => true, () => false)
 }
@@ -435,13 +479,14 @@ const textoDe = (tarjeta: Locator) => tarjeta.evaluate((d) => (d as HTMLElement)
  * Espera a que salga la tarjeta del pedido (cambia la primera del proyecto). Mientras la página siga mandando algo, el
  * pedido aún va de camino, así que no se da por perdido hasta `APARECE_MAXIMO`. `false` si no salió. `pedir` lo manda:
  * se mira la red desde antes, porque el pedido sale al pulsar la flecha y una petición que ya iba en camino no contaría.
+ * Una tarjeta de `anteriores` no es la del pedido aunque cambie: Flow carga tarde sus miniaturas, y se bajaba la de antes.
  */
-async function aparece(page: Page, tarjeta: Locator, antes: string, pedir: () => Promise<void>): Promise<boolean> {
+export async function aparece(page: Page, tarjeta: Locator, antes: string, anteriores: string[], pedir: () => Promise<void>): Promise<boolean> {
   const envios = mirarEnvios(page)
   try {
     await pedir()
     const desde = Date.now()
-    while ((await firmaDe(tarjeta)) === antes) {
+    while ((await firmaDe(tarjeta)) === antes || esAnterior((await tarjetas(page))[0], anteriores)) {
       const pasado = Date.now() - desde
       if (pasado > APARECE_MAXIMO || (pasado > APARECE && envios.quieta() > APARECE)) return false
       await page.waitForTimeout(1000)
@@ -505,8 +550,10 @@ export async function esperar(page: Page, tarjeta: Locator, tipo: PedidoFlow['ti
         // descarga de flow-video-tile (sin verlo, cada video pagado se daba por rechazado y no se bajaba).
         // La que aún genera (`flow-pending-tile`) también trae `play_circle`: sin esto se bajaba antes de acabar.
         const pendiente = !!d.querySelector('flow-pending-tile')
-        const videoListo = !pendiente && (/play_(?:arrow|circle)\w*/.test(texto) || !!d.querySelector('flow-video-tile .download-button, flow-video-tile video'))
-        return { avanza: /\d+\s*%/.test(texto), lista: !/\d+\s*%/.test(texto) && (video ? videoListo : !!img?.complete && img.naturalWidth > 0), texto }
+        const videoListo = /play_(?:arrow|circle)\w*/.test(texto) || !!d.querySelector('flow-video-tile .download-button, flow-video-tile video')
+        // Mientras termina, Flow ya enseña una vista previa borrosa (`data:`), que también tiene tamaño.
+        const imagenLista = !!img?.complete && img.naturalWidth > 0 && !img.src.startsWith('data:')
+        return { avanza: /\d+\s*%/.test(texto), lista: !pendiente && !/\d+\s*%/.test(texto) && (video ? videoListo : imagenLista), texto }
       }, tipo === 'video')
       .catch(() => ({ avanza: false, lista: false, texto: '' }))
     if (e.lista) return
@@ -565,7 +612,7 @@ export async function bajar(page: Page, tarjeta: Locator, carpeta: string): Prom
     const fondo = page.locator('flow-mobile-long-press-menu .backdrop')
     if (typeof fondo?.count === 'function' && (await fondo.count().catch(() => 0))) await fondo.first().click({ force: true, timeout: 2000 }).catch(() => {})
     await tarjeta.click({ button: 'right', timeout: 15_000 })
-    await page.getByRole('menuitem').filter({ has: page.locator('mat-icon:text-is("download")') }).first().click({ timeout: 10_000 })
+    await page.getByRole('menuitem').filter({ has: page.locator('mat-icon:text-is("download")') }).or(page.getByRole('menuitem', { name: /^(download|descargar)$/i })).first().click({ timeout: 10_000 })
     const d = await descarga
     const ruta = join(carpeta, basename(d.suggestedFilename()) || 'descarga')
     await d.saveAs(ruta)
@@ -624,21 +671,39 @@ export async function generarEnFlow(b: Browser, page: Page, proyecto: string | u
   // compositor (el clic en la caja del prompt fallaba). Entrar al proyecto recarga la página y lo cierra.
   const saldoAntes = p.tipo === 'video' ? await saldoEnFlow(page).catch(() => null) : null
   alAvanzar?.('configurar')
-  // Hasta pulsar la flecha no se gasta nada: un corte de la red hasta ahí se puede reintentar (`SinConexion`).
-  const creditos = await prepararEnFlow(page, proyecto, p, alEntrar).catch((e: unknown) => {
+  // Hasta pulsar la flecha no se gasta nada. Si la página se atasca al prepararlo (un panel que no abre, una subida que
+  // no arranca), se entra otra vez al proyecto, que la recarga, y se prepara de nuevo, una sola vez; si vuelve a fallar
+  // así, o se corta la red, se puede reintentar (`SinConexion`).
+  const sinPedir = (e: unknown): never => {
     throw esDeRed(e) ? new SinConexion(`La conexión con Flow falló antes de pedirlo (${primeraLinea(e)}). No se gastó nada.`) : e
-  })
+  }
+  let suyo = proyecto
+  const preparar = () =>
+    prepararEnFlow(page, suyo, p, (entro) => {
+      suyo = entro
+      alEntrar(entro)
+    })
+  const creditos = await preparar()
+    .catch((e: unknown) => {
+      if (!(e instanceof Error && e.name === 'TimeoutError')) throw e
+      return preparar()
+    })
+    .catch(sinPedir)
   // Después de preparar: cada imagen subida también es una tarjeta del proyecto, y se queda en su «100 %» un momento
   // más. Se espera a que acabe: si cambia después, parecería la tarjeta del pedido.
   await page.waitForFunction(() => !/\d+\s*%/.test(document.querySelector<HTMLElement>('flow-tile-container')?.innerText ?? ''), null, { timeout: 15_000 }).catch(() => {})
+  // Con su miniatura ya cargada: su identidad sale de ella.
+  await page.waitForFunction(() => {
+    const img = document.querySelector<HTMLImageElement>('flow-tile-container img')
+    return !img || (img.naturalWidth > 0 && !img.src.startsWith('data:'))
+  }, null, { timeout: 10_000 }).catch(() => {})
+  const anteriores = (await tarjetas(page)).map((t) => t.clave).filter(Boolean)
   const tarjeta = page.locator('flow-tile-container').first()
   const hay = (await tarjeta.count()) > 0
   const antes = hay ? await firmaDe(tarjeta) : ''
   const antesTexto = hay ? await textoDe(tarjeta) : ''
-  const salio = await aparece(page, tarjeta, antes, async () => {
-    await page.locator('.base-prompt-box [role=textbox]').first().click({ timeout: 10_000 })
-    await page.keyboard.insertText(p.prompt.split(/\s+/).join(' '))
-    await page.waitForTimeout(500)
+  const salio = await aparece(page, tarjeta, antes, anteriores, async () => {
+    await escribir(page, p.prompt).catch(sinPedir)
     await icono(page, 'arrow_forward').last().click({ timeout: 10_000 })
     alAvanzar?.('generar')
   })
@@ -658,14 +723,53 @@ export async function generarEnFlow(b: Browser, page: Page, proyecto: string | u
     throw new Rechazado(e.message, e.aviso, gastoDeRechazo(saldoAntes, despues), despues)
   }
   alAvanzar?.('descargar')
-  // Ya está pagado: si la descarga no arranca, se intenta otra vez antes de rendirse (pedirlo de nuevo lo pagaría dos veces).
+  // La tarjeta se busca por su identidad: si entra otra al proyecto o se recarga, deja de ser la primera.
+  const hecha = recienCreada(await tarjetas(page), p.tipo === 'video', anteriores)
+  const archivo = await bajarLoHecho(page, p.tipo, async () => {
+    const ahora = await tarjetas(page)
+    const suya = ahora.find((t) => hecha && t.clave === hecha)
+    if (!suya && esAnterior(ahora[0], anteriores)) throw new Error('Lo generado no sale en la galería de Flow.')
+    return bajar(page, page.locator('flow-tile-container').nth(suya?.indice ?? 0), carpeta)
+  }, async () => {
+    await ir(page, page.url()).catch(() => {})
+    await tarjeta.waitFor({ timeout: 20_000 }).catch(() => {})
+  })
+  return { creditos, archivo }
+}
+
+/**
+ * Escribe el pedido en el compositor, en lugar de lo que tuviera (lo de un intento que no salió se quedaba delante), y
+ * comprueba que quedó tal cual antes de gastar nada.
+ */
+export async function escribir(page: Page, prompt: string) {
+  const texto = prompt.trim().replace(/\s+/g, ' ')
+  const caja = page.locator('.base-prompt-box [role=textbox]').first()
+  await caja.click({ timeout: 10_000 })
+  await caja.press('ControlOrMeta+A')
+  await page.keyboard.insertText(texto)
+  await page.waitForTimeout(500)
+  const escrito = await caja.evaluate((d) => (d instanceof HTMLTextAreaElement || d instanceof HTMLInputElement ? d.value : (d as HTMLElement).innerText))
+  if (escrito.replace(/[\u200b\ufeff]/g, '').trim().replace(/\s+/g, ' ') !== texto) throw new Error('El texto no quedó bien escrito en Flow. No se generó nada.')
+}
+
+/**
+ * Baja lo ya hecho con `bajarUna`, insistiendo: pedirlo de nuevo lo pagaría dos veces. Una imagen (gratis) se intenta
+ * tres veces. Un video se sigue intentando `ENLACE_MAXIMO` desde el primer fallo, con `ENTRE_BAJADAS` entre intentos y
+ * recargando el proyecto (`recargar`), porque Google puede tardar en dar su enlace. Si no baja, lo dice: queda en Flow.
+ */
+export async function bajarLoHecho(page: Pick<Page, 'keyboard' | 'waitForTimeout'>, tipo: PedidoFlow['tipo'], bajarUna: () => Promise<string>, recargar: () => Promise<void>): Promise<string> {
+  let primerFallo = 0
   for (let intento = 1; ; intento++) {
     try {
-      return { creditos, archivo: await bajar(page, tarjeta, carpeta) }
+      return await bajarUna()
     } catch (e) {
-      if (intento >= 3) throw new Error(`${primeraLinea(e)} Ya se hizo${p.tipo === 'video' ? ' (y se pagó)' : ''} en el proyecto de Flow de La Fábrica: no lo pidas otra vez; el usuario lo baja en Opciones → Google Flow → Abrir Flow.`)
+      primerFallo ||= Date.now()
+      const rendirse = tipo === 'video' ? Date.now() - primerFallo >= ENLACE_MAXIMO : intento >= 3
+      if (rendirse) throw new Error(`${primeraLinea(e)} Ya se hizo${tipo === 'video' ? ' (y se pagó)' : ''} en el proyecto de Flow de La Fábrica: no lo pidas otra vez; el usuario lo baja en Opciones → Google Flow → Abrir Flow.`)
       await page.keyboard.press('Escape').catch(() => {})
-      await page.waitForTimeout(5000 * intento)
+      // El primer fallo puede ser del menú: se reintenta pronto. Los siguientes, de Google, que tarda en dar el enlace.
+      await page.waitForTimeout(intento === 1 ? 5000 : tipo === 'video' ? ENTRE_BAJADAS : 10_000)
+      if (intento > 1) await recargar()
     }
   }
 }
