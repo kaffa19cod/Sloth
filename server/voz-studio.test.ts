@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { test } from 'node:test'
+import { before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { wavDePcm } from '../shared/voz.ts'
 import { chromiumDelSistema } from './chromium.ts'
 import { ejecutarStudio } from './voz/index.ts'
 
 const exe = chromiumDelSistema(false)
+// La primera vez que se abre el navegador en una máquina recién creada (GitHub) tarda hasta 50 s: aquí, y no a cuenta del límite de una prueba.
+if (exe) before(() => chromium.launch({ executablePath: exe, headless: true }).then((b) => b.close()))
 
 // AI Studio de mentira: el botón de generar, en inglés o en español, y la voz por la petición de siempre o por otra.
 for (const [boton, peticion] of [['Run', '/MakerSuiteService/GenerateContent'], ['Ejecutar', '/MakerSuiteService/GenerateContent'], ['Ejecutar', '/OtraPeticion']])

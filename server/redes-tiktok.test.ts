@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { before, test } from 'node:test'
 import { chromium } from 'playwright-core'
 import { chromiumDelSistema } from './chromium.ts'
 import { buscar } from './redes/tiktok.ts'
@@ -19,6 +19,8 @@ function fila(texto: string, etiqueta: string) {
 }
 
 const exe = chromiumDelSistema(false)
+// La primera vez que se abre el navegador en una máquina recién creada (GitHub) tarda hasta 50 s: aquí, y no a cuenta del límite de una prueba.
+if (exe) before(() => chromium.launch({ executablePath: exe, headless: true }).then((b) => b.close()))
 test('buscar: encuentra la fila con su hora aunque TikTok le meta la zona y la privacidad', { skip: exe ? false : 'no hay Chromium en esta máquina', timeout: 60_000 }, async () => {
   const b = await chromium.launch({ executablePath: exe, headless: true })
   try {
