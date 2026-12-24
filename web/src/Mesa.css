@@ -1,0 +1,202 @@
+/*
+ * La mesa, sus ventanas y la barra de abajo (`Mesa.tsx`, `Dock.tsx`), para los temas que las llevan. Usa las variables de
+ * siempre y dos suyas, que pone el tema: `--mesa` (el fondo) y `--mesa-fuerte` (el botón de Crear). La ventana es `.main`,
+ * sin `z-index` ni `translate`: con uno, sus diálogos quedarían dentro de ella y debajo de la barra de abajo.
+ */
+.app.con-mesa { --alto-cabecera: 64px; --alto-dock: 104px; --lado: 26px; --ancho-ventana: 1400px; position: relative; display: block; overflow: hidden; background: var(--mesa); }
+
+/* Los montones */
+.mesa { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--alto-cabecera) + 2vh) 40px calc(var(--alto-dock) + 24px); display: flex; flex-direction: column; justify-content: safe center; }
+.mesa-titulo { text-align: center; }
+.mesa-titulo h1 { margin: 0; font-size: clamp(32px, 4vw, 54px); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
+.mesa-titulo p { margin: 10px 0 0; font-size: 18px; color: var(--sobre-mesa); }
+.montones { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 46px; max-width: 1360px; margin: clamp(26px, 5vh, 54px) auto 0; }
+.monton { display: grid; align-content: start; justify-items: center; width: 196px; text-align: center; text-decoration: none; color: var(--text); border-radius: 18px; }
+.monton-pila { position: relative; width: 168px; height: 262px; margin-bottom: 22px; }
+.monton-pila .portada { position: absolute; inset: 0; border: 5px solid var(--bg); border-radius: 16px; box-shadow: 0 5px 16px var(--sombra); }
+.monton-pila .portada:nth-last-child(3) { transform: rotate(-8deg) translate(-9px, 4px); }
+.monton-pila .portada:nth-last-child(2) { transform: rotate(6deg) translate(9px, 3px); }
+.monton-pila .portada:nth-last-child(1) { transform: rotate(-1.5deg); }
+.monton:is(:hover, :focus-visible) .portada:nth-last-child(3) { transform: rotate(-17deg) translate(-44px, 0); }
+.monton:is(:hover, :focus-visible) .portada:nth-last-child(2) { transform: rotate(15deg) translate(44px, 0); }
+.monton:is(:hover, :focus-visible) .portada:nth-last-child(1) { transform: translateY(-14px); }
+.monton strong { font-size: 19px; font-weight: 600; }
+.monton-cuenta { margin-top: 3px; font-size: 15px; color: var(--sobre-mesa); }
+.monton.vacio .portada { border: 2px dashed color-mix(in srgb, var(--text) 32%, transparent); background: none; box-shadow: none; color: color-mix(in srgb, var(--text) 55%, transparent); }
+.portada { display: grid; place-items: center; overflow: hidden; background: var(--panel-2); color: var(--amber); font-size: 44px; }
+.portada > img:not(.icon-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portada > .icon-trazo, .portada > .icon-img { width: 46px; height: 46px; }
+/* Detrás de una ventana, la mesa se apaga. Sin filtros: un velo encima cuesta mucho menos de pintar. */
+.ventana-velo { position: absolute; inset: 0; background: var(--velo-mesa); }
+@media (max-height: 760px) {
+  .monton-pila { width: 136px; height: 212px; margin-bottom: 16px; }
+  .monton { width: 170px; }
+}
+
+/* La cabecera */
+.mesa-cabecera { position: absolute; top: 0; left: 0; right: 0; height: var(--alto-cabecera); display: flex; align-items: center; gap: 8px; padding: 0 22px 6px; pointer-events: none; }
+.mesa-cabecera > * { pointer-events: auto; }
+.mesa-cabecera .brand { padding: 0; font-size: 18px; color: var(--text); text-decoration: none; }
+.mesa-cabecera .brand img { width: 32px; height: 32px; }
+.mesa-beta { padding: 2px 9px; border-radius: 99px; background: var(--mesa-fuerte); color: var(--sobre-ambar); font-size: 12px; font-style: normal; font-weight: 600; }
+.mesa-pildora { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 500; text-decoration: none; transition: background 0.15s; }
+.mesa-pildora:hover { background: var(--panel-2); }
+.mesa-pildora .ico { width: 19px; height: 19px; }
+.mesa-pildora.solo { padding: 0 11px; }
+.mesa-pildora em { position: absolute; top: -5px; right: -5px; }
+.mesa-pildora em, .dock-menu em { min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; background: var(--bad); color: var(--sobre-ambar); font-size: 12px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mesa-fallo { padding: 6px 12px; border-radius: 12px; background: var(--bg); color: var(--bad); font-size: 13px; }
+
+/* La ventana */
+.con-mesa > .main { display: block; }
+.con-mesa > .sin-ventana { position: static; }
+.con-mesa > .ventana {
+  position: absolute; top: var(--alto-cabecera); bottom: var(--alto-dock); left: max(var(--lado), (100% - var(--ancho-ventana)) / 2); right: max(var(--lado), (100% - var(--ancho-ventana)) / 2);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: var(--bg); box-shadow: 0 26px 70px var(--sombra);
+}
+/* Fuera de la esquina: dentro, taparía los botones que cada apartado tiene arriba a la derecha. */
+.ventana-cerrar { position: absolute; top: calc(var(--alto-cabecera) - 11px); right: calc(max(var(--lado), (100% - var(--ancho-ventana)) / 2) - 15px); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--bg); background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.ventana-cerrar:hover { background: var(--amber); }
+.ventana-cerrar .ico { width: 18px; height: 18px; }
+
+/* La barra de abajo */
+.dock { position: absolute; z-index: 25; left: 50%; bottom: 16px; translate: -50% 0; display: flex; gap: 4px; padding: 8px; border-radius: 22px; background: var(--bg); box-shadow: 0 12px 36px var(--sombra); }
+.dock-sitio { position: relative; }
+.dock-boton { display: grid; justify-items: center; gap: 4px; width: 86px; padding: 9px 0 7px; border-radius: 15px; color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; transition: transform 0.16s, background 0.16s; }
+.dock-boton .ico { width: 23px; height: 23px; }
+.dock-boton:hover { background: var(--panel-2); transform: translateY(-4px); }
+.dock-boton.on { background: var(--mesa-elegido); font-weight: 600; }
+.dock-boton.principal { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.dock-boton.principal:hover { background: var(--amber); }
+.dock-boton.principal.on { box-shadow: 0 0 0 3px var(--mesa-elegido); }
+.dock-punto { position: absolute; top: 6px; right: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+/* El menú de un botón, encima de él. El hueco de abajo es suyo, para que el ratón llegue sin que se cierre. */
+.dock-menu { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; padding-bottom: 16px; }
+.dock-menu::before { content: ''; position: absolute; inset: 0 0 16px; z-index: -1; border-radius: 20px; background: var(--bg); box-shadow: 0 18px 50px var(--sombra); }
+.dock-menu ul { width: 250px; margin: 0; padding: 8px; list-style: none; }
+.dock-menu:has(.dock-estilos) { display: flex; }
+.dock-menu li > * { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: 12px; color: var(--text); font-size: 15px; text-align: left; text-decoration: none; }
+.dock-menu li > :is(:hover, :focus-visible) { background: var(--panel-2); }
+.dock-menu li .ico { flex: none; width: 19px; height: 19px; color: var(--amber); }
+.dock-menu li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dock-menu em { background: var(--panel-2); color: var(--text); }
+.dock-menu em.falta { background: var(--bad); color: var(--sobre-ambar); }
+.dock-estilos { padding: 16px 18px 16px 10px; }
+.dock-estilos > strong { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.dock-estilos > div { display: flex; align-items: flex-start; gap: 10px; }
+.dock-estilos button { width: 84px; font-size: 13px; line-height: 1.3; text-align: center; }
+.dock-estilos .portada { width: 84px; aspect-ratio: 9 / 14; margin-bottom: 6px; border-radius: 11px; font-size: 26px; }
+.dock-estilos .portada > .icon-trazo { width: 28px; height: 28px; }
+.dock-estilos button:hover .portada { box-shadow: 0 0 0 3px var(--amber); }
+.con-mesa :is(.monton, .dock-boton, .mesa-pildora, .ventana-cerrar, .dock-estilos button, .ficha, .marcha-vistas a, .mesa-cabecera .brand):focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+/* La lista de chats: la barra lateral de los demás temas, en un cajón que sale por la izquierda. Sus destinos están abajo. */
+.con-mesa > .sidebar { position: absolute; z-index: 45; top: 12px; bottom: 12px; left: 12px; width: min(348px, calc(100% - 24px)); border: 0; border-radius: 22px; padding-top: 6px; box-shadow: 0 26px 70px var(--sombra); }
+.con-mesa:not(.con-cajon) > .sidebar { visibility: hidden; transform: translateX(calc(-100% - 30px)); }
+.con-mesa .sidebar :is(.barra-destinos, .barra-nuevo, .brand) { display: none; }
+.con-mesa .brand-fila { justify-content: space-between; min-height: 44px; margin-bottom: 4px; }
+.con-mesa .brand-fila::before { content: 'Tus chats'; flex: 1; padding-left: 9px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.con-mesa .barra-velo { display: block; position: absolute; inset: 0; z-index: 44; background: var(--velo-mesa); }
+.con-mesa .select-bar { left: 376px; }
+
+/* Crear: el estilo a un lado, con su portada grande, y lo que quieres contar al otro. En una columna, como en los demás. */
+@media (min-width: 1040px) {
+  .con-mesa .new-session:not(.viendo-estilo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: center; padding: 28px 40px; overflow-y: auto; }
+  .con-mesa .new-session:not(.viendo-estilo) .new-top { align-self: stretch; justify-content: center; }
+  .con-mesa .new-session:not(.viendo-estilo) .new-bottom { max-width: none; }
+  .con-mesa .new-session:not(.viendo-estilo) .cards-carrusel { height: min(480px, 54vh); }
+  .con-mesa .new-bottom > .composer { min-height: min(300px, 34vh); }
+}
+/* En una ventana angosta va todo en una columna que se desplaza: antes, el compositor pisaba los estilos. */
+@media (max-width: 1039px) {
+  .con-mesa .new-session:not(.viendo-estilo) { overflow-y: auto; padding: 24px 20px; }
+  .con-mesa .new-session:not(.viendo-estilo) .new-top { flex: none; }
+  .con-mesa .new-session:not(.viendo-estilo) .cards-carrusel { height: 290px; }
+}
+.con-mesa .new-bottom > .new-head { height: auto; margin-bottom: 6px; padding: 0 2px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.con-mesa .new-bottom > .new-head h1 { font-size: 30px; font-weight: 700; }
+.con-mesa .new-bottom > .composer { border-width: 2px; background: var(--bg); }
+.con-mesa .new-bottom > .composer:focus-within { border-color: var(--amber); }
+/* De los carteles de los lados se ve su portada o su icono; su texto, a medias y transparente, estorbaba. */
+.con-mesa .cards-carrusel .card:not(.active) .card-desc { visibility: hidden; }
+
+/* Estilos: cada uno con su portada, como en la mesa. */
+.con-mesa .catalogo-estilos { padding: 32px 36px 40px; }
+.con-mesa .catalogo-estilos-contenido { max-width: none; }
+.con-mesa .catalogo-estilos-cabecera { padding: 0; border: 0; border-radius: 0; background: none; }
+.con-mesa .catalogo-estilos-cabecera h1 { font-size: 33px; font-weight: 700; }
+.con-mesa .catalogo-estilos-lista { grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); gap: 18px; }
+.con-mesa .catalogo-estilos-card { grid-template-rows: auto auto 1fr auto; padding: 10px 10px 14px; border: 0; background: var(--panel); }
+.con-mesa .catalogo-estilos-card:hover { background: var(--panel-2); }
+.con-mesa .catalogo-estilos-card > .portada { aspect-ratio: 4 / 5; border-radius: 12px; }
+.con-mesa .catalogo-estilos-card > .portada img:not(.icon-img) { height: 100%; min-height: 0; }
+.con-mesa .catalogo-estilos-card > :not(.portada) { margin-inline: 6px; }
+.con-mesa .catalogo-estilos-identidad { position: absolute; }
+.con-mesa .catalogo-estilos-identidad > * { display: none; }
+.con-mesa .catalogo-estilos-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* En marcha */
+.marcha { flex: 1; min-height: 0; overflow-y: auto; padding: 32px 36px 40px; }
+.marcha-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.marcha-cabeza h1 { margin: 0; font-size: 33px; font-weight: 700; letter-spacing: -0.03em; }
+.marcha :is(.boton, .marcha-vistas a) { display: inline-flex; align-items: center; gap: 8px; }
+.marcha .boton .ico { width: 17px; height: 17px; }
+.marcha-vistas { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 26px; }
+.marcha-vistas a { min-height: 40px; padding: 0 14px; border-radius: 12px; background: var(--panel-2); color: var(--text); font-weight: 500; text-decoration: none; }
+.marcha-vistas a[aria-current] { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.marcha-vistas .cuantos { opacity: 0.75; font-variant-numeric: tabular-nums; }
+.marcha-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ficha { display: flex; gap: 15px; padding: 10px; border-radius: 18px; background: var(--panel); color: var(--text); text-decoration: none; content-visibility: auto; contain-intrinsic-size: auto 156px; }
+.ficha:hover { background: var(--panel-2); }
+.ficha .portada { flex: none; width: 84px; height: 132px; border-radius: 12px; font-size: 28px; }
+.ficha .portada > .icon-trazo { width: 30px; height: 30px; }
+.ficha-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px 4px 6px 0; }
+.ficha-texto strong { font-size: 16px; font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.ficha-estilo { color: var(--muted); font-size: 14px; }
+.ficha-estado { display: flex; align-items: center; gap: 9px; margin-top: auto; font-size: 14px; font-weight: 500; }
+.ficha.espera .ficha-estado { color: var(--bad); }
+.ficha.hecho .ficha-estado { color: var(--ok); }
+.ficha .avance-barra { flex: none; height: 6px; margin-top: 4px; }
+.marcha-mas { margin-top: 20px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .monton-pila .portada { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  /* Al abrirlo se ve ya: con la visibilidad en la transición, el campo de buscar o de renombrar no tomaba el cursor. */
+  .con-mesa > .sidebar { transition: transform 0.2s ease-out; }
+  .con-mesa:not(.con-cajon) > .sidebar { transition: transform 0.2s ease-out, visibility 0.2s; }
+  .con-mesa > .ventana { animation: ventana-entra 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
+  .dock-menu { animation: menu-entra 0.14s ease-out; }
+  @keyframes ventana-entra { from { opacity: 0; transform: translateY(46px) scale(0.98); } }
+  @keyframes menu-entra { from { opacity: 0; transform: translateY(8px); } }
+}
+
+@media (max-width: 760px) {
+  .app.con-mesa { --alto-cabecera: 58px; --alto-dock: 88px; --lado: 8px; }
+  .mesa { padding-inline: 12px; justify-content: flex-start; }
+  .mesa-titulo p { font-size: 16px; }
+  .montones { gap: 26px 10px; }
+  .monton { width: 46%; }
+  .monton-pila { width: 112px; height: 174px; margin-bottom: 16px; }
+  .monton strong { font-size: 17px; }
+  .mesa-cabecera { gap: 6px; padding: 0 10px; }
+  .mesa-cabecera .brand span, .mesa-pildora span { display: none; }
+  .mesa-pildora { padding: 0 11px; }
+  .ventana-cerrar { right: 2px; }
+  .dock { left: 8px; right: 8px; bottom: 8px; translate: none; gap: 0; padding: 5px; }
+  .dock-sitio { flex: 1; min-width: 0; position: static; }
+  .dock-sitio[data-id='mesa'] { display: none; }
+  .dock-boton { width: 100%; padding: 8px 0 6px; font-size: 12px; }
+  .dock-menu { left: 0; right: 0; translate: none; padding-bottom: 10px; }
+  .dock-menu::before { inset: 0 0 10px; }
+  .dock-menu ul { width: 100%; }
+  .dock-punto { display: none; }
+  .con-mesa .select-bar { left: 12px; right: 12px; }
+  .marcha { padding: 26px 16px 32px; }
+  .con-mesa .new-session:not(.viendo-estilo) { padding: 20px 14px; }
+  .con-mesa .catalogo-estilos { padding: 24px 14px 32px; }
+  .con-mesa .catalogo-estilos-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .con-mesa .catalogo-estilos-card p { display: none; }
+  /* El nombre del video antes que lo que costó y tardó. */
+  .con-mesa .session-head > .muted.small { display: none; }
+  .con-mesa .session-name { max-width: none; }
+}

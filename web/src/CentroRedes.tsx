@@ -9,6 +9,7 @@ import { Ritmos } from './Ritmos'
 import { MisVideos } from './MisVideos'
 import { Piloto } from './Piloto' // piloto
 import { Icono, type NombreIcono } from './Iconos'
+import { useDelTema } from './temas'
 import { APARTADOS_REDES, rutaRedes, type ApartadoRedes } from './redes-ruta'
 import './CentroRedes.css'
 
@@ -31,18 +32,20 @@ export function CentroRedes({ cards, sessions, apartado = 'produccion', onCrear,
   const [estilo, setEstilo] = useState<string>()
   const [conectando, setConectando] = useState(false)
   const estilos = cards.filter(c => c.etapas?.length)
+  const { mesa } = useDelTema()
   return <ConNavegadorRedes puede={apartado === 'cuentas' && conectando || apartado === 'publicaciones'}>
     <div className="centro-redes fondo-ramas">
       <CampoAscii variante="ramas" />
-      <header className="centro-redes-cabecera">
-        <div><h1>Redes</h1><p>Crea con tus agentes, revisa tus videos y programa su publicación.</p></div>
+      {/* Con mesa, Ideas se abre desde «Recursos» y es una ventana suya. */}
+      {!(mesa && apartado === 'ideas') && <><header className="centro-redes-cabecera">
+        <div><h1>{mesa ? 'Publicar' : 'Redes'}</h1><p>Crea con tus agentes, revisa tus videos y programa su publicación.</p></div>
         <a className="boton" href="#/opciones/agentes"><Icono de="cubo" /> Configurar agentes</a>
       </header>
       <nav className="centro-redes-nav" aria-label="Apartados de Redes">
-        {apartados.map((id) => <a key={id} data-apartado={id} href={rutaRedes(id)} aria-current={apartado === id ? 'page' : undefined}>
+        {apartados.filter((id) => !mesa || id !== 'ideas').map((id) => <a key={id} data-apartado={id} href={rutaRedes(id)} aria-current={apartado === id ? 'page' : undefined}>
           <Icono de={iconos[id]} />{APARTADOS_REDES[id]}
         </a>)}
-      </nav>
+      </nav></>}
       <div className="centro-redes-contenido" ref={contenidoRef}>
         {apartado === 'produccion' && <>
           <section className="redes-flujo">

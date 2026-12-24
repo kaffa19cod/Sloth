@@ -6,6 +6,8 @@ import { Icon } from './Composer'
 import { archivarEstilo, ImportarEstilo } from './Estilos'
 import { Icono } from './Iconos'
 import { filtrarBarra } from './menu-estilos'
+import { Portada, usePortadas } from './Mesa' // mesa
+import { useDelTema } from './temas'
 import './CatalogoEstilos.css'
 
 export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
@@ -15,6 +17,9 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
 }) {
   const [consulta, setConsulta] = useState('')
   const [fallo, setFallo] = useState('')
+  // mesa: cada estilo enseña la portada de su último video.
+  const { mesa } = useDelTema()
+  const { deCard } = usePortadas(cards, null, mesa)
   const estilos = filtrarBarra(
     cards.filter((card) => card.id !== NUEVO_ESTILO && !card.archivado && !!card.etapas?.length)
       .map((card) => ({ id: card.id, titulo: card.title, skill: card.skill, card })),
@@ -45,6 +50,7 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
       {fallo && <p className="bad small" role="alert">{fallo}</p>}
       <ul className="catalogo-estilos-lista">
         {estilos.map(({ card }) => <li key={card.id} className="catalogo-estilos-card">
+          {mesa && <Portada src={deCard(card)} icono={card.icon} />}
           <div className="catalogo-estilos-identidad">
             <span className="catalogo-estilos-icono" aria-hidden="true"><Icon icon={card.icon ?? 'claqueta'} /></span>
             {card.version && <span className="estilo-version">v{card.version}</span>}

@@ -41,7 +41,7 @@ let pidiendo: Promise<VideosDeTodos> | null = null
 let moviendose: (() => void) | null = null
 
 /** La portada pequeña de un video (su primer cuadro, `server/miniaturas.ts`). */
-const portadaDe = (v: Pick<VideoHecho, 'src'>) => `${v.src}&cuadro`
+export const portadaDe = (v: Pick<VideoHecho, 'src'>) => `${v.src}&cuadro`
 
 function pedirVideos(nueva: boolean): Promise<VideosDeTodos> {
   // Tras un cambio (un video borrado), la que ya iba en camino puede traer la lista de antes: se pide otra detrás.
@@ -50,6 +50,39 @@ function pedirVideos(nueva: boolean): Promise<VideosDeTodos> {
     .then((r) => (ultima = r))
     .finally(() => (pidiendo = null))
   return pidiendo
+}
+
+/**
+ * Todos los videos terminados, para «Mis videos» y la mesa (`Mesa.tsx`). Se vuelven a pedir cuando un hilo de un estilo empieza
+ * o acaba un turno (puede haber un video nuevo) y cuando cambia algo en redes. Lo que llega junto (una acción de redes y su
+ * aviso por el WebSocket) se pide una sola vez. Con `activo` en falso (la mesa detrás de una ventana), se queda como estaba.
+ */
+export function useVideosDeTodos(cards: Card[], sessions: SessionMeta[], activo = true) {
+  const [todos, setTodos] = useState<VideosDeTodos | null>(ultima)
+  const [error, setError] = useState('')
+  const [vuelta, setVuelta] = useState(0)
+  const otraVuelta = () => setVuelta((n) => n + 1)
+  useEffect(() => {
+    addEventListener('lafabrica-redes', otraVuelta)
+    addEventListener('lafabrica-videos', otraVuelta)
+    return () => { removeEventListener('lafabrica-redes', otraVuelta); removeEventListener('lafabrica-videos', otraVuelta) }
+  }, [])
+  const estilos = cards.filter((c) => c.etapas?.length).map((c) => c.id)
+  const clave = estilos.join() + '|' + sessions.flatMap((s) => (estilos.includes(s.cardId) ? [s.id + s.updatedAt] : [])).join()
+  const primera = useRef(true)
+  useEffect(() => {
+    if (!activo) return
+    let vivo = true
+    // La primera vez, sin esperar; las siguientes (un turno que acaba, un cambio en redes), juntas en 300 ms.
+    const renovar = !primera.current
+    const t = setTimeout(() => pedirVideos(renovar).then((r) => vivo && (setTodos(r), setError('')), (e) => vivo && setError(e.message)), renovar ? 300 : 0)
+    primera.current = false
+    return () => {
+      vivo = false
+      clearTimeout(t)
+    }
+  }, [clave, vuelta, activo])
+  return { todos, error, otraVuelta }
 }
 
 /** Sin acentos ni mayúsculas, para buscar. */
@@ -76,8 +109,7 @@ export function cuando(t: number, ahora = Date.now()): string {
 type Forma = 'vertical' | 'horizontal'
 
 export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento }: { cards: Card[]; sessions: SessionMeta[]; estilo?: string; onEstilo(id?: string): void; refDesplazamiento?: RefObject<HTMLDivElement | null> }) {
-  const [todos, setTodos] = useState<VideosDeTodos | null>(ultima)
-  const [error, setError] = useState('')
+  const { todos, error, otraVuelta } = useVideosDeTodos(cards, sessions)
   // Lo que falló al tocar una marca de redes (reintentar, descartar), al bajar o al borrar.
   const [fallo, setFallo] = useState('')
   // Lo que acaba de pasar: «2 videos en Descargas».
@@ -99,31 +131,6 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   const [programacion, setProgramacion] = useState<'falta' | 'hecho' | null>(null)
   const buscador = useRef<HTMLInputElement>(null)
   const rejilla = useRef<HTMLDivElement>(null)
-
-  // Se vuelve a pedir cuando un hilo de un estilo empieza o acaba un turno (puede haber un video nuevo) y cuando cambia algo
-  // en redes. Lo que llega junto (una acción de redes y su aviso por el WebSocket) se pide una sola vez.
-  const [vuelta, setVuelta] = useState(0)
-  const otraVuelta = () => setVuelta((n) => n + 1)
-  useEffect(() => {
-    addEventListener('lafabrica-redes', otraVuelta)
-    addEventListener('lafabrica-videos', otraVuelta)
-    return () => { removeEventListener('lafabrica-redes', otraVuelta); removeEventListener('lafabrica-videos', otraVuelta) }
-  }, [])
-  const estilos = cards.filter((c) => c.etapas?.length).map((c) => c.id)
-  const clave = estilos.join() + '|' + sessions.flatMap((s) => (estilos.includes(s.cardId) ? [s.id + s.updatedAt] : [])).join()
-  const primera = useRef(true)
-  useEffect(() => {
-    let vivo = true
-    // La primera vez, sin esperar; las siguientes (un turno que acaba, un cambio en redes), juntas en 300 ms.
-    const renovar = !primera.current
-    const t = setTimeout(() => pedirVideos(renovar).then((r) => vivo && (setTodos(r), setError('')), (e) => vivo && setError(e.message)), renovar ? 300 : 0)
-    primera.current = false
-    return () => {
-      vivo = false
-      clearTimeout(t)
-    }
-  }, [clave, vuelta])
-
 
   // `/` (o Ctrl+F) busca desde cualquier sitio de la página, si no escribes en otro campo.
   useEffect(() => {

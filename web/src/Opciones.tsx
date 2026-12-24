@@ -54,7 +54,7 @@ export function Opciones({ onDone, seccion, apartado, avisosEstilos, onAvisosEst
   )
 }
 
-const SECCIONES = [
+export const SECCIONES = [
   ['redes', 'Redes', 'compartir'], ['canales', 'Canales', 'video'], ['agentes', 'Agentes de IA', 'cubo'], ['creacion', 'Voz e imágenes', 'imagen'],
   ['perfil', 'Perfil y avisos', 'campana'], ['equipo', 'Equipo', 'pulso'], ['dispositivos', 'Otros dispositivos', 'movil'],
   VENTA ? ['apoyo', COBRAR ? 'Apoyo' : 'Cuenta', 'estrella'] : ['integraciones', 'Integraciones', 'globo']

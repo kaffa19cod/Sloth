@@ -18,6 +18,7 @@ import { CampoAscii } from './CampoAscii'
 import { Icon, type Draft } from './Composer'
 import { abrirPublicacion, Comunidad } from './Comunidad' // comunidad
 import { useDesplazando } from './desplazando'
+import { CabeceraMesa, Dock } from './Dock' // mesa
 import { AvisoEquipo } from './Equipo' // tu equipo
 import { EstiloCambio } from './EstiloCambio'
 import { AvisoDeRevision, pedirRevisados, RevisadosEnMenu } from './EstiloRevisado' // el estilo que se revisó y no se aprobó
@@ -30,6 +31,7 @@ import { NewSession, useStored } from './HiloNuevo'
 import { Icono } from './Iconos'
 import { textoAHtml } from './markdown'
 import { cuando, FilaHilo, LoteFila, Pie, SelectBar, SessionMenu, type AccionesFila } from './MenuHilo'
+import { EnMarcha, Mesa, vistaMarcha, type VistaMarcha } from './Mesa' // mesa
 import { MiPerfil } from './MiPerfil' // comunidad: «Mi perfil», su propia página
 import { MisVideos } from './MisVideos'
 import { useTransicionApartado } from './Movimiento'
@@ -38,6 +40,8 @@ import { PedirMejora } from './PedirMejora' // comunidad
 import { aProyecto, nombresDeProyectos, ProyectoFila, proyectosDe } from './Proyectos'
 import { avisarTanda, ConNavegadorRedes } from './Redes' // redes
 import { apartadoRedes, rutaRedes, type ApartadoRedes } from './redes-ruta'
+import { conMesa, useDelTema } from './temas'
+import { repartir } from './reparto' // mesa
 import { respuesta, SessionView } from './VistaHilo'
 import { RevisionYoutube } from './YoutubeProgramar'
 import './Barra.css'
@@ -53,6 +57,9 @@ const CentroRedes = lazy(() => import('./CentroRedes').then((m) => ({ default: m
 type View =
   | { kind: 'new'; cardId?: string }
   | { kind: 'draft'; id: string }
+  /** Con un tema de mesa (`temas.ts`), el inicio es la mesa, y sus montones abren «En marcha» (`Mesa.tsx`). */
+  | { kind: 'mesa' }
+  | { kind: 'marcha'; vista: VistaMarcha }
   | { kind: 'session'; id: string }
   | { kind: 'opciones'; seccion?: string; apartado?: string }
   | { kind: 'videos'; estilo?: string }
@@ -97,8 +104,13 @@ function readHash(): View {
   if (kind === 'imagenes') return { kind: 'imagenes', imagenId: id === 'editar' ? apartado : undefined }
   if (kind === 'comunidad' || kind === 'mejoras') return { kind: 'comunidad', ...(id === 'perfil' ? { perfil: true } : {}) } // comunidad (antes, Mejoras)
   if (kind === 'admin') return { kind: 'admin', pestana: esPestanaAdmin(id) ? id : undefined }
+  if (kind === 'marcha') return { kind: 'marcha', vista: vistaMarcha(id) } // mesa
+  if (!kind && conMesa()) return { kind: 'mesa' }
   return { kind: 'new', cardId: kind === 'new' ? id : undefined }
 }
+
+/** mesa: el botón del dock de cada vista (las que no dependen de su apartado). */
+const EN_DOCK: Partial<Record<View['kind'], string>> = { session: 'videos', marcha: 'videos', videos: 'videos', estilos: 'estilos', youtube: 'publicar', imagenes: 'recursos', modelos3d: 'recursos', comunidad: 'recursos', opciones: 'opciones', admin: 'opciones' }
 
 /** Fuera del componente: la misma función siempre, para que el Administrador memorizado no se vuelva a pintar. */
 const irAPestanaAdmin = (pestana: PestanaAdmin) => go({ kind: 'admin', pestana })
@@ -106,6 +118,10 @@ const irAPestanaAdmin = (pestana: PestanaAdmin) => go({ kind: 'admin', pestana }
 function go(view: View) {
   if (view.kind === 'estilos') {
     location.hash = '/estilos'
+    return
+  }
+  if (view.kind === 'marcha') {
+    location.hash = `/marcha/${view.vista}`
     return
   }
   if (view.kind === 'youtube') {
@@ -135,13 +151,21 @@ function go(view: View) {
               ? `/comunidad${view.perfil ? '/perfil' : ''}`
               : view.kind === 'admin'
               ? `/admin${view.pestana ? `/${view.pestana}` : ''}`
-              : view.cardId
+              : view.kind === 'new' && view.cardId
               ? `/new/${view.cardId}`
+              : view.kind === 'new' && conMesa()
+              ? '/new'
               : '/'
 }
+/** A dónde se vuelve al cerrar algo: la mesa o, sin ella, un hilo nuevo. */
+const alInicio = () => go(conMesa() ? { kind: 'mesa' } : { kind: 'new' })
 
 export function App() {
   const [view, setView] = useState<View>(readHash)
+  // mesa: la barra lateral sale como cajón (`cajon`), los apartados van en una ventana y abajo está el dock (`Mesa.tsx`).
+  const { mesa } = useDelTema()
+  const [cajon, setCajon] = useState(false)
+  useEffect(() => setView(readHash()), [mesa])
   const pagina = useRef<HTMLElement>(null)
   useTransicionApartado(pagina, view.kind === 'session' ? 'hilo' : JSON.stringify(view))
   const [cards, setCards] = useState<Card[]>([])
@@ -161,7 +185,9 @@ export function App() {
   // La barra lateral plegada en una columna de iconos (Ctrl+B, o sola en una ventana estrecha).
   const [plegado, setPlegado] = useStored<Plegado>('barraPlegada', {})
   const [avisosEstilos, setAvisosEstilos] = useStored('avisosCambiosEstilos', true)
-  const [plegada, plegar] = useBarraPlegada(plegado, setPlegado)
+  // Con mesa, plegarla es cerrar el cajón, y por dentro sus filas van siempre enteras.
+  const [cerrada, plegar] = useBarraPlegada(mesa ? { ancha: !cajon, estrecha: !cajon } : plegado, mesa ? () => setCajon(!cajon) : setPlegado)
+  const plegada = cerrada && !mesa
   const [showArchived, setShowArchived] = useState(false)
   // Con hilos seleccionados (aunque sea ninguno), un clic en un hilo lo marca en vez de abrirlo.
   const [selected, setSelected] = useState<Set<string> | null>(null)
@@ -184,7 +210,7 @@ export function App() {
 
   useEffect(() => {
     // En el celular la barra desplegada va encima de todo: al elegir algo se pliega sola, como en una app de teléfono.
-    const onHash = () => (setView(readHash()), matchMedia('(max-width: 760px)').matches && plegar(true))
+    const onHash = () => (setView(readHash()), (conMesa() || matchMedia('(max-width: 760px)').matches) && plegar(true))
     addEventListener('hashchange', onHash)
     return () => removeEventListener('hashchange', onHash)
   }, [])
@@ -367,7 +393,7 @@ export function App() {
 
   function dropDraft(id: string) {
     setDrafts(({ [id]: _, ...rest }) => rest)
-    if (view.kind === 'draft' && view.id === id) go({ kind: 'new' })
+    if (view.kind === 'draft' && view.id === id) alInicio()
   }
 
   // Los hilos de Ideas, los de «Nuevo modelo» y los que revisan un estilo son de una card que no sale en el inicio: les da su icono.
@@ -579,10 +605,29 @@ export function App() {
   const shownDrafts = Object.entries(drafts)
     .filter(([id, d]) => filled(d) && !(id === freshId && view.kind === 'new'))
     .sort(([, a], [, b]) => b.at - a.at)
+  // mesa: qué te espera y qué se hace, y qué botón del dock es el de esta vista.
+  const reparto = mesa ? repartir(sessions, cards, avances, finished) : undefined
+  const enVentana = mesa && view.kind !== 'mesa'
+  const enDock = view.kind === 'new' || view.kind === 'draft' ? 'crear' : view.kind === 'redes' ? (view.apartado === 'ideas' ? 'recursos' : 'publicar') : EN_DOCK[view.kind]
+  // Escape cierra la ventana, si no estás escribiendo ni hay otra cosa abierta que lo use.
+  useEffect(() => {
+    if (!mesa || (!enVentana && !cajon)) return
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[role="dialog"], dialog[open], .menu, .lightbox, .select-bar, .picker.open, .modal')) return
+      if (cajon) return plegar(true)
+      if (e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|VIDEO)$/.test(e.target.tagName))) return
+      if (view.kind !== 'session') alInicio()
+    }
+    addEventListener('keydown', tecla)
+    return () => removeEventListener('keydown', tecla)
+  }, [mesa, enVentana, cajon, view.kind])
 
   return (
-    <div className={`app${plegada ? ' plegada' : ''}`}>
-      <aside className="sidebar" aria-label="Barra lateral">
+    <div className={`app${plegada ? ' plegada' : ''}${mesa ? ` con-mesa${cajon ? ' con-cajon' : ''}` : ''}`}>
+      {reparto && (
+        <Mesa cards={cards} sessions={sessions} reparto={reparto} detras={enVentana} connected={connected} />
+      )}
+      <aside className="sidebar" aria-label={mesa ? 'Tus chats' : 'Barra lateral'} inert={mesa && !cajon}>
         {/* Plegada, cada botón es su icono y dice qué es al pasar el ratón; los textos se esconden en Barra.css. */}
         <div className="brand-fila">
           <button className="brand" onClick={newChat} title={plegada ? 'Nuevo chat' : undefined}>
@@ -776,33 +821,23 @@ export function App() {
             y={pickY}
             app={app}
             onClose={() => setSelected(null)}
-            onDeleted={(ids) => openId && ids.includes(openId) && go({ kind: 'new' })}
-          />
-        )}
-        {menu && (
-          <SessionMenu
-            {...menu}
-            app={app}
-            proyectos={nombresDeProyectos(sessions)}
-            onClose={() => setMenu(null)}
-            onSelect={() => {
-              if (!selected) setPickY(menu.y)
-              setSelected(new Set([...(selected ?? []), menu.session.id]))
-              setAnchor(menu.session.id)
-            }}
-            onDeleted={(id) => openId === id && go({ kind: 'new' })}
-            onRename={() => (plegar(false), setRenombrando(menu.session.id))}
+            onDeleted={(ids) => openId && ids.includes(openId) && alInicio()}
           />
         )}
         <Pie running={sessions.some((s) => s.running || !!s.background?.length)} connected={connected} enOpciones={view.kind === 'opciones'} fallo={falloEstado} plegada={plegada} onOpciones={() => go({ kind: 'opciones' })} />
       </aside>
 
-      <main className="main" ref={pagina}>
+      {enVentana && <div className="ventana-velo" aria-hidden onClick={alInicio} />}
+      {reparto && <CabeceraMesa reparto={reparto} trabajando={sessions.some((s) => s.running || !!s.background?.length)} connected={connected} fallo={falloEstado} onBuscar={buscar} onChats={() => plegar(false)} />}
+      <main className={mesa ? (enVentana ? 'main ventana' : 'main sin-ventana') : 'main'} ref={pagina}>
         <Bienvenida models={models} />
         <AvisoMacViejo />
         <AvisoVideos />
+        {reparto && view.kind === 'marcha' && (
+          <EnMarcha vista={view.vista} reparto={reparto} cards={cards} sessions={sessions} avances={avances} sinVer={finished} onMenu={accionesFila.menu} onChats={() => plegar(false)} />
+        )}
         {view.kind === 'opciones' && (
-          <Opciones seccion={view.seccion} apartado={view.apartado} avisosEstilos={avisosEstilos} onAvisosEstilos={setAvisosEstilos} cards={cards} onDone={() => go({ kind: 'new' })} />
+          <Opciones seccion={view.seccion} apartado={view.apartado} avisosEstilos={avisosEstilos} onAvisosEstilos={setAvisosEstilos} cards={cards} onDone={alInicio} />
         )}
         <Suspense fallback={<p className="vista-cargando" role="status">Abriendo apartado…</p>}>
         {view.kind === 'redes' && (
@@ -899,8 +934,31 @@ export function App() {
           />
         )}
       </main>
+      {/* Fuera de la barra: con mesa también se abre desde «En marcha», con el cajón cerrado. */}
+      {menu && (
+        <SessionMenu
+          {...menu}
+          app={app}
+          proyectos={nombresDeProyectos(sessions)}
+          onClose={() => setMenu(null)}
+          onSelect={() => {
+            if (!selected) setPickY(menu.y)
+            setSelected(new Set([...(selected ?? []), menu.session.id]))
+            setAnchor(menu.session.id)
+            if (mesa) plegar(false)
+          }}
+          onDeleted={(id) => openId === id && alInicio()}
+          onRename={() => (plegar(false), setRenombrando(menu.session.id))}
+        />
+      )}
+      {enVentana && <button className="ventana-cerrar" aria-label="Cerrar y volver a la mesa" title="Volver a la mesa" onClick={alInicio}><Icono de="cerrar" /></button>}
+      {reparto && (
+        <Dock activo={enDock} cards={cards} sessions={sessions} reparto={reparto} avisosComunidad={avisosComunidad} faltaEstilo={incompletos > 0} esCreador={esCreador}
+          borradores={shownDrafts.map(([id, d]) => ({ id, texto: d.text.trim().split('\n')[0] || 'Imagen' }))}
+          onNuevo={abrirChatDeEstilo} onChats={() => plegar(false)} />
+      )}
       {/* En el celular, con la barra desplegada encima: tocar fuera la pliega (Barra.css). */}
-      {!plegada && <div className="barra-velo" aria-hidden onClick={() => plegar(true)} />}
+      {!cerrada && <div className="barra-velo" aria-hidden onClick={() => plegar(true)} />}
       <GanasteRifa />
       <AvisoDeRevision />
       {avisosEstilos && <EstiloCambio cards={cards} activa={newCard?.id} pausado={view.kind === 'modelos3d' || (view.kind === 'session' && !!sessions.find((s) => s.id === view.id)?.modelo3d)} onDesactivar={() => setAvisosEstilos(false)} />}
