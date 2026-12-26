@@ -231,13 +231,15 @@ function ListaEscenas({ clips, elegida, vacio, onVer, onElegir }: { clips: Clip[
   if (!clips.length) return <p className="muted">{vacio}</p>
   // Un render sin escenas marcadas es una sola, de todo el video: no hay nada que elegir.
   if (clips.length === 1) return null
+  // Hay estilos que no marcan dónde acaba cada escena y llegan hasta el final del video: acaba donde empieza la siguiente.
+  const fin = (c: Clip) => Math.min(c.hasta, ...clips.map((x) => x.desde).filter((d) => d > c.desde))
   return (
     <ol className="escenas-lista">
       {clips.map((c) => (
         <li key={c.id} className={c.id === elegida ? 'elegida' : undefined}>
           <button className="escena-ver" title={c.title} onClick={() => onVer(c)}>
             <span className="escena-cuadro">{c.cuadro ?? c.marca}</span>
-            <span><strong>{c.nombre || `Escena ${c.marca}`}</strong><small>{reloj(c.desde)} a {reloj(c.hasta)}</small></span>
+            <span><strong>{c.nombre || `Escena ${c.marca}`}</strong><small>{reloj(c.desde)} a {reloj(fin(c))}</small></span>
           </button>
           <button className="boton" aria-pressed={c.id === elegida} onClick={() => onElegir(c)}>{c.id === elegida ? 'Elegida' : 'Cambiarla'}</button>
         </li>
