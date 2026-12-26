@@ -114,6 +114,16 @@ function cuenta(st: Stats, ruta: string, ahora: number): boolean {
   return false
 }
 
+/**
+ * Un MP4 con nombre de prueba (`mov-m1`, `toma-01`, `borrador-…`, `_crudo`): el agente revisa el movimiento con clips de
+ * 15 s y a veces los deja en `out/` junto al final. Solo con un número o una letra detrás: `prueba-3-secretos` es un video.
+ */
+const DE_PRUEBA = /^(_.*|borrador.*|(mov|toma|clip|tramo|parte|bloque|prueba|test)[-_]?([a-z]?\d+|[a-z]))\.mp4$/i
+const dePrueba = (ruta: string) => DE_PRUEBA.test(basename(ruta))
+
+/** Lo que da por hecha una etapa. La del video, sin contar las pruebas: con ellas parecía terminado antes del render. */
+const deEtapa = (folder: string, e: { nombre: string; listo: string }) => listos(folder, e.listo).filter(({ ruta }) => e.nombre !== 'Video' || !dePrueba(ruta))
+
 /** Lo que coincide con el glob y ya cuenta, con su `stat`. */
 function listos(folder: string, pattern: string): { ruta: string; st: Stats }[] {
   const ahora = Date.now()
@@ -233,17 +243,22 @@ function* cajas(b: Buffer): Generator<[string, Buffer]> {
 }
 
 /**
- * Los videos terminados de una carpeta: los de la etapa «Video», si está hecha. Los que empiezan por `_` son a medias.
+ * Los videos terminados de una carpeta: los de la etapa «Video», si está hecha. Las pruebas no cuentan, por
+ * su nombre (`dePrueba`) o porque duran 20 s o menos junto a otro que dura más de cuatro veces eso.
  * Un estilo hecho por alguien cuya etapa final se llama de otro modo («Render», «Video final») usa la última que muestra
  * un MP4: si no, sus videos no salían en «Mis videos» ni se podían poner en la comunidad.
  */
 export function terminados(card: Card, folder: string): Archivo[] {
   const etapas = card.etapas ?? []
   const delVideo = etapas.some((e) => e.nombre === 'Video') ? etapas.filter((e) => e.nombre === 'Video' && e.muestra) : etapas.filter((e) => /\.mp4\b/i.test(e.muestra ?? e.listo)).slice(-1)
-  return delVideo
+  const videos = delVideo
     .filter((e) => listos(folder, e.listo).length)
     .flatMap((e) => files(folder, e.muestra ?? e.listo))
-    .filter((a) => a.ruta.endsWith('.mp4') && !basename(a.ruta).startsWith('_'))
+    .filter((a) => a.ruta.endsWith('.mp4') && !dePrueba(a.ruta))
+  if (videos.length < 2) return videos
+  const segundos = videos.map((a) => formaDe(join(folder, a.ruta), a.t).segundos ?? 0)
+  const largo = Math.max(...segundos)
+  return videos.filter((_, i) => !segundos[i] || segundos[i] > 20 || segundos[i] * 4 >= largo)
 }
 
 /**
@@ -530,7 +545,7 @@ function rendersDe(etapas: Avance['etapas'], folder: string): Render[] {
 export function avanceCorto(meta: SessionMeta, card: Card): { avance: AvanceCorto; fresco?: number } {
   const folder = folderOf(meta)
   frescoHasta = Infinity
-  const etapas = (card.etapas ?? []).map((e) => ({ ...e, hecha: listos(folder, e.listo).length > 0 }))
+  const etapas = (card.etapas ?? []).map((e) => ({ ...e, hecha: deEtapa(folder, e).length > 0 }))
   const { current, saltada } = enCurso(etapas)
   const va = etapas[current]
   const avance: AvanceCorto = {
@@ -551,7 +566,7 @@ export function avanceCorto(meta: SessionMeta, card: Card): { avance: AvanceCort
  */
 export function queFalta(meta: SessionMeta, card: Card): string[] {
   const folder = folderOf(meta)
-  const etapas = (card.etapas ?? []).map((e) => ({ ...e, hecha: listos(folder, e.listo).length > 0 }))
+  const etapas = (card.etapas ?? []).map((e) => ({ ...e, hecha: deEtapa(folder, e).length > 0 }))
   const { current, saltada } = enCurso(etapas)
   if (current < 0 || etapas[current].espera) return []
   return etapas.filter((e, i) => i >= current && !e.hecha && !saltada(i)).map((e) => e.nombre)
@@ -693,7 +708,7 @@ export async function etapasApi(
     }
     const etapas = (card?.etapas ?? []).map((e) => {
       // El nacimiento y no la última edición: rehacer un archivo no mueve la etapa en el tiempo.
-      const born = listos(folder, e.listo).map(({ st }) => st.birthtimeMs)
+      const born = deEtapa(folder, e).map(({ st }) => st.birthtimeMs)
       return { ...e, hecha: born.length > 0, hechaEn: born.length ? Math.min(...born) : undefined, archivos: e.muestra ? files(folder, e.muestra) : [] }
     })
     const conEtapas = card?.etapas?.length ? card : undefined
