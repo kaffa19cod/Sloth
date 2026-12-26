@@ -13,7 +13,7 @@ import './ApartadosMesa.css'
 /**
  * La mesa: el inicio de los temas que la llevan (`mesa` en `temas.ts`, Escritorio). Los videos van en montones de portadas y
  * cada montón abre su apartado, que sale en una ventana encima (`App.tsx`). Todo sale de lo que ya sabe la app (hilos, avances y videos
- * terminados): la mesa no guarda nada propio. La barra de abajo y la cabecera van en `Dock.tsx`.
+ * terminados): la mesa no guarda nada propio. La navegación va en `Carpetas.tsx`.
  */
 
 let previas: Record<string, Previa> = {}

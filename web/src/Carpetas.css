@@ -1,0 +1,68 @@
+/*
+ * Las carpetas de la mesa (`Carpetas.tsx`): una fila de pestañas de cartulina, cada grupo de su color. La abierta y el canto
+ * de su ventana son la misma pieza; las demás asoman un poco más abajo, detrás de ella. Los colores los pone el tema.
+ */
+.con-mesa { --carpeta: var(--carpeta-papel); }
+.con-mesa :is(.carpeta), .con-mesa { &[data-carpeta='videos'] { --carpeta: var(--carpeta-videos); } &[data-carpeta='estilos'] { --carpeta: var(--carpeta-estilos); } &[data-carpeta='publicar'] { --carpeta: var(--carpeta-publicar); } &:is([data-carpeta='ideas'], [data-carpeta='imagenes'], [data-carpeta='modelos3d']) { --carpeta: var(--carpeta-recursos); } &[data-carpeta='comunidad'] { --carpeta: var(--carpeta-comunidad); } &:is([data-carpeta='chats'], [data-carpeta='opciones'], [data-carpeta='admin']) { --carpeta: var(--carpeta-papel); } &[data-carpeta='crear'] { --carpeta: var(--mesa-fuerte); } }
+
+.carpetas { position: absolute; z-index: 24; top: 0; left: max(var(--lado), (100% - var(--ancho-ventana)) / 2); right: max(var(--lado), (100% - var(--ancho-ventana)) / 2); height: var(--alto-cabecera); display: flex; align-items: flex-end; gap: 18px; padding: 0 24px 0 6px; }
+.carpetas-logo { align-self: center; flex: none; display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 18px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none; border-radius: 10px; }
+.carpetas-logo img { width: 34px; height: 34px; }
+.carpetas nav { flex: 1; min-width: 0; display: flex; align-items: flex-end; gap: 4px; overflow: auto hidden; scrollbar-width: none; padding-top: 8px; }
+.carpeta { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 17px 2px; border-radius: 13px 13px 0 0; background: var(--carpeta); color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; box-shadow: inset 0 -7px 7px -7px var(--sombra); }
+.carpeta:hover { height: 44px; }
+.carpeta[aria-current] { height: 48px; font-weight: 600; box-shadow: none; }
+.carpeta em { min-width: 21px; height: 21px; padding: 0 6px; display: grid; place-items: center; border-radius: 99px; background: var(--bad); color: var(--sobre-ambar); font-size: 12.5px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.carpeta[data-carpeta='crear'] { color: var(--sobre-ambar); font-weight: 600; }
+.carpeta .ico { width: 17px; height: 17px; }
+.carpetas-crear { position: relative; flex: none; display: flex; align-items: flex-end; height: 48px; }
+.con-mesa > .ventana { border-top: 10px solid var(--carpeta); }
+.carpetas-fallo { position: fixed; z-index: 30; left: 50%; bottom: 18px; translate: -50% 0; padding: 10px 18px; border-radius: 12px; background: var(--bg); color: var(--bad); font-size: 14.5px; box-shadow: 0 12px 36px var(--sombra); }
+
+/* En la mesa no hay ninguna abierta: son fichas sueltas, enteras. */
+.con-mesa:not([data-carpeta]) .carpeta { height: 40px; padding-bottom: 0; border-radius: 13px; box-shadow: 0 2px 5px var(--sombra); }
+.con-mesa:not([data-carpeta]) .carpetas { align-items: center; }
+.con-mesa:not([data-carpeta]) .carpetas nav { padding: 6px 2px; }
+.con-mesa:not([data-carpeta]) .carpetas-crear { align-items: center; }
+
+.crear-menu { position: absolute; top: 100%; right: 0; width: 500px; margin-top: 10px; padding: 18px; border-radius: 18px; background: var(--bg); box-shadow: 0 18px 50px var(--sombra); }
+/* El hueco hasta el botón es suyo: el ratón llega sin que se cierre. */
+.crear-menu::before { content: ''; position: absolute; inset: -10px 0 100%; }
+.crear-menu > strong { display: block; margin: 0 0 9px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.crear-menu > a { display: flex; align-items: center; gap: 11px; min-height: 42px; margin: 0 -8px; padding: 0 10px; border-radius: 12px; color: var(--text); font-size: 15px; text-decoration: none; }
+.crear-menu > a:hover { background: var(--panel-2); }
+.crear-menu > a .ico { flex: none; width: 18px; height: 18px; color: var(--amber); }
+.crear-menu > a span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.crear-menu > a + strong { margin-top: 14px; }
+.crear-menu > div { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.crear-menu button { font-size: 13px; line-height: 1.3; text-align: center; border-radius: 11px; overflow-wrap: anywhere; }
+.crear-menu .cubierta { aspect-ratio: 9 / 14; margin-bottom: 6px; border-radius: 11px; font-size: 26px; }
+.crear-menu .cubierta > .icon-trazo { width: 28px; height: 28px; }
+.crear-menu button:hover .cubierta { box-shadow: 0 0 0 3px var(--amber); }
+.con-mesa :is(.carpeta, .carpetas-logo, .crear-menu :is(a, button)):focus-visible { outline: 3px solid var(--mesa-fuerte); outline-offset: -4px; }
+.con-mesa .carpeta[data-carpeta='crear']:focus-visible { outline-color: var(--sobre-ambar); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .carpeta { transition: height 0.14s ease-out; }
+  .crear-menu { animation: crear-menu-entra 0.14s ease-out; }
+  @keyframes crear-menu-entra { from { opacity: 0; transform: translateY(-8px); } }
+}
+@media (max-width: 1240px) {
+  .carpetas { gap: 12px; }
+  .carpeta { padding-inline: 13px; font-size: 14.5px; }
+  .carpetas-logo span { display: none; }
+}
+@media (min-width: 761px) and (max-width: 1120px) {
+  .carpetas { gap: 8px; padding-right: 16px; }
+  .carpeta { padding-inline: 10px; font-size: 14px; }
+}
+/* En el celular, el logo y Crear van arriba y las carpetas en su fila, que se desliza. */
+@media (max-width: 760px) {
+  .carpetas { flex-wrap: wrap; justify-content: space-between; gap: 0; padding: 8px 4px 0; align-content: space-between; }
+  .carpetas-logo span { display: inline; }
+  .carpetas nav { order: 3; flex: 0 0 100%; padding-inline: 12px; }
+  .carpetas-crear { height: 40px; align-items: center; }
+  .con-mesa .carpetas-crear .carpeta { height: 38px; padding-bottom: 0; border-radius: 12px; }
+  .crear-menu { display: none; }
+  .con-mesa > .ventana { border-top-width: 8px; }
+}

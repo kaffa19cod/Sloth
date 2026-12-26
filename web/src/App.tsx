@@ -18,7 +18,7 @@ import { CampoAscii } from './CampoAscii'
 import { Icon, type Draft } from './Composer'
 import { abrirPublicacion, Comunidad } from './Comunidad' // comunidad
 import { useDesplazando } from './desplazando'
-import { CabeceraMesa, Dock } from './Dock' // mesa
+import { type Carpeta, Carpetas } from './Carpetas' // mesa
 import { AvisoEquipo } from './Equipo' // tu equipo
 import { EstiloCambio } from './EstiloCambio'
 import { AvisoDeRevision, pedirRevisados, RevisadosEnMenu } from './EstiloRevisado' // el estilo que se revisó y no se aprobó
@@ -110,8 +110,8 @@ function readHash(): View {
   return { kind: 'new', cardId: kind === 'new' ? id : undefined }
 }
 
-/** mesa: el botón del dock de cada vista (las que no dependen de su apartado). */
-const EN_DOCK: Partial<Record<View['kind'], string>> = { session: 'videos', marcha: 'videos', videos: 'videos', estilos: 'estilos', youtube: 'publicar', imagenes: 'recursos', modelos3d: 'recursos', comunidad: 'recursos', opciones: 'opciones', admin: 'opciones' }
+/** mesa: la carpeta de cada vista (las que no dependen de su apartado). */
+const CARPETA: Partial<Record<View['kind'], Carpeta>> = { new: 'crear', draft: 'crear', session: 'videos', marcha: 'videos', videos: 'videos', estilos: 'estilos', youtube: 'publicar', imagenes: 'imagenes', modelos3d: 'modelos3d', comunidad: 'comunidad', opciones: 'opciones', admin: 'admin' }
 
 /** Fuera del componente: la misma función siempre, para que el Administrador memorizado no se vuelva a pintar. */
 const irAPestanaAdmin = (pestana: PestanaAdmin) => go({ kind: 'admin', pestana })
@@ -163,7 +163,7 @@ const alInicio = () => go(conMesa() ? { kind: 'mesa' } : { kind: 'new' })
 
 export function App() {
   const [view, setView] = useState<View>(readHash)
-  // mesa: la barra lateral sale como cajón (`cajon`), los apartados van en una ventana y abajo está el dock (`Mesa.tsx`).
+  // mesa: la barra lateral sale como cajón (`cajon`), los apartados van en una ventana, cada uno con su carpeta (`Mesa.tsx`).
   const { mesa } = useDelTema()
   const [cajon, setCajon] = useState(false)
   useEffect(() => setView(readHash()), [mesa])
@@ -606,10 +606,10 @@ export function App() {
   const shownDrafts = Object.entries(drafts)
     .filter(([id, d]) => filled(d) && !(id === freshId && view.kind === 'new'))
     .sort(([, a], [, b]) => b.at - a.at)
-  // mesa: qué te espera y qué se hace, y qué botón del dock es el de esta vista.
+  // mesa: qué te espera y qué se hace, y de qué carpeta es esta vista.
   const reparto = mesa ? repartir(sessions, cards, avances, finished) : undefined
   const enVentana = mesa && view.kind !== 'mesa'
-  const enDock = view.kind === 'new' || view.kind === 'draft' ? 'crear' : view.kind === 'redes' ? (view.apartado === 'ideas' ? 'recursos' : 'publicar') : EN_DOCK[view.kind]
+  const carpeta = !mesa ? undefined : view.kind === 'redes' ? (view.apartado === 'ideas' ? 'ideas' : 'publicar') : CARPETA[view.kind]
   // Escape cierra la ventana, si no estás escribiendo ni hay otra cosa abierta que lo use.
   useEffect(() => {
     if (!mesa || (!enVentana && !cajon)) return
@@ -624,7 +624,7 @@ export function App() {
   }, [mesa, enVentana, cajon, view.kind])
 
   return (
-    <div className={`app${plegada ? ' plegada' : ''}${mesa ? ` con-mesa${cajon ? ' con-cajon' : ''}` : ''}`}>
+    <div className={`app${plegada ? ' plegada' : ''}${mesa ? ` con-mesa${cajon ? ' con-cajon' : ''}` : ''}`} data-carpeta={carpeta}>
       {reparto && (
         <Mesa cards={cards} sessions={sessions} reparto={reparto} detras={enVentana} connected={connected} />
       )}
@@ -829,7 +829,6 @@ export function App() {
       </aside>
 
       {enVentana && <div className="ventana-velo" aria-hidden onClick={alInicio} />}
-      {reparto && <CabeceraMesa reparto={reparto} trabajando={sessions.some((s) => s.running || !!s.background?.length)} connected={connected} fallo={falloEstado} onBuscar={buscar} onChats={() => plegar(false)} />}
       <main className={mesa ? (enVentana ? 'main ventana' : 'main sin-ventana') : 'main'} ref={pagina}>
         <Bienvenida models={models} />
         <AvisoMacViejo />
@@ -952,9 +951,10 @@ export function App() {
       )}
       {enVentana && <button className="ventana-cerrar" aria-label="Cerrar y volver a la mesa" title="Volver a la mesa" onClick={alInicio}><Icono de="cerrar" /></button>}
       {reparto && (
-        <Dock activo={enDock} cards={cards} sessions={sessions} reparto={reparto} avisosComunidad={avisosComunidad} faltaEstilo={incompletos > 0} esCreador={esCreador}
+        <Carpetas abierta={carpeta} chats={cajon} cards={cards} sessions={sessions} reparto={reparto} avisosComunidad={avisosComunidad} faltaEstilo={incompletos > 0} esCreador={esCreador}
           borradores={shownDrafts.map(([id, d]) => ({ id, texto: d.text.trim().split('\n')[0] || 'Imagen' }))}
-          onNuevo={abrirChatDeEstilo} onChats={() => plegar(false)} />
+          trabajando={sessions.some((s) => s.running || !!s.background?.length)} connected={connected} fallo={falloEstado}
+          onNuevo={abrirChatDeEstilo} onChats={buscar} />
       )}
       {/* En el celular, con la barra desplegada encima: tocar fuera la pliega (Barra.css). */}
       {!cerrada && <div className="barra-velo" aria-hidden onClick={() => plegar(true)} />}

@@ -18,6 +18,7 @@ import './MisVideos.css'
 import { abrirRuta, bajar as bajarAlDispositivo, enLaNube, enLaWeb } from './web'
 import { Publicar } from './Publicar'
 import { Desplegable } from './Desplegable'
+import { EtiquetaCanal, NuevoDesde, TarjetasCanal, TiraEstilos, useCanalesDeVideos } from './CanalesMesa' // mesa
 import { type EnMarcha, EnProceso, SinHilos, TeEsperan, VISTAS_MARCHA, type VistaMarcha } from './VideosMesa' // mesa
 
 /**
@@ -158,7 +159,9 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   // Por canal (Opciones → Canales): el de cada video es el de su hilo. Solo sale si alguno tiene canal.
   const misCanales = useCanales()?.canales ?? []
   const canalDeHilo = new Map(sessions.flatMap((s) => (s.canal ? [[s.id, s.canal] as const] : [])))
-  const canalDe = (v: VideoHecho) => (v.sessionId ? canalDeHilo.get(v.sessionId) : undefined)
+  // mesa: el canal se elige en sus tarjetas, y cuentan también los videos que no tienen.
+  const deCanales = useCanalesDeVideos(sessions)
+  const canalDe = (v: VideoHecho) => (enMarcha ? deCanales.deHilo(v.sessionId) : v.sessionId ? canalDeHilo.get(v.sessionId) : undefined)
   const porCanal = new Map<string, number>()
   for (const v of filtro ? videos.filter((x) => x.cardId === filtro) : videos) {
     const c = canalDe(v)
@@ -166,7 +169,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
   }
   const canalesConVideos = misCanales.filter((c) => porCanal.has(c.id))
   const [canal, setCanal] = useState<string | null>(null)
-  const canalVale = canal && porCanal.has(canal) ? canal : null
+  const canalVale = enMarcha ? deCanales.valor || null : canal && porCanal.has(canal) ? canal : null
   const delEstilo = (filtro ? videos.filter((v) => v.cardId === filtro) : videos).filter((v) => !canalVale || canalDe(v) === canalVale)
   const verticales = delEstilo.filter((v) => v.vertical === true).length
   const horizontales = delEstilo.filter((v) => v.vertical === false).length
@@ -308,6 +311,7 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
               primera={i < 4}
               // En «Todos», cada uno dice de qué estilo es.
               estilo={filtro ? undefined : conVideos.find((c) => c.id === v.cardId)}
+              canal={enMarcha && !canalVale ? <EtiquetaCanal de={deCanales} hilo={v.sessionId} /> : undefined}
               onVer={() => setViendo(v.src)}
               elegido={elegidos.has(v.ruta)}
               // Con alguno elegido, un clic elige (como en una galería de fotos) en vez de abrir.
@@ -415,10 +419,11 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
       )}
     </>
   )
-  // mesa: una sola página para todos, los que te esperan, los que se hacen y los terminados, con sus filtros en menús.
+  // mesa: una sola página para todos, los que te esperan, los que se hacen y los terminados, con tus canales y tus estilos a la vista.
   if (enMarcha) {
     const { reparto, avances, onMenu, vista } = enMarcha
-    const suyos = (hilos: SessionMeta[]) => hilos.filter((s) => (!filtro || s.cardId === filtro) && (!canalVale || s.canal === canalVale) && palabras.every((p) => plano(`${s.title} ${titulos.get(s.cardId) ?? ''}`).includes(p)))
+    // De un canal y un estilo (los que miras u otros): para las cifras de sus tarjetas, con lo que sale al elegirlos.
+    const suyos = (hilos: SessionMeta[], canal = canalVale, estilo = filtro) => hilos.filter((s) => (!estilo || s.cardId === estilo) && (!canal || deCanales.deHilo(s.id) === canal) && palabras.every((p) => plano(`${s.title} ${titulos.get(s.cardId) ?? ''}`).includes(p)))
     const hilos: Record<VistaMarcha, SessionMeta[]> = { esperan: suyos(reparto.esperan), haciendo: suyos(reparto.haciendo), cola: suyos(reparto.cola) }
     const irA = (v?: VistaMarcha, p: typeof programacion = null) => {
       setProgramacion(p)
@@ -427,6 +432,15 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
     const chip = (nombre: string, n: number, on: boolean, al: () => void) => <button key={nombre} className="chip-mesa" aria-pressed={on} onClick={al}>{nombre} <b>{n}</b></button>
     const vivos = [...hilos.haciendo, ...hilos.cola]
     const enTodos = !vista && !programacion
+    const cuentaDeCanal = (id: string) => {
+      const suyosYa = videos.filter((v) => (!filtro || v.cardId === filtro) && (!id || canalDe(v) === id))
+      const faltan = suyosYa.filter((v) => !programado(v)).length
+      const esperan = suyos(reparto.esperan, id, filtro).length
+      const haciendo = suyos([...reparto.haciendo, ...reparto.cola], id, filtro).length
+      return { hay: suyosYa.length + esperan + haciendo > 0, esperan, fuerte: suyosYa.length === 1 ? '1 video' : `${suyosYa.length} videos`, resto: haciendo ? `${haciendo} en marcha · ${faltan} por subir` : faltan ? `${faltan} por subir` : suyosYa.length ? 'Todos programados' : 'Aún sin videos' }
+    }
+    const porEstilo = new Map<string, number>()
+    for (const v of videos) if (!canalVale || canalDe(v) === canalVale) porEstilo.set(v.cardId, (porEstilo.get(v.cardId) ?? 0) + 1)
     return (
       <div className="mis-videos videos-mesa">
         <header className="ventana-cabeza">
@@ -439,9 +453,11 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
                 else if (e.key === 'Escape' && busca) e.preventDefault(), setBusca('')
               }} />
           </label>
-          <a className="boton fuerte" href="#/new"><Icono de="mas" /> Nuevo video</a>
+          <NuevoDesde de={deCanales} estilo={filtro} />
         </header>
         <div className="videos-cuerpo" ref={cuerpo}>
+          <TarjetasCanal de={deCanales} cuenta={cuentaDeCanal} />
+          <TiraEstilos cards={cards} cuantos={porEstilo} valor={filtro} onCambio={(id) => (vista && setProgramacion(null), onEstilo(id))} />
           {enTodos && hilos.esperan.length > 0 && (
             <section>
               <h2>Te esperan a ti</h2>
@@ -456,8 +472,6 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
               {chip('Programados', yaProgramados, !vista && programacion === 'hecho', () => irA(undefined, 'hecho'))}
             </div>
             <div className="videos-menus">
-              {conVideos.length > 1 && <Desplegable campo nombre="Estilo" valor={filtro ?? ''} opciones={[{ value: '', label: 'Todos los estilos' }, ...conVideos.map((c) => ({ value: c.id, label: c.title, detalle: String(cuantos.get(c.id)) }))]} onCambio={(id) => (vista && setProgramacion(null), onEstilo(id || undefined))} />}
-              {canalesConVideos.length > 0 && <Desplegable campo nombre="Canal" valor={canalVale ?? ''} opciones={[{ value: '', label: 'Todos los canales' }, ...canalesConVideos.map((c) => ({ value: c.id, label: c.nombre || 'Sin nombre', detalle: String(porCanal.get(c.id)) }))]} onCambio={(id) => setCanal(id || null)} />}
               {verticales > 0 && horizontales > 0 && <Desplegable campo nombre="Forma" valor={formaVale ?? ''} opciones={[{ value: '', label: 'Cualquier forma' }, { value: 'vertical', label: 'Verticales', detalle: String(verticales) }, { value: 'horizontal', label: 'Horizontales', detalle: String(horizontales) }]} onCambio={(f) => setForma((f || null) as Forma | null)} />}
             </div>
           </nav>
@@ -689,6 +703,8 @@ export function VideoDe(props: {
   video: VideoHecho
   onVer(): void
   insignia?: ReactNode
+  /** mesa: de qué canal es, en «Todos». */
+  canal?: ReactNode
   estilo?: Card
   primera?: boolean
   elegido?: boolean
@@ -770,6 +786,7 @@ export function VideoDe(props: {
           )}
           {cuando(video.t)}
         </span>
+        {props.canal}
         {insignia}
       </button>
       <div className="video-acciones">

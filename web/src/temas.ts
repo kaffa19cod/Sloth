@@ -15,7 +15,7 @@ export const TEMAS = {
   lafabrica: { nombre: 'La Fábrica', descripcion: 'Oscuro cálido con acento ámbar, el de siempre.', fondos: false, movimiento: false, claro: false, mesa: false },
   claro: { nombre: 'Claro', descripcion: 'Fondo claro y cálido con acento ámbar, para trabajar de día.', fondos: false, movimiento: false, claro: true, mesa: false },
   cristal: { nombre: 'Cristal', descripcion: 'Grises neutros, controles de cristal con el color de cada agente, fondos de signos que siguen al puntero y transiciones suaves.', fondos: true, movimiento: true, claro: false, mesa: false },
-  escritorio: { nombre: 'Escritorio (beta)', descripcion: 'Tus videos en montones sobre una mesa, los botones abajo y cada cosa en su ventana.', fondos: false, movimiento: false, claro: true, mesa: true }
+  escritorio: { nombre: 'Escritorio (beta)', descripcion: 'Tus videos en montones sobre una mesa y cada apartado en su carpeta de color.', fondos: false, movimiento: false, claro: true, mesa: true }
 } as const
 
 export type Tema = keyof typeof TEMAS

@@ -1,12 +1,12 @@
 /*
- * La mesa, sus ventanas y la barra de abajo (`Mesa.tsx`, `Dock.tsx`), para los temas que las llevan. Usa las variables de
+ * La mesa y sus ventanas (`Mesa.tsx`; la navegación, en `Carpetas.css`), para los temas que las llevan. Usa las variables de
  * siempre y dos suyas, que pone el tema: `--mesa` (el fondo) y `--mesa-fuerte` (el botón de Crear). La ventana es `.main`,
- * sin `z-index` ni `translate`: con uno, sus diálogos quedarían dentro de ella y debajo de la barra de abajo.
+ * sin `z-index` ni `translate`: con uno, sus diálogos quedarían dentro de ella.
  */
-.app.con-mesa { --alto-cabecera: 64px; --alto-dock: 104px; --lado: 26px; --ancho-ventana: 1400px; --margen: 34px; --hueco-cerrar: 72px; position: relative; display: block; overflow: hidden; background: var(--mesa); }
+.app.con-mesa { --alto-cabecera: 62px; --bajo-ventana: 22px; --lado: 26px; --ancho-ventana: 1400px; --margen: 34px; --hueco-cerrar: 72px; position: relative; display: block; overflow: hidden; background: var(--mesa); }
 
 /* Los montones */
-.mesa { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--alto-cabecera) + 2vh) 40px calc(var(--alto-dock) + 24px); display: flex; flex-direction: column; justify-content: safe center; }
+.mesa { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--alto-cabecera) + 2vh) 40px calc(var(--bajo-ventana) + 24px); display: flex; flex-direction: column; justify-content: safe center; }
 .mesa-titulo { text-align: center; }
 .mesa-titulo h1 { margin: 0; font-size: clamp(32px, 4vw, 54px); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; }
 .mesa-titulo p { margin: 10px 0 0; font-size: 18px; color: var(--sobre-mesa); }
@@ -33,29 +33,15 @@
   .monton { width: 170px; }
 }
 
-/* La cabecera */
-.mesa-cabecera { position: absolute; top: 0; left: 0; right: 0; height: var(--alto-cabecera); display: flex; align-items: center; gap: 8px; padding: 0 22px 6px; pointer-events: none; }
-.mesa-cabecera > * { pointer-events: auto; }
-.mesa-cabecera .brand { padding: 0; font-size: 18px; color: var(--text); text-decoration: none; }
-.mesa-cabecera .brand img { width: 32px; height: 32px; }
-.mesa-beta { padding: 2px 9px; border-radius: 99px; background: var(--mesa-fuerte); color: var(--sobre-ambar); font-size: 12px; font-style: normal; font-weight: 600; }
-.mesa-pildora { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border-radius: 14px; background: var(--bg); color: var(--text); font-weight: 500; text-decoration: none; transition: background 0.15s; }
-.mesa-pildora:hover { background: var(--panel-2); }
-.mesa-pildora .ico { width: 19px; height: 19px; }
-.mesa-pildora.solo { padding: 0 11px; }
-.mesa-pildora em { position: absolute; top: -5px; right: -5px; }
-.mesa-pildora em, .dock-menu em { min-width: 20px; height: 20px; padding: 0 5px; display: grid; place-items: center; border-radius: 99px; background: var(--bad); color: var(--sobre-ambar); font-size: 12px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mesa-fallo { padding: 6px 12px; border-radius: 12px; background: var(--bg); color: var(--bad); font-size: 13px; }
-
 /* La ventana */
 .con-mesa > .main { display: block; }
 .con-mesa > .sin-ventana { position: static; }
 .con-mesa > .ventana {
-  position: absolute; top: var(--alto-cabecera); bottom: var(--alto-dock); left: max(var(--lado), (100% - var(--ancho-ventana)) / 2); right: max(var(--lado), (100% - var(--ancho-ventana)) / 2);
+  position: absolute; top: var(--alto-cabecera); bottom: var(--bajo-ventana); left: max(var(--lado), (100% - var(--ancho-ventana)) / 2); right: max(var(--lado), (100% - var(--ancho-ventana)) / 2);
   display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: var(--bg); box-shadow: 0 26px 70px var(--sombra);
 }
 /* En su esquina: la cabecera de cada apartado le deja el sitio (`--hueco-cerrar`). */
-.ventana-cerrar { position: absolute; top: calc(var(--alto-cabecera) + 20px); right: calc(max(var(--lado), (100% - var(--ancho-ventana)) / 2) + 22px); width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); color: var(--text); }
+.ventana-cerrar { position: absolute; top: calc(var(--alto-cabecera) + 28px); right: calc(max(var(--lado), (100% - var(--ancho-ventana)) / 2) + 22px); width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); color: var(--text); }
 .ventana-cerrar:hover { background: var(--mesa-elegido); }
 /* La cabecera de cada apartado: su nombre y, a la derecha, lo que se hace en él. */
 .ventana-cabeza { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 82px; padding: 18px calc(var(--hueco-cerrar) + 8px) 14px var(--margen); }
@@ -74,77 +60,31 @@
 .chip-mesa b { font-size: 13px; font-weight: 500; opacity: 0.75; font-variant-numeric: tabular-nums; }
 .ventana-cerrar .ico { width: 18px; height: 18px; }
 
-/* La barra de abajo */
-.dock { position: absolute; z-index: 25; left: 50%; bottom: 16px; translate: -50% 0; display: flex; gap: 4px; padding: 8px; border-radius: 22px; background: var(--bg); box-shadow: 0 12px 36px var(--sombra); }
-.dock-sitio { position: relative; }
-.dock-boton { display: grid; justify-items: center; gap: 4px; width: 86px; padding: 9px 0 7px; border-radius: 15px; color: var(--text); font-size: 13px; font-weight: 500; text-decoration: none; transition: transform 0.16s, background 0.16s; }
-.dock-boton .ico { width: 23px; height: 23px; }
-.dock-boton:hover { background: var(--panel-2); transform: translateY(-4px); }
-.dock-boton.on { background: var(--mesa-elegido); font-weight: 600; }
-.dock-boton.principal { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
-.dock-boton.principal:hover { background: var(--amber); }
-.dock-boton.principal.on { box-shadow: 0 0 0 3px var(--mesa-elegido); }
-.dock-punto { position: absolute; top: 6px; right: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
-/* El menú de un botón, encima de él. El hueco de abajo es suyo, para que el ratón llegue sin que se cierre. */
-.dock-menu { position: absolute; bottom: 100%; left: 50%; translate: -50% 0; padding-bottom: 16px; }
-.dock-menu::before { content: ''; position: absolute; inset: 0 0 16px; z-index: -1; border-radius: 20px; background: var(--bg); box-shadow: 0 18px 50px var(--sombra); }
-.dock-menu ul { width: 250px; margin: 0; padding: 8px; list-style: none; }
-.dock-menu:has(.dock-estilos) { display: flex; }
-.dock-menu li > * { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: 12px; color: var(--text); font-size: 15px; text-align: left; text-decoration: none; }
-.dock-menu li > :is(:hover, :focus-visible) { background: var(--panel-2); }
-.dock-menu li .ico { flex: none; width: 19px; height: 19px; color: var(--amber); }
-.dock-menu li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.dock-menu em { background: var(--panel-2); color: var(--text); }
-.dock-menu em.falta { background: var(--bad); color: var(--sobre-ambar); }
-.dock-estilos { padding: 16px 18px 16px 10px; }
-.dock-estilos > strong { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
-.dock-estilos > div { display: flex; align-items: flex-start; gap: 10px; }
-.dock-estilos button { width: 84px; font-size: 13px; line-height: 1.3; text-align: center; }
-.dock-estilos .cubierta { width: 84px; aspect-ratio: 9 / 14; margin-bottom: 6px; border-radius: 11px; font-size: 26px; }
-.dock-estilos .cubierta > .icon-trazo { width: 28px; height: 28px; }
-.dock-estilos button:hover .cubierta { box-shadow: 0 0 0 3px var(--amber); }
-.con-mesa :is(.monton, .dock-boton, .mesa-pildora, .ventana-cerrar, .dock-estilos button, .chip-mesa, .crear-mini, .mesa-cabecera .brand):focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+.con-mesa :is(.monton, .ventana-cerrar, .chip-mesa, .crear-mini):focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
-/* En una pantalla baja (una laptop), la barra se adelgaza y le deja el sitio a la ventana. */
+/* En una pantalla baja (una laptop), todo se aprieta un poco. */
 @media (max-height: 760px) and (min-width: 761px) {
-  .app.con-mesa { --alto-cabecera: 56px; --alto-dock: 72px; }
-  .dock { bottom: 10px; padding: 5px; border-radius: 18px; }
-  .dock-boton { display: flex; align-items: center; gap: 7px; width: auto; min-height: 42px; padding: 0 13px; }
-  .dock-boton .ico { width: 19px; height: 19px; }
-  .dock-punto { top: 4px; right: 6px; }
+  .app.con-mesa { --alto-cabecera: 54px; --bajo-ventana: 12px; }
   .ventana-cabeza { min-height: 68px; padding-block: 12px 10px; }
   .ventana-cabeza h1 { font-size: 27px; }
-  .ventana-cerrar { top: calc(var(--alto-cabecera) + 13px); }
+  .ventana-cerrar { top: calc(var(--alto-cabecera) + 21px); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .monton-pila .cubierta { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
   .con-mesa > .ventana { animation: ventana-entra 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
-  .dock-menu { animation: menu-entra 0.14s ease-out; }
   @keyframes ventana-entra { from { opacity: 0; transform: translateY(46px) scale(0.98); } }
-  @keyframes menu-entra { from { opacity: 0; transform: translateY(8px); } }
 }
 
 @media (max-width: 760px) {
-  .app.con-mesa { --alto-cabecera: 58px; --alto-dock: 88px; --lado: 8px; --margen: 16px; --hueco-cerrar: 56px; }
+  .app.con-mesa { --alto-cabecera: 102px; --bajo-ventana: 8px; --lado: 8px; --margen: 16px; --hueco-cerrar: 56px; }
   .mesa { padding-inline: 12px; justify-content: flex-start; }
   .mesa-titulo p { font-size: 16px; }
   .montones { gap: 26px 10px; }
   .monton { width: 46%; }
   .monton-pila { width: 112px; height: 174px; margin-bottom: 16px; }
   .monton strong { font-size: 17px; }
-  .mesa-cabecera { gap: 6px; padding: 0 10px; }
-  .mesa-cabecera .brand span, .mesa-pildora span { display: none; }
-  .mesa-pildora { padding: 0 11px; }
-  .ventana-cerrar { top: calc(var(--alto-cabecera) + 12px); right: 18px; }
+  .ventana-cerrar { top: calc(var(--alto-cabecera) + 18px); right: 18px; }
   .ventana-cabeza { min-height: 64px; padding-block: 12px 10px; }
   .ventana-cabeza h1 { font-size: 26px; }
-  .dock { left: 8px; right: 8px; bottom: 8px; translate: none; gap: 0; padding: 5px; }
-  .dock-sitio { flex: 1; min-width: 0; position: static; }
-  .dock-sitio[data-id='mesa'] { display: none; }
-  .dock-boton { width: 100%; padding: 8px 0 6px; font-size: 12px; }
-  .dock-menu { left: 0; right: 0; translate: none; padding-bottom: 10px; }
-  .dock-menu::before { inset: 0 0 10px; }
-  .dock-menu ul { width: 100%; }
-  .dock-punto { display: none; }
 }
