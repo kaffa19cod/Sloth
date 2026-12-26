@@ -32,6 +32,7 @@ import { TusCambios } from './TusCambios'
 import { nombreDeVoz, SelectorVoz, useVoz, vozPosible } from './Voz'
 import { CalendarioYoutube } from './YoutubeCalendario'
 import { YoutubeLote } from './YoutubeProgramar'
+import { useDelTema } from './temas'
 
 /**
  * Lo último que elegiste a mano: en «Avanzado» o en el compositor de un hilo. Es lo que usa «Optimizado» en una card sin
@@ -482,6 +483,8 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
   const desplazar = (direccion: number) => {
     if (cards.length > 1) acciones.elegir(cards[(indice + direccion + cards.length) % cards.length])
   }
+  // mesa: los carteles de los lados, opacos; a medias se transparentaban unos sobre otros.
+  const { mesa } = useDelTema()
   const carrusel = useRef<HTMLDivElement>(null)
   const desplazarRef = useRef(desplazar)
   desplazarRef.current = desplazar
@@ -561,7 +564,7 @@ const Carteles = memo(function Carteles({ cards, activa, sessions, acciones }: {
               style={{
                 transform: `translateX(calc(-50% + ${distancia} * var(--paso-carrusel))) translateY(${Math.min(profundidad, 3) * 13}px) translateZ(${-Math.min(profundidad, 3) * 90}px) rotateY(${-Math.sign(distancia) * 23}deg) scale(${1 - Math.min(profundidad, 3) * .09})`,
                 zIndex: cards.length - profundidad,
-                opacity: profundidad > 2 ? 0 : 1 - profundidad * .22,
+                opacity: profundidad > 2 ? 0 : mesa ? 1 : 1 - profundidad * .22,
                 visibility: profundidad > 2 ? 'hidden' : 'visible',
                 pointerEvents: profundidad > 2 ? 'none' : undefined
               }}

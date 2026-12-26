@@ -90,6 +90,16 @@
 .dock-estilos button:hover .portada { box-shadow: 0 0 0 3px var(--amber); }
 .con-mesa :is(.monton, .dock-boton, .mesa-pildora, .ventana-cerrar, .dock-estilos button, .ficha, .marcha-vistas a, .mesa-cabecera .brand):focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
+/* En una pantalla baja (una laptop), la barra se adelgaza y le deja el sitio a la ventana. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .app.con-mesa { --alto-cabecera: 56px; --alto-dock: 72px; }
+  .dock { bottom: 10px; padding: 5px; border-radius: 18px; }
+  .dock-boton { display: flex; align-items: center; gap: 7px; width: auto; min-height: 42px; padding: 0 13px; }
+  .dock-boton .ico { width: 19px; height: 19px; }
+  .dock-punto { top: 4px; right: 6px; }
+  .con-mesa .new-session:not(.viendo-estilo) { padding-block: 18px; }
+}
+
 /* La lista de chats: la barra lateral de los demás temas, en un cajón que sale por la izquierda. Sus destinos están abajo. */
 .con-mesa > .sidebar { position: absolute; z-index: 45; top: 12px; bottom: 12px; left: 12px; width: min(348px, calc(100% - 24px)); border: 0; border-radius: 22px; padding-top: 6px; box-shadow: 0 26px 70px var(--sombra); }
 .con-mesa:not(.con-cajon) > .sidebar { visibility: hidden; transform: translateX(calc(-100% - 30px)); }
@@ -100,10 +110,15 @@
 .con-mesa .select-bar { left: 376px; }
 
 /* Crear: el estilo a un lado, con su portada grande, y lo que quieres contar al otro. En una columna, como en los demás. */
+.con-mesa .new-bottom > .new-head { height: auto; margin-bottom: 6px; padding: 0 2px; border: 0; border-radius: 0; background: none; overflow: visible; }
+.con-mesa .new-head .guia { max-width: none; margin-inline: 0; text-align: left; }
 @media (min-width: 1040px) {
-  .con-mesa .new-session:not(.viendo-estilo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 36px; align-items: center; padding: 28px 40px; overflow-y: auto; }
+  .con-mesa .new-session:not(.viendo-estilo) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); gap: 36px; align-items: center; padding: 28px 40px; overflow: hidden; }
   .con-mesa .new-session:not(.viendo-estilo) .new-top { align-self: stretch; justify-content: center; }
-  .con-mesa .new-session:not(.viendo-estilo) .new-bottom { max-width: none; }
+  .con-mesa .new-session:not(.viendo-estilo) .new-bottom { max-width: none; max-height: 100%; }
+  /* Con «Cómo se usa» abierto se desplaza la guía, y el mensaje con su botón de enviar queda siempre a la vista. */
+  .con-mesa .new-bottom > .new-head { flex: 0 1 auto; min-height: 72px; overflow-y: auto; }
+  .con-mesa .new-bottom > :not(.new-head) { flex: none; }
   .con-mesa .new-session:not(.viendo-estilo) .cards-carrusel { height: min(480px, 54vh); }
   .con-mesa .new-bottom > .composer { min-height: min(300px, 34vh); }
 }
@@ -113,12 +128,14 @@
   .con-mesa .new-session:not(.viendo-estilo) .new-top { flex: none; }
   .con-mesa .new-session:not(.viendo-estilo) .cards-carrusel { height: 290px; }
 }
-.con-mesa .new-bottom > .new-head { height: auto; margin-bottom: 6px; padding: 0 2px; border: 0; border-radius: 0; background: none; overflow: visible; }
 .con-mesa .new-bottom > .new-head h1 { font-size: 30px; font-weight: 700; }
 .con-mesa .new-bottom > .composer { border-width: 2px; background: var(--bg); }
 .con-mesa .new-bottom > .composer:focus-within { border-color: var(--amber); }
 /* De los carteles de los lados se ve su portada o su icono; su texto, a medias y transparente, estorbaba. */
 .con-mesa .cards-carrusel .card:not(.active) .card-desc { visibility: hidden; }
+
+/* Opciones: sus apartados en una sola línea. */
+.con-mesa .opciones { max-width: 1160px; }
 
 /* Estilos: cada uno con su portada, como en la mesa. */
 .con-mesa .catalogo-estilos { padding: 32px 36px 40px; }

@@ -26,6 +26,9 @@ export function CatalogoEstilos({ cards, puedeCrear, abrir }: {
     consulta.trim()
   )
 
+  // Primero los que ya tienen portada: los que has usado. Los demás conservan su orden.
+  if (mesa && !consulta.trim()) estilos.sort((a, b) => Number(!!deCard(b.card)) - Number(!!deCard(a.card)))
+
   return <section className="catalogo-estilos fondo-ramas" aria-labelledby="catalogo-estilos-titulo">
     <CampoAscii variante="ramas" />
     <div className="catalogo-estilos-contenido">

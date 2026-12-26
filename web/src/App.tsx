@@ -595,7 +595,7 @@ export function App() {
     const { id, videos, abierto } = delLote(x)
     return <LoteFila key={id} videos={videos} card={cardOf(videos[0].cardId)} abierto={abierto} onToggle={() => setAbiertos({ ...abiertos, [id]: !abierto })} fila={row} vista={vistaDeLote(videos, avances)} />
   }
-  const lastCard = () => cardOf(localStorage.getItem('card') ?? '') ?? cards[0]
+  const lastCard = () => cardOf(localStorage.getItem('card') ?? '') ?? (mesa ? cardOf([...sessions].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.cardId ?? '') : undefined) ?? cards[0]
   const cardSolicitada = view.kind === 'new' ? view.cardId : view.kind === 'draft' ? drafts[view.id]?.cardId : undefined
   const creador = cardOf(NUEVO_ESTILO)
   const nuevoEstiloSinCard = cardSolicitada === NUEVO_ESTILO && !creador

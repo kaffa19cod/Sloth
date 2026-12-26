@@ -105,6 +105,8 @@ const VACIOS: Record<VistaMarcha, [string, string]> = {
   todos: ['Aún no hay nada en marcha', 'Empieza tu primer video con Crear.']
 }
 
+const TITULOS: Record<VistaMarcha, string> = { esperan: 'Te esperan', haciendo: 'Haciéndose', todos: 'Todos tus chats' }
+
 /** «En marcha»: los hilos con su portada y en qué van. El clic derecho abre el mismo menú que en la lista de chats. */
 export function EnMarcha({ vista, reparto, cards, sessions, avances, sinVer, onMenu, onChats }: {
   vista: VistaMarcha
@@ -125,7 +127,7 @@ export function EnMarcha({ vista, reparto, cards, sessions, avances, sinVer, onM
   return (
     <section className="marcha">
       <header className="marcha-cabeza">
-        <h1>En marcha</h1>
+        <h1>{TITULOS[vista]}</h1>
         <button className="boton" onClick={onChats}><Icono de="hilo" /> Lista de chats</button>
       </header>
       <nav className="marcha-vistas" aria-label="Qué videos ver">

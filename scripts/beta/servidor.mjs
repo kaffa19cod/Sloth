@@ -28,6 +28,13 @@ function cabeceras(h) {
 }
 const aLaFabrica = (req) => request({ host: '127.0.0.1', port: FABRICA, method: req.method, path: req.url, headers: cabeceras(req.headers) })
 
+/** Y de vuelta: lo que La Fábrica dice de su propia dirección (los permisos del visor 3D, a dónde ir) vale aquí con la de la beta. */
+function devueltas(h) {
+  const r = { ...h }
+  for (const k of ['content-security-policy', 'location']) if (r[k]) r[k] = r[k].replace(new RegExp(`(//(?:localhost|127\\.0\\.0\\.1)):${FABRICA}(?=/|$)`, 'g'), `$1:${PORT}`)
+  return r
+}
+
 const viva = () => fetch(`http://localhost:${FABRICA}/api/state`, { signal: AbortSignal.timeout(4000) }).then((r) => r.ok, () => false)
 const CERRADA = `<!doctype html><html lang="es"><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>La Fábrica Beta</title>
 <body style="margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#9bdcd6;color:#0b2f30;font:18px/1.5 'Segoe UI',system-ui,sans-serif">
@@ -46,7 +53,7 @@ const servidor = createServer(async (req, res) => {
   if (req.url.startsWith('/api/')) {
     const va = aLaFabrica(req)
     va.on('response', (r) => {
-      res.writeHead(r.statusCode, r.headers)
+      res.writeHead(r.statusCode, devueltas(r.headers))
       r.pipe(res)
     })
     va.on('error', () => {
@@ -66,8 +73,9 @@ const servidor = createServer(async (req, res) => {
   if (extname(camino) && !camino.endsWith('.html')) return res.writeHead(404).end()
   res.writeHead(200, { 'content-type': TIPOS['.html'], 'cache-control': 'no-cache' })
   if (!(await viva())) return res.end(CERRADA)
-  // El diseño nuevo es el de partida; quien elija otro en Opciones → Apariencia se queda con el suyo.
-  res.end(readFileSync(join(WEB, 'index.html'), 'utf8').replace('<title>La Fábrica</title>', "<title>La Fábrica Beta</title><script>localStorage.getItem('tema') ?? localStorage.setItem('tema', 'escritorio')</script>"))
+  // El diseño nuevo es el de partida; quien elija otro en Opciones → Apariencia se queda con el suyo. La bienvenida ya se vio en
+  // La Fábrica de siempre: para el navegador esta es otra página y volvería a salir.
+  res.end(readFileSync(join(WEB, 'index.html'), 'utf8').replace('<title>La Fábrica</title>', "<title>La Fábrica Beta</title><script>for (const [k, v] of [['tema', 'escritorio'], ['bienvenida', 'vista']]) localStorage.getItem(k) ?? localStorage.setItem(k, v)</script>"))
 })
 
 servidor.on('upgrade', (req, socket, cabeza) => {
