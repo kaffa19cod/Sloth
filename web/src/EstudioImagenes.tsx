@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ESTILOS_IMAGEN, MODELO_RECORTE, MODELO_SUBIDA, PASOS_IMAGEN, type AjusteEdicionImagen, type EstiloImagen, type ImagenEstudio, type MarcaImagen, type PasoImagen } from '../../shared/estilos-imagen'
 import { FORMATOS_IMAGEN, IMAGEN_CHATGPT, MODELOS_IMAGEN } from '../../shared/flow'
@@ -129,6 +130,7 @@ function usarCargaGaleria(clave: string, editorAbierto: boolean) {
 }
 
 export function EstudioImagenes({ models, imagenId, abrir }: { models: Model[]; imagenId?: string; abrir(id: string): void }) {
+  const { mesa } = useDelTema()
   const [estado, setEstado] = useState<Estado>()
   const [actualizar, setActualizar] = useState(0)
   const [estilo, setEstilo] = useState<EstiloImagen>('realista')
@@ -265,16 +267,18 @@ export function EstudioImagenes({ models, imagenId, abrir }: { models: Model[]; 
     setParcial('')
     abrir(id)
   }
-  return <section ref={galeria} className="estudio-imagenes fondo-ramas">
-    <CampoAscii variante="ramas" />
-    <header className="creacion-portada">
+  return <section ref={galeria} className={mesa ? 'estudio-imagenes creacion-mesa' : 'estudio-imagenes fondo-ramas'}>
+    {!mesa && <CampoAscii variante="ramas" />}
+    {mesa ? <header className="ventana-cabeza">
+      <h1>Imágenes {!!estado?.imagenes.length && <small>{estado.imagenes.length} {estado.imagenes.length === 1 ? 'hecha' : 'hechas'}</small>}</h1>
+    </header> : <header className="creacion-portada">
       <img className="creacion-portada-fondo" src="/estudio-castillo.webp" alt="" width={1440} height={480} fetchPriority="high" decoding="async" />
       <span className="creacion-portada-icono" aria-hidden="true"><Icono de="imagen" /></span>
       <div>
         <h1>Imágenes</h1>
         <p>Crea una imagen a partir de tu descripción.</p>
       </div>
-    </header>
+    </header>}
     <div className="creacion-flotante">
       <input ref={entradaSubida} type="file" accept="image/png,image/jpeg" hidden aria-label="Imagen para editar"
         onChange={(e) => { const archivo = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (archivo) void subirImagen(archivo) }} />
@@ -324,7 +328,7 @@ export function EstudioImagenes({ models, imagenId, abrir }: { models: Model[]; 
                 setParcial('')
               } else setParcial(texto)
             }} />
-            <button className="send" type="submit" disabled={!puedeGenerar} title="Generar imagen (Ctrl + Enter)" aria-label="Generar imagen">↑</button>
+            <button className="send" type="submit" disabled={!puedeGenerar} title="Generar imagen (Ctrl + Enter)" aria-label="Generar imagen">{mesa ? 'Crear imagen' : '↑'}</button>
           </div>
         </div>
         {(faltaFlow || esChatGPT || error) && <div className="imagen-estado">
@@ -335,7 +339,7 @@ export function EstudioImagenes({ models, imagenId, abrir }: { models: Model[]; 
       </form>
     </div>
     <section aria-label="Galería de imágenes">
-      <h2>Mis imágenes recientes</h2>
+      {!mesa && <h2>Mis imágenes recientes</h2>}
       {estado && !estado.imagenes.length && !estado.pedidos.length && <div className="imagen-galeria-vacia"><Icono de="imagen" /><p>Tus imágenes generadas aparecerán aquí.</p></div>}
       <div className="imagen-galeria" ref={carga.contenedor}>
         {[...(estado?.pedidos ?? [])].reverse().map((imagen) => <article key={imagen.id}>

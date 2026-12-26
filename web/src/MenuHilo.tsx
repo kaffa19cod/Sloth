@@ -89,7 +89,7 @@ export function SessionMenu({ session, x, y, app, proyectos, onClose, onSelect, 
 
   return (
     <div className="menu-backdrop" onClick={onClose} onContextMenu={(e) => (e.preventDefault(), onClose())}>
-      <div className="menu" style={{ left: Math.min(x, innerWidth - 230), top: Math.max(8, Math.min(y, innerHeight - (aCarpeta ? 110 + 34 * proyectos.length : 220))) }} onClick={(e) => e.stopPropagation()}>
+      <div className="menu" style={{ left: Math.min(x, innerWidth - 230), top: Math.max(8, Math.min(y, innerHeight - (aCarpeta ? 110 + 34 * proyectos.length : 256))) }} onClick={(e) => e.stopPropagation()}>
         {aCarpeta ? (
           <ElegirProyecto proyectos={proyectos} actual={session.proyecto} onElegir={(p) => run(() => aProyecto([session.id], p))} />
         ) : (

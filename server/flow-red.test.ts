@@ -7,7 +7,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable, Writable } from 'node:stream'
-import { test, type TestContext } from 'node:test'
+import { before, test, type TestContext } from 'node:test'
 import { chromium, type Browser, type Locator, type Page } from 'playwright-core'
 import type { TrabajoFlow } from '../shared/types.ts'
 import { chromiumDelSistema } from './chromium.ts'
@@ -291,6 +291,8 @@ test('una descarga que Edge no completa falla en el momento, con lo que dijo', a
 })
 
 const exe = chromiumDelSistema(false)
+// La primera vez que se abre el navegador en una máquina recién creada (GitHub) tarda hasta 50 s: aquí, y no a cuenta del límite de una prueba.
+if (exe) before(() => chromium.launch({ executablePath: exe, headless: true }).then((b) => b.close()))
 test('mirarEnvios: con la red frenada, un envío en vuelo no es quietud; sin red, sí; y lo que salió antes no lo ve', { skip: exe ? false : 'no hay Chromium en esta máquina', timeout: 60_000 }, async (t) => {
   // Google, de mentira: cada POST tarda en responder, y la red, además, va frenada por CDP.
   const servidor = createServer((req, res) => {

@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { markdown } from './markdown'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -140,6 +141,7 @@ export function Ideas(props: {
   onHilo(id: string): void
   onBorrador(cardId: string, texto: string): void
 }) {
+  const { mesa } = useDelTema()
   const [canales, setCanales] = useState<Canal[] | null>(null)
   const [trabajando, setTrabajando] = useState<string[]>([])
   const [nuevo, setNuevo] = useState(false)
@@ -184,7 +186,7 @@ export function Ideas(props: {
 
   return (
     <section className="ideas" aria-labelledby="ideas-titulo">
-      <header className="ideas-head">
+      {mesa ? <header className="ventana-cabeza"><h1 id="ideas-titulo">Ideas</h1></header> : <header className="ideas-head">
         <div>
           <h2 id="ideas-titulo">Ideas</h2>
           {!nuevo && esVertical(actual) ? (
@@ -197,7 +199,7 @@ export function Ideas(props: {
             </p>
           )}
         </div>
-      </header>
+      </header>}
       {!!canales?.length && (
         <nav className="ideas-canales" aria-label="Canales de Ideas">
           {canales.map((c) => (

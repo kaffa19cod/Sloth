@@ -1,0 +1,214 @@
+/*
+ * Los demás apartados con mesa: Estilos, Imágenes, Modelos 3D, Ideas, Comunidad, Opciones y «Tus chats». Cada uno lleva
+ * la cabecera común de la ventana (`Mesa.css`) y su propio reparto debajo; lo de dentro es lo mismo de los demás temas.
+ */
+
+/* Estilos: solo portadas. Tocar una abre Crear con ese estilo. */
+.estilos-mesa { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.estilos-mesa .mis-buscar { flex: 0 1 300px; height: 42px; border: 0; border-radius: 12px; background: var(--panel-2); }
+.estilos-mesa .mis-buscar:focus-within { box-shadow: 0 0 0 2px var(--amber); }
+.estilos-mesa .mis-buscar input { font-size: 15px; }
+.estilos-mesa .ventana-cabeza .boton { cursor: pointer; }
+.estilos-mesa-cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 4px var(--margen) 32px; }
+/* Por grupo y subcategoría: cada subcategoría ocupa las columnas de sus estilos, y caben varias en una fila. */
+.estilos-mesa { --cols: 6; }
+.estilos-filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; }
+.estilos-filtros .campo.desplegable > .picker-trigger { min-height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 12px; background: var(--panel-2); font-size: 14.5px; font-weight: 500; }
+.estilos-grupo { margin-top: 26px; }
+.estilos-grupo > h2 { margin: 0 0 14px; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.estilos-subs { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 26px 18px; }
+.estilos-subs > section { grid-column: span min(var(--n), var(--cols)); display: grid; grid-template-columns: subgrid; align-content: start; }
+.estilos-subs h3 { grid-column: 1 / -1; margin: 0 0 12px; padding-top: 9px; border-top: 3px solid var(--carpeta-estilos); font-size: 15px; font-weight: 600; line-height: 1.3; }
+.estilos-subs h3 b { color: var(--muted); font-weight: 500; }
+.estilos-rejilla { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 22px; margin: 0; padding: 0; list-style: none; }
+.estilo-mover { display: grid; gap: 14px; }
+.estilo-mover .chips + .chips { padding-top: 14px; border-top: 1px solid var(--line); }
+.estilo-mover label { display: grid; gap: 6px; font-size: 14px; }
+.estilo-mover input { min-height: 42px; padding: 0 14px; border: 1px solid var(--line-hover); border-radius: 12px; background: var(--bg); font-size: 15px; }
+.estilos-rejilla li { position: relative; }
+.estilo-carta { display: grid; align-content: start; gap: 4px; width: 100%; text-align: left; border-radius: 18px; }
+.estilo-carta .cubierta { aspect-ratio: 9 / 12.5; margin-bottom: 7px; border-radius: 18px; }
+.estilo-carta:hover .cubierta { box-shadow: 0 0 0 4px var(--amber); }
+.estilo-carta strong { font-size: 16.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.estilo-carta small { color: var(--muted); font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.estilo-botones { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+.estilo-botones button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--bg); color: var(--text); }
+.estilos-rejilla li:is(:hover, :focus-within) .estilo-botones { opacity: 1; }
+.estilo-botones .ico { width: 18px; height: 18px; }
+@media (hover: none) { .estilo-botones { opacity: 1; } }
+
+/* Imágenes y Modelos 3D: lo que pides, en una ficha a la izquierda; lo hecho, a la derecha. */
+.creacion-mesa.creacion-mesa { flex: 1; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); align-content: start; gap: 0 28px; padding: 0 var(--margen) 32px; overflow-y: auto; background: none; font-size: 15px; }
+.creacion-mesa.creacion-mesa > :not(.m3d-velo, .m3d-visor, .m3d-visor-borde) { grid-column: 2; width: auto; max-width: none; margin: 0; padding-inline: 0; }
+.creacion-mesa.creacion-mesa > .ventana-cabeza { grid-column: 1 / -1; padding: 18px var(--hueco-cerrar) 14px 0; }
+.creacion-mesa.creacion-mesa > .creacion-flotante { grid-column: 1; grid-row: 2 / span 30; align-self: start; top: 0; container: none; }
+.creacion-mesa .creacion-flotante > .composer.composer { display: flex; flex-direction: column; gap: 16px; padding: 20px; border: 0; border-radius: 20px; background: var(--panel); box-shadow: none; backdrop-filter: none; translate: none; scale: none; animation: none; }
+.creacion-mesa .creacion-flotante textarea { min-height: 168px; max-height: 34vh; padding: 14px 16px; border-radius: 14px; background: var(--bg); font-size: 16px; line-height: 1.5; }
+.creacion-mesa .creacion-flotante textarea:focus { box-shadow: 0 0 0 2px var(--amber); }
+.creacion-mesa .composer-bar.composer-bar { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 0; padding: 0; border: 0; }
+.creacion-mesa .composer-bar :is(.picker, .imagen-selector) { width: 100%; max-width: none; }
+body .creacion-mesa .creacion-flotante .composer-bar .picker-trigger { width: 100%; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); box-shadow: none; color: var(--text); font-size: 15px; font-weight: 500; }
+body .creacion-mesa .creacion-flotante .composer-bar .picker-trigger > :last-child { margin-left: auto; }
+body .creacion-mesa .creacion-flotante .composer-bar .ghost { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--bg); color: var(--text); font-size: 15px; }
+body .creacion-mesa .creacion-flotante .composer-bar .ghost:hover:not(:disabled) { background: var(--panel-2); }
+body .creacion-mesa .creacion-flotante .composer-bar .ghost.activa { box-shadow: inset 0 0 0 2px var(--amber); }
+.creacion-mesa :is(.imagen-enviar, .m3d-borrador-enviar) { display: flex; flex-direction: row-reverse; align-items: center; gap: 10px; width: 100%; margin: 8px 0 0; }
+body .creacion-mesa .creacion-flotante .send { flex: 1; width: auto; height: 50px; border: 0; border-radius: 14px; background: var(--mesa-fuerte); color: var(--sobre-ambar); font-size: 16px; font-weight: 600; }
+body .creacion-mesa .creacion-flotante .send:hover:not(:disabled) { background: var(--amber); }
+body .creacion-mesa .creacion-flotante .send:disabled { opacity: 0.45; }
+.creacion-mesa .imagen-galeria { grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 20px; }
+.creacion-mesa .imagen-galeria article { border: 0; border-radius: 18px; background: var(--panel); }
+.creacion-mesa .imagen-galeria-vacia { flex-direction: column; justify-content: center; min-height: 360px; border: 0; border-radius: 18px; }
+.creacion-mesa .m3d-herramientas { padding: 0 0 14px; border: 0; }
+.creacion-mesa.creacion-mesa .m3d-busca { height: 44px; border: 0; border-radius: 12px; background: var(--panel-2); }
+.creacion-mesa .m3d-tipos button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: var(--text); font-size: 14.5px; font-weight: 500; }
+.creacion-mesa .m3d-tipos button:hover { background: var(--panel-2); }
+.creacion-mesa .m3d-tipos button.on { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.creacion-mesa.creacion-mesa > .m3d-barra { padding-block: 0 16px; }
+
+/* Ideas: el canal arriba, como los demás filtros, y los pasos en cajas sin borde. */
+.centro-mesa .ideas { max-width: none; padding: 0; gap: 18px; font-size: 15px; }
+.centro-mesa .ideas .ventana-cabeza { padding-left: 0; }
+.centro-mesa.de-ideas .centro-redes-contenido { padding-top: 0; }
+body .centro-mesa .ideas .ideas-canal.boton { min-height: 40px; padding: 0 15px; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--text); font-size: 15px; font-weight: 500; }
+body .centro-mesa .ideas .ideas-canal.boton:hover { background: var(--panel-2); }
+body .centro-mesa .ideas .ideas-canal.boton[aria-pressed='true'] { background: var(--mesa-fuerte); color: var(--sobre-ambar); font-weight: 600; }
+.centro-mesa .ideas .canal-grupo > legend { float: left; width: 100%; margin: 0; padding: 0; font-size: 17px; font-weight: 600; }
+.centro-mesa .ideas .canal-grupo > legend + * { clear: both; }
+.centro-mesa .ideas :is(.ideas-bloque, .canal-grupo) { padding: 22px 24px; border: 0; border-radius: 18px; background: var(--panel); }
+
+/* Comunidad: las secciones en un índice a la izquierda y las publicaciones en dos columnas. */
+.com.com-mesa { display: flex; flex-direction: column; height: auto; flex: 1; min-height: 0; overflow: hidden; }
+.com-mesa .ventana-cabeza { position: relative; z-index: 5; }
+.com-mesa .com-buscar { height: 42px; border: 0; background: var(--panel-2); }
+.com-mesa .com-campana { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--panel-2); }
+.com-mesa .com-rejilla { flex: 1; min-height: 0; overflow-y: auto; max-width: none; grid-template-columns: 224px minmax(0, 1fr); padding: 4px var(--margen) 32px; }
+.com-mesa .com-rejilla[data-seccion='estilos'] { grid-template-columns: 224px minmax(0, 1fr) 300px; }
+.com-mesa .com-rejilla:not([data-seccion='estilos']) .com-lado { display: none; }
+.com-mesa :is(.com-indice, .com-lado) { position: sticky; top: 0; }
+.com-indice { display: grid; gap: 18px; min-width: 0; }
+.com-mesa .com-secciones { flex-direction: column; flex-wrap: nowrap; gap: 3px; border: 0; }
+.com-mesa .com-secciones button { gap: 11px; height: 44px; padding: 0 14px; border-radius: 12px; color: var(--text); font-size: 15.5px; font-weight: 500; }
+.com-mesa .com-secciones button:hover { background: var(--panel); }
+.com-mesa .com-secciones button.on { background: var(--mesa-elegido); color: var(--text); font-weight: 600; }
+.com-mesa .com-secciones button.on::after { display: none; }
+.com-mesa .com-secciones .com-ico { width: 19px; height: 19px; color: var(--amber); }
+.com-mesa .com-perfil { margin: 0; border: 0; background: var(--panel); }
+.com-mesa .com-barra { margin-top: 14px; }
+.com-mesa .com-barra:empty { display: none; }
+.com-mesa .com-escribe { margin-top: 0; border: 0; background: var(--panel); }
+.com-mesa .com-feed { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; gap: 18px; }
+.com-mesa .com-feed > :not(.com-post) { grid-column: 1 / -1; }
+.com-mesa .com-post { border: 0; border-radius: 18px; background: var(--panel); }
+
+/* Tu perfil de la comunidad: las mismas cajas lisas. */
+.con-mesa .miperfil-tarjeta.miperfil-tarjeta { border: 0; border-radius: 18px; background: var(--panel); box-shadow: none; }
+.con-mesa .miperfil-antetitulo { display: none; }
+.con-mesa .miperfil-cabeza h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+.con-mesa .miperfil-sello { border: 0; background: none; box-shadow: none; }
+
+/* Opciones: las secciones en una lista a la izquierda. */
+.opciones.opciones-mesa { display: grid; grid-template-columns: 248px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0; max-width: none; padding: 0; }
+.opciones-mesa > :is(.ventana-cabeza, .vuelta-web) { grid-column: 1 / -1; }
+.opciones-mesa .opciones-secciones { flex-direction: column; flex-wrap: nowrap; gap: 3px; padding: 4px 10px 24px calc(var(--margen) - 12px); border: 0; overflow-y: auto; }
+.opciones-mesa .opciones-secciones a { gap: 12px; min-height: 46px; padding: 0 14px; border-radius: 12px; color: var(--text); font-size: 15.5px; font-weight: 500; }
+.opciones-mesa .opciones-secciones a .ico { width: 20px; height: 20px; color: var(--amber); }
+.opciones-mesa .opciones-secciones a[aria-current] { background: var(--mesa-elegido); box-shadow: none; font-weight: 600; }
+.opciones-mesa-pie { display: grid; justify-items: start; gap: 8px; margin-top: auto; padding: 20px 14px 0; }
+.opciones-mesa-pie button { color: var(--muted); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.opciones-mesa .opciones-contenido { padding: 4px var(--margen) 30px 18px; font-size: 15px; }
+.opciones-mesa .opciones-contenido .panel:not(.opciones-proveedores) { border: 0; border-radius: 18px; }
+.opciones-mesa .opciones-proveedores > .item { border: 0; border-radius: 18px; background: var(--panel); }
+.opciones-mesa .redes-grupo > .panel { background: var(--panel); }
+.opciones-mesa .opciones-contenido .redes-portada { overflow: visible; padding: 0; border: 0; background: none; box-shadow: none; }
+.opciones-mesa :is(.small, .grupo-nota, .fila-nombre > :not(:first-child)) { font-size: 14px; }
+.opciones-mesa .fila-nombre { font-size: 15.5px; }
+.opciones-mesa .grupo-titulo h2, .opciones-mesa .redes-portada h2 { color: var(--text); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+/* Lo de dentro de una sección, en pestañas: con otra lista al lado serían dos menús iguales. */
+.opciones-mesa .opciones-apartados { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.opciones-mesa .opciones-apartados-nav { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; border: 0; background: none; }
+.opciones-mesa .opciones-apartados-nav a { min-height: 40px; padding: 0 15px; border-radius: 12px; color: var(--text); font-size: 15px; font-weight: 500; }
+.opciones-mesa .opciones-apartados-nav a[aria-current='page'] { background: var(--mesa-fuerte); color: var(--sobre-ambar); box-shadow: none; }
+.opciones-mesa .opciones-apartados-nav a[aria-current='page'] .ico { color: inherit; }
+
+/* Los agentes, en fila arriba y lo del elegido debajo. */
+.opciones-mesa .opciones-agentes { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.opciones-mesa .opciones-agentes-lateral { padding: 0; border: 0; background: none; }
+.opciones-mesa :is(.opciones-agentes-lista, .opciones-agentes-modelos) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.opciones-mesa .opciones-agentes-lateral h2 { flex-basis: 100%; margin: 0 0 4px; font-size: 14.5px; font-weight: 500; }
+.opciones-mesa .opciones-agentes-modelos { margin-top: 14px; padding: 0; border: 0; }
+.opciones-mesa .opciones-agentes-lateral button { width: auto; max-width: 100%; min-height: 40px; padding: 0 14px 0 9px; border-radius: 12px; background: var(--panel); color: var(--text); font-size: 14.5px; font-weight: 500; }
+.opciones-mesa .opciones-agentes-modelos button { padding-left: 14px; }
+.opciones-mesa .opciones-agentes-lateral button:hover { background: var(--panel-2); }
+.opciones-mesa .opciones-agentes-lateral button[aria-pressed='true'] { background: var(--mesa-elegido); box-shadow: none; }
+
+/* Tus chats: la lista de los demás temas (la barra lateral), aquí en una hoja al centro, con todo a la vista en columnas. */
+.con-mesa > .sidebar { position: absolute; z-index: 45; top: 5vh; bottom: calc(5vh + 20px); left: max(12px, (100% - 1080px) / 2); right: max(12px, (100% - 1080px) / 2); width: auto; border: 0; border-radius: 24px; box-shadow: 0 26px 70px var(--sombra); overflow: hidden; }
+.con-mesa:not(.con-cajon) > .sidebar { visibility: hidden; opacity: 0; transform: translateY(26px); }
+.con-mesa .barra-velo { display: block; position: absolute; inset: 0; z-index: 44; background: var(--velo-mesa); }
+.con-mesa .sidebar :is(.barra-destinos, .barra-nuevo, .brand, .barra-ascii) { display: none; }
+.con-mesa .brand-fila { justify-content: space-between; min-height: 66px; padding: 14px 20px 6px 28px; }
+.con-mesa .brand-fila::before { content: 'Tus chats'; flex: 1; font-size: 27px; font-weight: 700; letter-spacing: -0.03em; }
+.con-mesa .brand-fila .plegar { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: var(--panel-2); color: var(--text); }
+.con-mesa .brand-fila .plegar:hover { background: var(--mesa-elegido); }
+.con-mesa .sidebar .buscar { height: 54px; margin: 4px 28px 10px; padding: 0 18px; border: 0; border-radius: 16px; background: var(--panel-2); }
+.con-mesa .sidebar .buscar:focus-within { box-shadow: 0 0 0 2px var(--amber); }
+.con-mesa .sidebar .buscar input { font-size: 17px; }
+.con-mesa .sessions { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); align-content: start; gap: 6px 12px; padding: 4px 28px 24px; }
+.con-mesa .sessions > :is(.barra-seccion, .barra-vacio, .barra-historial-vacio) { grid-column: 1 / -1; }
+.con-mesa .barra-seccion { padding: 16px 2px 4px; color: var(--text); font-size: 16px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.con-mesa .session-row { min-height: 58px; padding: 8px 14px; border-radius: 14px; background: var(--panel); color: var(--text); }
+.con-mesa .session-row:hover { background: var(--panel-2); }
+.con-mesa .session-row.active { background: var(--mesa-elegido); box-shadow: none; }
+.con-mesa .session-row.selected { background: var(--mesa-elegido); box-shadow: inset 0 0 0 2px var(--amber); }
+.con-mesa .session-title { font-size: 15px; font-weight: 500; }
+.con-mesa .sidebar .pie { flex-direction: row; flex-wrap: wrap; margin: 0; padding: 10px 24px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.con-mesa .sidebar .pie button { height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14.5px; }
+.con-mesa .select-bar { top: auto !important; bottom: calc(5vh + 34px); left: 50%; transform: none; translate: -50% 0; z-index: 46; }
+.con-mesa .select-pill::before { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .con-mesa > .sidebar { transition: transform 0.2s ease-out, opacity 0.2s; }
+  .con-mesa:not(.con-cajon) > .sidebar { transition: transform 0.2s ease-out, opacity 0.2s, visibility 0.2s; }
+}
+
+.con-mesa :is(.estilo-carta, .estilo-botones, .pub-fila, .cal-video, .com-secciones button, .opciones-secciones a, .session-row):focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .creacion-mesa.creacion-mesa { grid-template-columns: 290px minmax(0, 1fr); gap: 0 20px; }
+  .com-mesa .com-rejilla[data-seccion='estilos'] { grid-template-columns: 224px minmax(0, 1fr); }
+  .opciones.opciones-mesa { grid-template-columns: 210px minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .estilos-mesa .mis-buscar { order: 3; flex: 1 1 100%; }
+  .estilos-mesa { --cols: 2; }
+  .estilos-subs { column-gap: 12px; }
+  /* De a dos en dos, una subcategoría de uno solo dejaría un hueco: todas van a lo ancho. */
+  .estilos-subs > section { grid-column: 1 / -1; }
+  .creacion-mesa.creacion-mesa { display: flex; flex-direction: column; gap: 16px; }
+  .creacion-mesa.creacion-mesa > * { flex: none; }
+  .creacion-mesa.creacion-mesa > .creacion-flotante { position: static; align-self: stretch; }
+  .creacion-mesa .creacion-flotante textarea { min-height: 96px; }
+  .com-mesa .com-rejilla, .com-mesa .com-rejilla[data-seccion='estilos'] { display: block; }
+  .com-mesa .com-indice { position: static; margin-bottom: 14px; }
+  .com-mesa .com-secciones { flex-direction: row; overflow-x: auto; }
+  .com-mesa .com-secciones button { flex: none; }
+  .opciones.opciones-mesa { display: flex; flex-direction: column; }
+  .opciones-mesa .opciones-secciones { flex: none; flex-direction: row; overflow-x: auto; padding: 0 var(--margen) 10px; }
+  .opciones-mesa .opciones-secciones a { flex: none; }
+  .opciones-mesa-pie { display: none; }
+  .opciones-mesa .opciones-contenido { padding-left: var(--margen); }
+  .con-mesa .sessions { grid-template-columns: minmax(0, 1fr); padding-inline: 14px; }
+  .con-mesa .sidebar .buscar { margin-inline: 14px; }
+  .con-mesa .brand-fila { padding-left: 18px; }
+}
+
+/* En una pantalla baja, lo que pides cabe entero con su botón. */
+@media (max-height: 760px) and (min-width: 761px) {
+  .creacion-mesa.creacion-mesa > .creacion-flotante > .composer.composer { gap: 10px; padding: 14px; }
+  .creacion-mesa .creacion-flotante textarea { min-height: 76px; }
+  .creacion-mesa .composer-bar.composer-bar { gap: 6px; }
+  body .creacion-mesa .creacion-flotante .composer-bar :is(.picker-trigger, .ghost) { min-height: 38px; }
+  body .creacion-mesa .creacion-flotante .send { height: 44px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) { .estilos-mesa { --cols: 4; } }
+

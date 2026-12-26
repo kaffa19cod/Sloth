@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { COBRAR } from '../../shared/cobro'
 import type { AdjuntoComunidad, CategoriaComunidad, FeedComunidad, OrdenComunidad, PublicacionComunidad } from '../../shared/types'
@@ -116,6 +117,7 @@ export function Comunidad() {
   const [falloMas, setFalloMas] = useState(false)
   const [error, setError] = useState('')
   // La app que se vende sin cuenta gratis todavía (401): la crea aquí.
+  const { mesa } = useDelTema()
   const [sinCuenta, setSinCuenta] = useState(false)
   const [abierta, setAbierta] = useState<string | null>(null)
   // La tienda de estilos se vuelve a pedir al cerrar una publicación: sus me gusta y su estado pudieron cambiar.
@@ -413,19 +415,48 @@ export function Comunidad() {
   const caras = [...new Map((lista ?? []).flatMap((p) => [p.autor, ...p.comentaron]).filter((a) => a.nombre).map((a) => [a.id, a])).values()].slice(0, 8)
   const escribe = escribiendo && seccionDe(escribiendo.seccion)
 
+  const buscadorYAvisos = feed && <>
+    {feed && <Buscador onAbrir={setAbierta} />}
+        {feed && <Avisos sinLeer={feed.avisos} onAbrir={setAbierta} onLeidos={() => setFeed((f) => f && { ...f, avisos: 0 })} />}
+  </>
+  const secciones = (
+    <nav className="com-secciones" aria-label="Secciones">
+      {/* Al apretar, no al soltar: como una pestaña del sistema, y lo de esa sección ya está guardado. */}
+      <button className={seccion === '' ? 'on' : ''} aria-pressed={seccion === ''} onPointerEnter={() => adelantarVista('')} onPointerLeave={soltarVista} onPointerDown={(e) => e.pointerType === 'mouse' && e.button === 0 && irA('')} onClick={() => irA('')}>
+        Todo
+      </button>
+      {SECCIONES.map((s) => (
+        <button key={s.id} className={seccion === s.id ? 'on' : ''} aria-pressed={seccion === s.id} onPointerEnter={() => adelantarVista(s.id)} onPointerLeave={soltarVista} onFocus={() => adelantarVista(s.id)} onPointerDown={(e) => e.pointerType === 'mouse' && e.button === 0 && irA(s.id)} onClick={() => irA(s.id)}>
+          <Icono de={s.icono} />
+          {s.nombre}
+        </button>
+      ))}
+    </nav>
+  )
+  const tuPerfil = (
+    <button className="com-perfil" disabled={!yo} onClick={irAMiPerfil}>
+      <Cara autor={yo} tam="chica" />
+      {yo?.nombre ? 'Tu perfil' : 'Ponte tu nombre'}
+    </button>
+  )
+  const votar = feed && <Votar roadmap={feed.roadmap} fundador={feed.yo.insignia === 'fundador'} onVoto={(roadmap) => setFeed((f) => f && { ...f, roadmap })} />
+
   return (
-    <div className="com fondo-ramas" ref={raiz} {...soltar}>
-      <CampoAscii variante="ramas" />
-      <div className="com-rejilla">
+    <div className={mesa ? 'com com-mesa' : 'com fondo-ramas'} ref={raiz} {...soltar}>
+      {mesa ? <header className="ventana-cabeza">
+        <h1>Comunidad {feed && <small>{feed.miembros.toLocaleString('es-MX')} {feed.miembros === 1 ? 'persona' : 'personas'}</small>}</h1>
+        {buscadorYAvisos}
+      </header> : <CampoAscii variante="ramas" />}
+      <div className="com-rejilla" data-seccion={seccion}>
+        {mesa && <div className="com-indice">{secciones}{tuPerfil}{votar}</div>}
         <main className="com-centro">
-          <header className="com-cabeza">
+          {!mesa && <header className="com-cabeza">
             <div>
               <div className="com-antetitulo">La Fábrica</div>
               <h1>Comunidad</h1>
             </div>
-            {feed && <Buscador onAbrir={setAbierta} />}
-            {feed && <Avisos sinLeer={feed.avisos} onAbrir={setAbierta} onLeidos={() => setFeed((f) => f && { ...f, avisos: 0 })} />}
-          </header>
+            {buscadorYAvisos}
+          </header>}
 
           {/* La rifa y el fondo salen de lo que pagan quienes apoyan: sin cobro (`COBRAR`), no van. */}
           {feed && COBRAR && <Rifa creador={!!yo?.creador} conNombre={conNombre} />}
@@ -488,18 +519,7 @@ export function Comunidad() {
           {compartiendo && <CompartirTuyo onCerrar={() => setCompartiendo(false)} />}
 
           <div className="com-barra">
-            <nav className="com-secciones" aria-label="Secciones">
-              {/* Al apretar, no al soltar: como una pestaña del sistema, y lo de esa sección ya está guardado. */}
-              <button className={seccion === '' ? 'on' : ''} aria-pressed={seccion === ''} onPointerEnter={() => adelantarVista('')} onPointerLeave={soltarVista} onPointerDown={(e) => e.pointerType === 'mouse' && e.button === 0 && irA('')} onClick={() => irA('')}>
-                Todo
-              </button>
-              {SECCIONES.map((s) => (
-                <button key={s.id} className={seccion === s.id ? 'on' : ''} aria-pressed={seccion === s.id} onPointerEnter={() => adelantarVista(s.id)} onPointerLeave={soltarVista} onFocus={() => adelantarVista(s.id)} onPointerDown={(e) => e.pointerType === 'mouse' && e.button === 0 && irA(s.id)} onClick={() => irA(s.id)}>
-                  <Icono de={s.icono} />
-                  {s.nombre}
-                </button>
-              ))}
-            </nav>
+            {!mesa && secciones}
             {seccion !== 'estilos' && (
             <Desplegable
               className="com-orden"
@@ -587,7 +607,7 @@ export function Comunidad() {
         <aside className="com-lado">
           {/* En Estilos, aquí va el visor de la tienda (`Tienda.tsx`); mientras enseña un estilo, lo demás de este lado no sale. */}
           <div className="com-visor" ref={setSitioVisor} />
-          <div className="com-comunidad">
+          {!mesa && <div className="com-comunidad">
             <div className="com-comunidad-portada">
               <img src="/icon.svg" alt="" />
             </div>
@@ -615,13 +635,10 @@ export function Comunidad() {
                   ))}
                 </div>
               )}
-              <button className="com-perfil" disabled={!yo} onClick={irAMiPerfil}>
-                <Cara autor={yo} tam="chica" />
-                {yo?.nombre ? 'Tu perfil' : 'Ponte tu nombre'}
-              </button>
+              {tuPerfil}
             </div>
-          </div>
-          {feed && <Votar roadmap={feed.roadmap} fundador={feed.yo.insignia === 'fundador'} onVoto={(roadmap) => setFeed((f) => f && { ...f, roadmap })} />}
+          </div>}
+          {!mesa && votar}
         </aside>
       </div>
 

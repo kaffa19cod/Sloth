@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { createPortal } from 'react-dom'
 import { memo, useCallback, type KeyboardEvent as TeclaReact, type PointerEvent as PunteroReact, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { rutaEditor3D, tipoMarca3D } from '../../shared/modelos3d'
@@ -160,6 +161,7 @@ function ChatModelo3D({ grupo }: { grupo: SessionMeta[] }) {
 }
 
 export const Modelos3D = memo(function Modelos3D({ modelosIA, modeloId, chats }: { modelosIA: Model[]; modeloId?: string; chats: Map<string, SessionMeta[]> }) {
+  const { mesa } = useDelTema()
   const [biblioteca, setBiblioteca] = useState<Biblioteca3D | null>(guardada)
   const [error, setError] = useState('')
   const [busca, setBusca] = useState('')
@@ -451,27 +453,29 @@ export const Modelos3D = memo(function Modelos3D({ modelosIA, modeloId, chats }:
   }
 
   return (
-    <div className="m3d m3d-biblioteca fondo-ramas" ref={raiz}>
-      <CampoAscii variante="ramas" />
-      <header className="creacion-portada">
+    <div className={mesa ? 'm3d m3d-biblioteca creacion-mesa' : 'm3d m3d-biblioteca fondo-ramas'} ref={raiz}>
+      {!mesa && <CampoAscii variante="ramas" />}
+      {mesa ? <header className="ventana-cabeza">
+        <h1>Modelos 3D {modelos.length > 0 && <small>{modelos.length} {modelos.length === 1 ? 'listo' : 'listos'} para tus videos</small>}</h1>
+      </header> : <header className="creacion-portada">
         <img className="creacion-portada-fondo" src="/estudio-modelos-3d.webp" alt="" width={1440} height={480} fetchPriority="high" decoding="async" />
         <span className="creacion-portada-icono" aria-hidden="true"><Icono de="cubo" /></span>
         <div>
           <h1>Modelos 3D</h1>
           <p>Crea modelos que puedes reutilizar en tus videos.</p>
         </div>
-      </header>
+      </header>}
       <div className="creacion-flotante">
         <BorradorModelo3D key={borrador} modelos={modelosIA} onCreado={abrirResultado} />
       </div>
-      <section className="m3d-cabeza" aria-labelledby="m3d-biblioteca">
-        <div className="m3d-cabeza-titulo">
+      <section className="m3d-cabeza" aria-label="Mis modelos 3D">
+        {!mesa && <div className="m3d-cabeza-titulo">
           <div>
             <h2 id="m3d-biblioteca">Mis modelos 3D</h2>
             <p>Modelos listos para reutilizar en tus videos.</p>
           </div>
           {biblioteca && <span className="m3d-cabeza-conteo">{modelos.length} {modelos.length === 1 ? 'modelo' : 'modelos'}</span>}
-        </div>
+        </div>}
         <div className="m3d-herramientas">
           <label className="m3d-busca" title="Tecla /">
             <Icono de="buscar" />

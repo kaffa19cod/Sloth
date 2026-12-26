@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { useEffect, useRef, useState } from 'react'
 import { MAX_PROMPT_3D, MAX_REFERENCIAS_3D, OPERACIONES_3D, TIPOS_REFERENCIA_3D, type OperacionModelo3D, type PuntoModelo3D, type TipoReferencia3D } from '../../shared/modelos3d'
 import type { Model, Modelo3D, Requisito, SessionMeta } from '../../shared/types'
@@ -20,6 +21,7 @@ export function BorradorModelo3D({ modelos, origen, agente, zonas, herramienta, 
   modelos: Model[]; origen?: Pick<Modelo3D, 'id' | 'nombre'>; agente?: string; zonas?: PuntoModelo3D[][]
   herramienta?: OperacionModelo3D; onQuitarHerramienta?(): void; onCreado(sesion: SessionMeta): void; onModelo?(id?: string): void
 }) {
+  const { mesa } = useDelTema()
   const campo = useRef<HTMLTextAreaElement>(null)
   const entrada = useRef<HTMLInputElement>(null)
   const refs = useRef<Referencia[]>([])
@@ -163,7 +165,7 @@ export function BorradorModelo3D({ modelos, origen, agente, zonas, herramienta, 
         {!ocupado && <Dictado {...dictado.eventos} />}
         <button className="send m3d-generar" type="submit" disabled={bloqueado || !modelo || !dictado.texto.trim()}
           aria-label={origen ? 'Enviar cambio' : 'Generar modelo'} title={origen ? 'Enviar cambio (Ctrl + Enter)' : 'Generar modelo (Ctrl + Enter)'}>
-          {ocupado ? <span className="spinner" /> : <Icono de="flechaArriba" />}
+          {ocupado ? <span className="spinner" /> : mesa && !origen ? 'Crear modelo' : <Icono de="flechaArriba" />}
         </button>
       </div>
     </div>

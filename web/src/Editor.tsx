@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createPortal } from 'react-dom'
 import type { Pasos } from './Etapas'
 import { Icono } from './Iconos'
 import { type Clip, LineaDeTiempo, type Pista } from './LineaDeTiempo'
@@ -27,7 +28,8 @@ type Toma = Beat & { parrafo: string; inicio: number; fin: number }
 /** Mientras no hay línea de tiempo, la duración de cada escena sale de contar sus palabras. */
 const PALABRAS_POR_SEGUNDO = 2.6
 
-export function Editor(props: PropsDeVideo) {
+/** `listaEn`, `sinLinea`: con mesa (`EstudioMesa.tsx`), dónde va la lista de escenas y si la línea de tiempo se esconde. */
+export function Editor(props: PropsDeVideo & { listaEn?: HTMLElement | null; sinLinea?: boolean }) {
   const { sessionId, card, avance, p } = props
   const archivo = useCallback((ruta: string, t = 0) => `/api/sessions/${sessionId}/archivo?ruta=${encodeURIComponent(ruta)}&t=${Math.round(t)}`, [sessionId])
   const pub = useCallback((ruta: string) => archivo(`public/${ruta}`), [archivo])
@@ -200,8 +202,9 @@ export function Editor(props: PropsDeVideo) {
 
   return (
     <>
-      <Monitor m={m} escena={<EscenaEnCurso reloj={m.reloj} clips={clips} />} antes={antes} despues={despues} vertical={guion?.formato === 'vertical'} label={`El video de ${card.title}`} />
-      <LineaDeTiempo
+      <Monitor m={m} escena={<EscenaEnCurso reloj={m.reloj} clips={clips} />} antes={antes} despues={despues} vertical={guion ? guion.formato === 'vertical' : undefined} label={`El video de ${card.title}`} />
+      {props.listaEn && createPortal(<ListaEscenas clips={clips} elegida={elegida} vacio={sinEscenas} onVer={(c) => m.ir(c.desde)} onElegir={elegirEscena} />, props.listaEn)}
+      {!props.sinLinea && <LineaDeTiempo
         sessionId={sessionId}
         duracion={duracion}
         reloj={m.reloj}
@@ -218,8 +221,30 @@ export function Editor(props: PropsDeVideo) {
         onRango={rango}
         onEscena={elegirEscena}
         onPieza={(c) => elegirPieza(c as Clip & PiezaMotor)}
-      />
+      />}
     </>
+  )
+}
+
+/** mesa: las escenas una tras otra; tocar una la pone en el video, y su botón la elige para pedir un cambio. */
+function ListaEscenas({ clips, elegida, vacio, onVer, onElegir }: { clips: Clip[]; elegida?: string; vacio: string; onVer(c: Clip): void; onElegir(c: Clip): void }) {
+  if (!clips.length) return <p className="muted">{vacio}</p>
+  // Un render sin escenas marcadas es una sola, de todo el video: no hay nada que elegir.
+  if (clips.length === 1) return null
+  // Hay estilos que no marcan dónde acaba cada escena y llegan hasta el final del video: acaba donde empieza la siguiente.
+  const fin = (c: Clip) => Math.min(c.hasta, ...clips.map((x) => x.desde).filter((d) => d > c.desde))
+  return (
+    <ol className="escenas-lista">
+      {clips.map((c) => (
+        <li key={c.id} className={c.id === elegida ? 'elegida' : undefined}>
+          <button className="escena-ver" title={c.title} onClick={() => onVer(c)}>
+            <span className="escena-cuadro">{c.cuadro ?? c.marca}</span>
+            <span><strong>{c.nombre || `Escena ${c.marca}`}</strong><small>{reloj(c.desde)} a {reloj(fin(c))}</small></span>
+          </button>
+          <button className="boton" aria-pressed={c.id === elegida} onClick={() => onElegir(c)}>{c.id === elegida ? 'Elegida' : 'Cambiarla'}</button>
+        </li>
+      ))}
+    </ol>
   )
 }
 

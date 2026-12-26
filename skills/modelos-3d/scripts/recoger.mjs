@@ -8,10 +8,11 @@
 // que piden algo que aquí no se puede inventar (una función, un objeto con forma propia). Lo que trae la plantilla del
 // estilo también se recoge: muchos estilos son un video anterior hecho motor, y lo repetido no entra dos veces. Si de verdad dibuja algo, y de qué tamaño, lo mide después `medir.tsx`.
 import { build } from "esbuild";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 
-const [video, skills] = process.argv.slice(2).map((r) => resolve(r));
+// La ruta de verdad, sin enlaces: es la que da esbuild, y en Mac la carpeta temporal es un enlace.
+const [video, skills] = process.argv.slice(2).map((r) => realpathSync(resolve(r)));
 const src = join(video, "src");
 const SALTA = new Set(["node_modules", "modelos", "out", "build", ".git"]);
 // Los planos, la luz, la cámara y lo plano de cada estilo: usan los objetos, no son uno.

@@ -1,3 +1,4 @@
+import { useDelTema } from './temas'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { NOMBRE_AGENTE, PROVEEDORES, type Proveedor } from '../../shared/providers'
 import { NAVEGADOR_REDES, type Card } from '../../shared/types'
@@ -54,13 +55,14 @@ export function Opciones({ onDone, seccion, apartado, avisosEstilos, onAvisosEst
   )
 }
 
-const SECCIONES = [
+export const SECCIONES = [
   ['redes', 'Redes', 'compartir'], ['canales', 'Canales', 'video'], ['agentes', 'Agentes de IA', 'cubo'], ['creacion', 'Voz e imágenes', 'imagen'],
   ['perfil', 'Perfil y avisos', 'campana'], ['equipo', 'Equipo', 'pulso'], ['dispositivos', 'Otros dispositivos', 'movil'],
   VENTA ? ['apoyo', COBRAR ? 'Apoyo' : 'Cuenta', 'estrella'] : ['integraciones', 'Integraciones', 'globo']
 ] as const satisfies readonly Apartado[]
 
 function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEstilos, onAvisosEstilos, cards }: PreferenciaAvisosEstilos & { onDone(): void; iniciando: boolean; onIniciando(si: boolean): void; seccion?: string; apartado?: string }) {
+  const { mesa } = useDelTema()
   const activa = SECCIONES.some(([id]) => id === seccion) ? seccion : 'redes'
   const [redesVisitadas, setRedesVisitadas] = useState(activa === 'redes')
   const contenido = useRef<HTMLDivElement>(null)
@@ -69,9 +71,12 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
     contenido.current?.scrollTo(0, 0)
   }, [activa, apartado])
   return (
-    <div className="opciones fondo-ramas" data-seccion={activa}>
-      <CampoAscii variante="ramas" />
-      <header className="opciones-titulo">
+    <div className={mesa ? 'opciones opciones-mesa' : 'opciones fondo-ramas'} data-seccion={activa}>
+      {mesa ? <header className="ventana-cabeza">
+        <h1>Opciones</h1>
+        {activa === 'redes' && iniciando && <BotonNavegador hilo={NAVEGADOR_REDES} trabajando={false} />}
+      </header> : <CampoAscii variante="ramas" />}
+      {!mesa && <header className="opciones-titulo">
         <button className="opciones-volver" type="button" title="Volver al chat" aria-label="Volver al chat" onClick={onDone}><Icono de="izquierda" /></button>
         <div className="opciones-nombre">
           <h1>Opciones</h1>
@@ -83,11 +88,12 @@ function Ajustes({ onDone, iniciando, onIniciando, seccion, apartado, avisosEsti
           </button>
           {activa === 'redes' && iniciando && <BotonNavegador hilo={NAVEGADOR_REDES} trabajando={false} />}
         </div>
-      </header>
+      </header>}
       {/* Desde la web, los inicios de sesión de la computadora se ven aquí (server/ventanas-remotas.ts). */}
       {enLaWeb && <VueltaWeb />}
       <nav className="opciones-secciones" aria-label="Secciones de Opciones">
         {SECCIONES.map(([id, nombre, icono]) => <a key={id} href={`#/opciones/${id}`} aria-current={activa === id ? 'page' : undefined}><Icono de={icono} />{nombre}</a>)}
+        {mesa && <div className="opciones-mesa-pie"><button onClick={abrirBienvenida}>Ver la bienvenida</button><VersionYApoyo className="muted small" /></div>}
       </nav>
       <div ref={contenido} className="opciones-contenido">
       {(activa === 'redes' || redesVisitadas) && <section className="grupo redes-grupo" hidden={activa !== 'redes'}>

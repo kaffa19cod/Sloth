@@ -7,6 +7,7 @@
   "description": "La Fábrica: cada skill es una card; el agente trabaja a la vista, como en T3 Code",
   "scripts": {
     "start": "node scripts/start.mjs",
+    "beta": "node scripts/beta.mjs",
     "test": "node --import tsx --test server/*.test.ts shared/*.test.ts web/src/*.test.ts electron/*.test.ts licencias/src/*.test.ts movil/src/*.test.ts movil/src/local/*.test.ts",
     "typecheck": "tsc --noEmit && tsc --noEmit -p nube && tsc --noEmit -p licencias",
     "comprobar-skills": "node scripts/comprobar-skills.mjs",

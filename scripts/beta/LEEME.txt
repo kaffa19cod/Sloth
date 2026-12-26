@@ -1,0 +1,9 @@
+La Fábrica Beta: el diseño nuevo, junto a tu Fábrica de siempre.
+
+1. Abre La Fábrica como todos los días.
+2. Doble clic en «Abrir La Fabrica Beta.cmd». Sale otra ventana, con el diseño nuevo.
+
+Son tus mismos videos, estilos y cuentas: lo que hagas en una ventana se ve en la otra. Ojo: si borras o publicas algo desde la
+beta, se borra o se publica de verdad.
+
+No instala ni cambia nada de tu Fábrica. Para dejar de usarla, cierra la ventana negra; para quitarla, borra esta carpeta.

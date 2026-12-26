@@ -8,6 +8,8 @@ import { CarpetaDelHilo, EtapaCuerpo, useAvance, usePasos, type Pasos } from './
 import { Final } from './Final'
 import type { PropsDeVideo } from './Monitor'
 import { abrirNavegador, PanelNavegador, useNavegadorAbierto } from './Navegador' // navegador de cada hilo
+import { EstudioMesa } from './EstudioMesa' // mesa
+import { useDelTema } from './temas'
 import './Estudio.css'
 
 /**
@@ -26,7 +28,7 @@ export { esDeEstudio }
  * Una fase como se ve en la barra: sus etapas (por su índice) y cómo va el conjunto. `falta`: la primera sin hacer.
  * `abierta`: se puede ver. Una sin etapas está apagada, salvo la Entrega de un video terminado, que es donde se baja.
  */
-type FaseVista = { id: Fase; nombre: string; etapas: number[]; estado: string; falta?: number; abierta: boolean }
+export type FaseVista = { id: Fase; nombre: string; etapas: number[]; estado: string; falta?: number; abierta: boolean }
 
 function resumir(p: Pasos, deFase: Fase[], terminado: boolean): FaseVista[] {
   return FASES.map((f) => {
@@ -38,7 +40,8 @@ function resumir(p: Pasos, deFase: Fase[], terminado: boolean): FaseVista[] {
   })
 }
 
-export function Estudio({ session, card, head, chat }: { session: SessionMeta; card: Card; head(extra?: ReactNode): ReactNode; chat(): ReactNode }) {
+export function Estudio({ session, card, head, lineas, campo }: { session: SessionMeta; card: Card; head(extra?: ReactNode, pasos?: ReactNode): ReactNode; lineas: ReactNode; campo: ReactNode }) {
+  const { mesa } = useDelTema()
   const estudio = useEventosEstudio(session.id)
   const escritos = useEscritos(session.id)
   const { avance, error } = useAvance(session.id)
@@ -70,28 +73,34 @@ export function Estudio({ session, card, head, chat }: { session: SessionMeta; c
     ? { sessionId: session.id, card, avance, p, deVideo, visible: vista === 'video' && !navegador, onVer: () => elegir('video') }
     : undefined
 
+  const trabaja = session.running || !!session.background?.length
+  const carpeta = avance && <CarpetaDelHilo sessionId={session.id} carpeta={avance.carpeta} />
+  const centro = avance && (
+    <FaseCentro
+      key={vista}
+      sessionId={session.id}
+      p={p}
+      fase={fases.find((f) => f.id === vista)!}
+      siguiendo={!elegida}
+      arriba={vista === 'entrega' && <Final session={session} card={card} carpeta={avance.carpeta} finales={finales} />}
+    />
+  )
+  if (mesa) {
+    return <EstudioMesa {...{ session, card, lineas, campo, fases, vista, delAgente, p, avance, error, trabaja, navegador }} cabeza={(pasos) => head(carpeta, pasos)} paso={centro} video={props} onFase={elegir} />
+  }
   return (
     <div className="session estudio">
-      {head(avance && <CarpetaDelHilo sessionId={session.id} carpeta={avance.carpeta} />)}
+      {head(carpeta)}
       <BarraDeFases fases={fases} p={p} vista={navegador ? null : vista} delAgente={delAgente} error={error} onElegir={elegir} />
       {navegador ? (
-        <PanelNavegador hilo={session.id} trabajando={session.running || !!session.background?.length} />
+        <PanelNavegador hilo={session.id} trabajando={trabaja} />
       ) : !avance ? (
         <div className="estudio-centro estudio-cargando muted">{error ? '' : 'Leyendo el avance…'}</div>
       ) : (
-        vista !== 'video' && (
-          <FaseCentro
-            key={vista}
-            sessionId={session.id}
-            p={p}
-            fase={fases.find((f) => f.id === vista)!}
-            siguiendo={!elegida}
-            arriba={vista === 'entrega' && <Final session={session} card={card} carpeta={avance.carpeta} finales={finales} />}
-          />
-        )
+        vista !== 'video' && centro
       )}
       {!props ? <div className="linea" /> : <Editor {...props} />}
-      <div className="estudio-chat">{chat()}</div>
+      <div className="estudio-chat">{lineas}{campo}</div>
     </div>
   )
 }
@@ -141,6 +150,12 @@ function FaseCentro({ sessionId, p, fase, siguiendo, arriba }: { sessionId: stri
   const caja = useRef<HTMLDivElement>(null)
   const bloques = useRef<Record<number, HTMLElement | null>>({})
   const enCurso = fase.etapas.includes(p.current) ? p.current : -1
+  // Con mesa, una etapa que aún no tiene nada (o se saltó) no se nombra: los pasos de arriba ya dicen lo que falta.
+  const { mesa } = useDelTema()
+  // En el paso del video, un render ya se ve al lado.
+  const deVer = (i: number) => p.etapas[i].archivos.some((a) => fase.id !== 'video' || !/\.(mp4|webm)$/i.test(a.ruta))
+  const conAlgo = (i: number) => i === p.current || deVer(i) || p.writing[i] !== undefined || !!p.recibido[i]
+  const etapas = mesa ? fase.etapas.filter(conAlgo) : fase.etapas
   useLayoutEffect(() => {
     const el = caja.current
     const bloque = bloques.current[enCurso]
@@ -151,7 +166,7 @@ function FaseCentro({ sessionId, p, fase, siguiendo, arriba }: { sessionId: stri
     <div className="estudio-centro estudio-fase" ref={caja}>
       <div className="estudio-columna">
         {arriba}
-        {fase.etapas.map((i) => (
+        {etapas.map((i) => (
           <section key={p.etapas[i].nombre} ref={(el) => void (bloques.current[i] = el)} className="estudio-etapa">
             <EtapaCuerpo sessionId={sessionId} p={p} i={i} />
           </section>

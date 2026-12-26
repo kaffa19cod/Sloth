@@ -1,0 +1,87 @@
+/*
+ * «Nuevo video» (`Crear.tsx`): la ficha del estilo elegido con su formulario, y los demás estilos en miniatura. El campo es
+ * el `Composer` de siempre sin su caja: la caja es solo la del texto, y debajo van sus opciones y un botón con su nombre.
+ */
+.con-mesa .new-session { padding: 0; gap: 0; }
+.crear { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.crear-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 30px; padding: 0 var(--margen) 28px; }
+
+.crear-ficha { min-height: 0; max-height: 700px; display: grid; grid-template-columns: minmax(200px, 40%) minmax(0, 1fr); border-radius: 20px; background: var(--panel-2); overflow: hidden; }
+.crear-ficha > .cubierta { min-height: 0; background: var(--mesa-elegido); font-size: 72px; }
+.crear-ficha > .cubierta img:not(.icon-img) { min-height: 0; object-position: 50% 30%; }
+.crear-ficha > .cubierta > .icon-trazo { width: 76px; height: 76px; }
+.crear-form { min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 24px 24px 24px; }
+.crear-form > * { flex: none; }
+.crear-nombre { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
+.crear-nombre h2 { margin: 0; font-size: 25px; font-weight: 700; line-height: 1.2; }
+.crear-nombre h2 small { margin-left: 8px; font-size: 14px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.crear-nombre .renombrar { flex: 1; min-width: 0; height: 40px; font-size: 19px; }
+.crear-que { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.crear-pide { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 6px; }
+.crear-pide strong { font-size: 16px; font-weight: 600; }
+.crear-pide a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; }
+.crear-pide a:hover { text-decoration: underline; }
+.crear-pide .ico { width: 17px; height: 17px; }
+
+.crear-form .composer { padding: 0; border: 0; border-radius: 0; background: none; }
+.crear-form .editor { padding: 13px 15px; border: 2px solid transparent; border-radius: 14px; background: var(--bg); font-size: 16px; }
+.crear-form .composer:focus-within .editor { border-color: var(--amber); }
+.crear-form .composer.dragging .editor { border: 2px dashed var(--amber); }
+.crear-form .editor .field { min-height: 84px; max-height: 30vh; overflow-y: auto; }
+.crear-form .editor .placeholder { top: 13px; left: 15px; color: var(--muted); }
+.crear-form .composer-bar { gap: 7px; margin-top: 10px; }
+.crear-form .composer-bar > .spacer { display: none; }
+.crear-form .composer-bar :is(.picker-trigger, .attach, .afinar, .crear-opciones, .dictado, .dictar) { height: 38px; min-height: 38px; border-radius: 11px; }
+.crear-form .composer-bar .picker-trigger, .crear-mas .picker-trigger { padding: 0 11px; background: var(--bg); color: var(--text); font-size: 14px; font-weight: 500; }
+.crear-form .composer-bar .picker-trigger:hover:not(:disabled), .crear-mas .picker-trigger:hover { background: var(--mesa-elegido); }
+.crear-mas .picker-trigger { height: 36px; border-radius: 11px; white-space: nowrap; }
+.crear-form .composer-bar .attach { width: 38px; display: grid; place-items: center; background: var(--bg); color: var(--text); }
+.crear-form .segmento { height: 38px; padding: 3px; border: 0; border-radius: 11px; background: var(--bg); font-size: 14px; }
+.crear-form .segmento button { padding: 0 11px; border-radius: 9px; color: var(--muted); }
+.con-mesa .crear-form .segmento button.on { background: var(--mesa-elegido); color: var(--text); font-weight: 600; box-shadow: none; }
+.crear-opciones { display: inline-flex; align-items: center; gap: 7px; padding: 0 11px; color: var(--amber); font-size: 14px; font-weight: 600; }
+.crear-opciones:hover { background: var(--mesa-elegido); }
+.crear-opciones .ico { width: 17px; height: 17px; }
+.crear-extra { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 7px; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--bg) 55%, transparent); }
+/* El botón de mandar, con su nombre y de todo el ancho: al final y, si el formulario se desplaza, pegado abajo. */
+.crear-form .composer-bar .send { position: sticky; bottom: 0; z-index: 2; order: 9; box-shadow: 0 -8px 12px 6px var(--panel-2); flex: 0 0 100%; width: 100%; height: 52px; margin-top: 5px; border-radius: 14px; background: var(--mesa-fuerte); color: var(--sobre-ambar); font-size: 16.5px; font-weight: 600; }
+.crear-form .composer-bar .send:hover:not(:disabled) { background: var(--amber); filter: none; }
+.crear-form .composer-bar .send:disabled { opacity: 1; background: color-mix(in srgb, var(--mesa-fuerte) 34%, var(--bg)); }
+.crear-form .guia { max-width: none; margin: 4px 0 0; text-align: left; }
+
+.crear-estilos { min-height: 0; display: flex; flex-direction: column; }
+.crear-estilos > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; margin-bottom: 12px; }
+.crear-estilos h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.crear-minis { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); align-content: start; gap: 16px 14px; margin: 0 -8px; padding: 6px 8px 20px; }
+.crear-mini { display: grid; align-content: start; gap: 8px; min-width: 0; border-radius: 14px; color: var(--text); font-size: 14px; font-weight: 500; line-height: 1.3; text-align: left; }
+.crear-mini .cubierta { width: 100%; aspect-ratio: 5 / 7; border-radius: 14px; }
+.crear-mini .cubierta > .icon-trazo { width: 34px; height: 34px; }
+.crear-mini > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.crear-mini .dot { display: inline-block; margin-right: 6px; vertical-align: middle; }
+.crear-mini:hover .cubierta { box-shadow: 0 0 0 3px var(--line-hover); }
+.crear-mini[aria-pressed='true'] { font-weight: 700; }
+.crear-mini[aria-pressed='true'] .cubierta { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--mesa-fuerte); }
+
+@media (max-width: 1180px) {
+  .crear-cuerpo { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; }
+  .crear-ficha { grid-template-columns: minmax(150px, 32%) minmax(0, 1fr); }
+  .crear-form { padding: 20px; }
+}
+@media (max-width: 940px) {
+  .crear { overflow-y: auto; }
+  .crear-cuerpo { flex: none; display: flex; flex-direction: column; }
+  .crear-ficha { max-height: none; }
+  .crear-form { overflow: visible; }
+  .crear-minis { flex: none; overflow: visible; }
+}
+@media (max-width: 760px) {
+  .crear-ficha { grid-template-columns: minmax(0, 1fr); }
+  .crear-ficha > .cubierta { height: 150px; }
+  .crear-form { padding: 16px; }
+  .crear-minis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+  .crear .chips { flex-wrap: nowrap; overflow-x: auto; width: calc(100% + var(--hueco-cerrar)); margin-right: calc(-1 * var(--hueco-cerrar)); }
+}
+
+/* Sin su cuenta conectada, el aviso va en renglones: al lado de sus botones no le quedaba ancho. */
+.crear-form .cuenta-aviso .fila { flex-wrap: wrap; }
+.crear-form .cuenta-aviso .fila-nombre { flex: 1 1 calc(100% - 60px); }

@@ -326,6 +326,17 @@ Este es el mapa:
   bajo su atributo; los colores de los demás .css van en variables. Un tema puede encender los fondos de signos
   (`CampoAscii.tsx`) y el movimiento (`Movimiento.tsx`), quietos con «reducir movimiento». Se guarda en el navegador, y
   la ventana de Electron pinta su barra de título con el fondo del tema (`pintar`, `electron/main.ts`).
+- «Escritorio», el que se abre la primera vez, es un tema con `mesa`: cambia el armazón y el reparto de cada apartado, con las mismas funciones
+  por debajo. Cada componente lee `useDelTema().mesa` y devuelve su otra cara: «Nuevo video» en `Crear.tsx`, «Mis videos»
+  con lo que te espera y lo que se hace en `VideosMesa.tsx`, un video en `EstudioMesa.tsx`, Publicar y su calendario en
+  `PublicarMesa.tsx` (la cuadrícula y, al abrir uno, sus textos; el calendario, una línea por canal), las tarjetas de canal y la
+  tira de estilos de los dos en `CanalesMesa.tsx`, los grupos de estilos en `categorias.ts`, y el reparto de los demás en `ApartadosMesa.css`. Sus clases no repiten las de otros .css: todos se
+  cargan a la vez, con cualquier tema. `Mesa.tsx` pone los videos en montones
+  (`reparto.ts` dice cuáles esperan, se hacen o están listos), `Carpetas.tsx` es la navegación (una pestaña de color por apartado, y
+  «Crear video» con sus borradores), cada apartado se abre
+  en una ventana sobre la mesa y la barra lateral pasa a ser la hoja «Tus chats». `npm run beta` arma en
+  `dist/beta` una carpeta que enseña esta interfaz en el puerto 4855 y le pasa `/api` y `/ws` a la Fábrica ya abierta en 4848
+  (`scripts/beta/servidor.mjs`): sirve para revisar un diseño sin tocar la instalada.
 - Los proyectos de la barra lateral (`web/src/Proyectos.tsx`): carpetas que se arman a mano con `proyecto` de cada hilo
   (`POST /api/sessions/<id>/proyecto`). Van arriba de las fechas; lo de dentro se agrupa igual (los lotes juntos).
 - `web/src`: React. `api.ts` habla con el servidor; `eventos.ts` guarda los eventos fuera de `App`, `items.ts` los junta

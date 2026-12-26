@@ -17,3 +17,6 @@ export function rutaRedes(apartado: ApartadoRedes = 'produccion', canalId?: stri
   if (apartado === 'produccion') return '#/redes'
   return `#/redes/${apartado}${apartado === 'ideas' && canalId ? `/${canalId}` : ''}`
 }
+
+/** mesa: el hilo del video que «Publicar» abre elegido (`#/redes/publicaciones/<hilo>`). */
+export const hiloDePublicar = () => /^#\/redes\/publicaciones\/([\w-]+)$/.exec(location.hash)?.[1]
