@@ -13,19 +13,19 @@
 .montones { display: flex; flex-wrap: wrap; justify-content: center; gap: 34px 46px; max-width: 1360px; margin: clamp(26px, 5vh, 54px) auto 0; }
 .monton { display: grid; align-content: start; justify-items: center; width: 196px; text-align: center; text-decoration: none; color: var(--text); border-radius: 18px; }
 .monton-pila { position: relative; width: 168px; height: 262px; margin-bottom: 22px; }
-.monton-pila .portada { position: absolute; inset: 0; border: 5px solid var(--bg); border-radius: 16px; box-shadow: 0 5px 16px var(--sombra); }
-.monton-pila .portada:nth-last-child(3) { transform: rotate(-8deg) translate(-9px, 4px); }
-.monton-pila .portada:nth-last-child(2) { transform: rotate(6deg) translate(9px, 3px); }
-.monton-pila .portada:nth-last-child(1) { transform: rotate(-1.5deg); }
-.monton:is(:hover, :focus-visible) .portada:nth-last-child(3) { transform: rotate(-17deg) translate(-44px, 0); }
-.monton:is(:hover, :focus-visible) .portada:nth-last-child(2) { transform: rotate(15deg) translate(44px, 0); }
-.monton:is(:hover, :focus-visible) .portada:nth-last-child(1) { transform: translateY(-14px); }
+.monton-pila .cubierta { position: absolute; inset: 0; border: 5px solid var(--bg); border-radius: 16px; box-shadow: 0 5px 16px var(--sombra); }
+.monton-pila .cubierta:nth-last-child(3) { transform: rotate(-8deg) translate(-9px, 4px); }
+.monton-pila .cubierta:nth-last-child(2) { transform: rotate(6deg) translate(9px, 3px); }
+.monton-pila .cubierta:nth-last-child(1) { transform: rotate(-1.5deg); }
+.monton:is(:hover, :focus-visible) .cubierta:nth-last-child(3) { transform: rotate(-17deg) translate(-44px, 0); }
+.monton:is(:hover, :focus-visible) .cubierta:nth-last-child(2) { transform: rotate(15deg) translate(44px, 0); }
+.monton:is(:hover, :focus-visible) .cubierta:nth-last-child(1) { transform: translateY(-14px); }
 .monton strong { font-size: 19px; font-weight: 600; }
 .monton-cuenta { margin-top: 3px; font-size: 15px; color: var(--sobre-mesa); }
-.monton.vacio .portada { border: 2px dashed color-mix(in srgb, var(--text) 32%, transparent); background: none; box-shadow: none; color: color-mix(in srgb, var(--text) 55%, transparent); }
-.portada { display: grid; place-items: center; overflow: hidden; background: var(--panel-2); color: var(--amber); font-size: 44px; }
-.portada > img:not(.icon-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
-.portada > .icon-trazo, .portada > .icon-img { width: 46px; height: 46px; }
+.monton.vacio .cubierta { border: 2px dashed color-mix(in srgb, var(--text) 32%, transparent); background: none; box-shadow: none; color: color-mix(in srgb, var(--text) 55%, transparent); }
+.cubierta { display: grid; place-items: center; overflow: hidden; background: var(--panel-2); color: var(--amber); font-size: 44px; }
+.cubierta > img:not(.icon-img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cubierta > .icon-trazo, .cubierta > .icon-img { width: 46px; height: 46px; }
 /* Detrás de una ventana, la mesa se apaga. Sin filtros: un velo encima cuesta mucho menos de pintar. */
 .ventana-velo { position: absolute; inset: 0; background: var(--velo-mesa); }
 @media (max-height: 760px) {
@@ -66,6 +66,7 @@
 .ventana-cabeza .boton.fuerte { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
 .ventana-cabeza .boton.fuerte:hover { background: var(--amber); }
 .ventana-cabeza .boton .ico { width: 18px; height: 18px; }
+.con-mesa .boton > .ico { flex: none; width: 18px; height: 18px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip-mesa { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border-radius: 12px; color: var(--text); font-weight: 500; text-decoration: none; white-space: nowrap; }
 .chip-mesa:hover { background: var(--panel-2); }
@@ -99,9 +100,9 @@
 .dock-estilos > strong { display: block; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--muted); }
 .dock-estilos > div { display: flex; align-items: flex-start; gap: 10px; }
 .dock-estilos button { width: 84px; font-size: 13px; line-height: 1.3; text-align: center; }
-.dock-estilos .portada { width: 84px; aspect-ratio: 9 / 14; margin-bottom: 6px; border-radius: 11px; font-size: 26px; }
-.dock-estilos .portada > .icon-trazo { width: 28px; height: 28px; }
-.dock-estilos button:hover .portada { box-shadow: 0 0 0 3px var(--amber); }
+.dock-estilos .cubierta { width: 84px; aspect-ratio: 9 / 14; margin-bottom: 6px; border-radius: 11px; font-size: 26px; }
+.dock-estilos .cubierta > .icon-trazo { width: 28px; height: 28px; }
+.dock-estilos button:hover .cubierta { box-shadow: 0 0 0 3px var(--amber); }
 .con-mesa :is(.monton, .dock-boton, .mesa-pildora, .ventana-cerrar, .dock-estilos button, .chip-mesa, .crear-mini, .mesa-cabecera .brand):focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 
 /* En una pantalla baja (una laptop), la barra se adelgaza y le deja el sitio a la ventana. */
@@ -117,7 +118,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .monton-pila .portada { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+  .monton-pila .cubierta { transition: transform 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
   .con-mesa > .ventana { animation: ventana-entra 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.05); }
   .dock-menu { animation: menu-entra 0.14s ease-out; }
   @keyframes ventana-entra { from { opacity: 0; transform: translateY(46px) scale(0.98); } }

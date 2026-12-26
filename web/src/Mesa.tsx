@@ -39,7 +39,7 @@ export function usePortadas(cards: Card[], todos: VideosDeTodos | null, activo =
 export function Portada({ src, icono }: { src?: string; icono?: string }) {
   const [rota, setRota] = useState('')
   return (
-    <span className="portada">
+    <span className="cubierta">
       {src && rota !== src ? <img src={src} alt="" decoding="async" draggable={false} onError={() => setRota(src)} /> : <Icon icon={icono ?? 'video'} />}
     </span>
   )

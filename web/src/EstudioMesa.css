@@ -18,14 +18,14 @@
 .hilo-detalles-caja .boton { margin-top: 4px; }
 
 /* Los pasos */
-.pasos { flex: none; display: flex; align-items: center; gap: 2px; }
-.paso { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border-radius: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
-.paso:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
-.paso.hecha { color: var(--amber); }
-.paso .ico { width: 16px; height: 16px; }
-.paso[aria-current] { background: var(--mesa-fuerte); color: var(--sobre-ambar); font-weight: 600; }
-.paso[aria-current]:hover { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
-.paso:disabled { color: color-mix(in srgb, var(--muted) 62%, var(--bg)); }
+.pasos-video { flex: none; display: flex; align-items: center; gap: 2px; }
+.paso-video { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border-radius: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.paso-video:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.paso-video.hecha { color: var(--amber); }
+.paso-video .ico { width: 16px; height: 16px; }
+.paso-video[aria-current] { background: var(--mesa-fuerte); color: var(--sobre-ambar); font-weight: 600; }
+.paso-video[aria-current]:hover { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.paso-video:disabled { color: color-mix(in srgb, var(--muted) 62%, var(--bg)); }
 .paso-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 
 /* El video y lo que toca */
@@ -106,7 +106,7 @@
 @media (max-width: 1240px) {
   .hilo-cabeza { flex-wrap: wrap; }
   .hilo-cabeza h1 { flex-basis: calc(100% - 330px); }
-  .pasos { order: 5; flex-basis: 100%; overflow-x: auto; }
+  .pasos-video { order: 5; flex-basis: 100%; overflow-x: auto; }
 }
 @media (max-width: 860px) {
   .session.estudio.estudio-mesa { overflow-y: auto; }
@@ -120,5 +120,5 @@
 @media (max-width: 760px) {
   .hilo-cabeza h1 { flex-basis: calc(100% - 175px); font-size: 19px; }
   .hilo-cabeza .lapiz { display: none; }
-  .pasos { margin-right: calc(-1 * var(--hueco-cerrar)); }
+  .pasos-video { margin-right: calc(-1 * var(--hueco-cerrar)); }
 }

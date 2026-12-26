@@ -97,11 +97,11 @@ export function EstudioMesa({ session, card, cabeza, lineas, campo, fases, vista
 /** Los cinco pasos, en la cabecera: hechos con su palomita, el que se ve en oscuro y el del agente con su punto. */
 function Pasos({ fases, p, vista, delAgente, error, onElegir }: { fases: FaseVista[]; p: Pasos; vista: Fase | null; delAgente?: Fase; error: string; onElegir(f: Fase): void }) {
   return (
-    <nav className="pasos" aria-label="Pasos del video">
+    <nav className="pasos-video" aria-label="Pasos del video">
       {fases.map((f) => (
         <button
           key={f.id}
-          className={`paso ${f.estado.replace(' ', '-')}`}
+          className={`paso-video ${f.estado.replace(' ', '-')}`}
           disabled={!f.abierta}
           aria-current={f.id === vista ? 'step' : undefined}
           title={f.etapas.map((i) => `${p.etapas[i].nombre}: ${p.state(i)}`).join('\n') || undefined}

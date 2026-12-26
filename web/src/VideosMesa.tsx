@@ -48,7 +48,7 @@ export function TeEsperan({ hilos, cards, todos, avances, onMenu }: { hilos: Ses
         const a = avances[s.id]
         const [falta, boton] = a?.espera && a.fase ? TOCA[a.fase] : a?.total && !a.fase ? TOCA.entrega : ['Terminó su turno y te toca a ti.', 'Abrirlo']
         return (
-          <li key={s.id} className="espera" onContextMenu={(e) => (e.preventDefault(), onMenu(s, e))}>
+          <li key={s.id} className="espera-video" onContextMenu={(e) => (e.preventDefault(), onMenu(s, e))}>
             <Portada src={deHilo(s)} icono={card?.icon} />
             <div>
               <strong title={s.title}>{s.title}</strong>
