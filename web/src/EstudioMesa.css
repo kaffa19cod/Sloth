@@ -1,0 +1,124 @@
+/*
+ * La pantalla de un video con mesa (`EstudioMesa.tsx`) y la cabecera de cualquier hilo: el video a la izquierda, lo que toca
+ * a la derecha con el campo debajo y, en el paso del video, su línea de tiempo a todo lo ancho.
+ */
+.hilo-cabeza { flex-wrap: nowrap; }
+.hilo-cabeza h1 { flex: 1 1 0; min-width: 90px; display: flex; align-items: center; gap: 4px; font-size: 22px; letter-spacing: -0.02em; }
+.con-mesa .hilo-cabeza .session-name { max-width: none; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: inherit; }
+.hilo-cabeza .lapiz { opacity: 0.55; }
+.hilo-cabeza .renombrar { height: 42px; font-size: 18px; }
+.hilo-volver, .hilo-lado .boton-navegador { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--panel-2); color: var(--text); }
+.hilo-volver { margin-right: -4px; }
+:is(.hilo-volver, .hilo-lado .boton-navegador):hover, .hilo-lado .boton-navegador:is(.on, [aria-expanded='true']) { background: var(--mesa-elegido); }
+:is(.hilo-volver, .hilo-lado .boton-navegador) .ico { width: 19px; height: 19px; }
+.hilo-lado { flex: none; display: flex; align-items: center; gap: 8px; }
+.hilo-detalles { position: relative; display: inline-flex; }
+.hilo-detalles-caja { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: 290px; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 18px; border-radius: 16px; background: var(--bg); box-shadow: 0 18px 50px var(--sombra); font-size: 14.5px; }
+.con-mesa .hilo-detalles-caja .muted.small { display: block; font-size: 14.5px; }
+.hilo-detalles-caja .boton { margin-top: 4px; }
+
+/* Los pasos */
+.pasos { flex: none; display: flex; align-items: center; gap: 2px; }
+.paso { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 13px; border-radius: 12px; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.paso:hover:not(:disabled) { background: var(--panel-2); color: var(--text); }
+.paso.hecha { color: var(--amber); }
+.paso .ico { width: 16px; height: 16px; }
+.paso[aria-current] { background: var(--mesa-fuerte); color: var(--sobre-ambar); font-weight: 600; }
+.paso[aria-current]:hover { background: var(--mesa-fuerte); color: var(--sobre-ambar); }
+.paso:disabled { color: color-mix(in srgb, var(--muted) 62%, var(--bg)); }
+.paso-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
+
+/* El video y lo que toca */
+.session.estudio.estudio-mesa { display: flex; flex-direction: column; }
+.estudio-mesa > .navegador { flex: 1; min-height: 0; margin: 0 var(--margen) 24px; border-radius: 18px; overflow: hidden; }
+.estudio-lados { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / min(33%, 400px) minmax(0, 1fr); grid-template-areas: 'video panel' 'linea linea'; column-gap: 30px; padding: 0 var(--margen) 24px; }
+.estudio-lados[hidden] { display: none; }
+.estudio-lados:has(> .estudio-video[data-forma='horizontal']) { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.estudio-lados > .estudio-centro { grid-area: video; }
+.estudio-lados > .linea { grid-area: linea; margin-top: 16px; border: 0; border-radius: 16px; background: var(--panel); overflow: hidden; }
+.estudio-mesa .escenario { padding: 0; }
+.estudio-mesa .monitor { border: 0; border-radius: 18px; background: var(--panel-2) var(--portada) center / cover; }
+.estudio-mesa .estudio-video[data-modo='nada'] .monitor::after { content: ''; position: absolute; inset: 0; background: color-mix(in srgb, var(--panel-2) 78%, transparent); }
+.estudio-mesa .monitor-vacio { z-index: 1; padding: 26px; color: var(--text); font-size: 15px; font-weight: 500; }
+.estudio-mesa .monitor-play { width: 66px; height: 66px; background: var(--bg); opacity: 0.94; }
+.estudio-mesa .transporte { justify-content: center; margin-top: 12px; padding: 0; gap: 6px 8px; }
+.estudio-mesa .transporte-play { width: 44px; height: 44px; background: var(--mesa-fuerte); }
+.estudio-mesa .transporte-boton { width: 36px; height: 36px; border-radius: 10px; }
+.estudio-mesa .transporte-escena { flex: 1 0 100%; order: 9; text-align: center; }
+.estudio-mesa .transporte-escena:empty { display: none; }
+.estudio-mesa .transporte-reloj { font-family: inherit; }
+
+.estudio-panel { grid-area: panel; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.estudio-pestanas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.estudio-pestanas .chips { padding: 4px; border-radius: 15px; background: var(--panel-2); }
+.estudio-pestanas .chip-mesa { min-height: 36px; border-radius: 11px; }
+.estudio-pestanas .chip-mesa[aria-selected='true'] { background: var(--bg); font-weight: 600; box-shadow: 0 1px 4px var(--sombra); }
+.estudio-linea-boton { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 10px; border-radius: 10px; color: var(--amber); font-weight: 600; }
+.estudio-linea-boton:hover { background: var(--panel-2); }
+.estudio-linea-boton .ico { width: 17px; height: 17px; }
+.estudio-paso { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 18px 0; }
+.estudio-paso > * + * { margin-top: 16px; }
+.estudio-mesa .estudio-fase { overflow: visible; }
+.estudio-mesa .estudio-columna { max-width: none; margin: 0; padding: 0; }
+.estudio-mesa .estudio-etapa { padding: 0; }
+.estudio-mesa .estudio-etapa + .estudio-etapa { margin-top: 26px; padding: 0; border: 0; }
+.estudio-mesa .etapa-titulo { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+.estudio-mesa .etapa-titulo .small { font-size: 14px; font-weight: 500; letter-spacing: 0; }
+/* El guion, en bloques: cada párrafo en su caja, como se va a leer. */
+.estudio-mesa .etapa-texto { font-size: 16px; line-height: 1.6; }
+.estudio-mesa .etapa-texto > p { margin: 0 0 10px; padding: 14px 18px; border-radius: 14px; background: var(--panel-2); }
+.estudio-mesa .etapa-texto > :is(h1, h2, h3) { margin: 18px 0 9px; font-size: 15px; font-weight: 600; }
+.estudio-mesa .etapa-texto > h1:first-child { margin-top: 0; font-size: 18px; }
+.estudio-mesa .etapa-copiar { background: var(--bg); color: var(--amber); box-shadow: none; }
+.estudio-mesa .etapa-espera { padding: 18px 20px; border-radius: 16px; font-size: 15.5px; }
+.estudio-mesa .entrega-zona { border-radius: 12px; background: var(--bg); font-size: 15px; }
+
+.escenas-lista { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.escenas-lista li { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 14px; background: var(--panel); }
+.escenas-lista li.elegida { background: var(--mesa-elegido); }
+.escena-ver { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; border-radius: 10px; text-align: left; }
+.escena-cuadro { position: relative; flex: none; width: 64px; height: 48px; display: grid; place-items: center; overflow: hidden; border-radius: 9px; background: var(--panel-2); font-weight: 700; }
+.escena-cuadro :is(img, video) { width: 100%; height: 100%; object-fit: cover; }
+.escena-ver > span:last-child { min-width: 0; display: grid; }
+.escena-ver strong { font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.escena-ver small { color: var(--muted); font-size: 14px; }
+
+.estudio-dicho { padding: 16px 20px; border-radius: 16px; background: var(--panel); }
+.estudio-dicho header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.estudio-dicho header strong { display: inline-flex; align-items: center; gap: 9px; font-weight: 600; }
+.estudio-dicho .link { color: var(--amber); font-weight: 600; }
+.estudio-dicho .md { max-height: 11em; overflow: hidden; font-size: 15px; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.estudio-dicho .md:not(:has(:nth-child(4))) { -webkit-mask-image: none; mask-image: none; }
+.estudio-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.con-mesa .estudio-botones .boton { display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 20px; border: 0; border-radius: 14px; background: var(--panel-2); font-size: 15.5px; font-weight: 600; text-decoration: none; }
+.con-mesa .estudio-botones .boton:hover { background: var(--mesa-elegido); }
+.con-mesa .estudio-botones .boton.fuerte { background: var(--mesa-fuerte); }
+.con-mesa .estudio-botones .boton.fuerte:hover { background: var(--amber); }
+
+/* La conversación, en este y en los demás hilos: lo tuyo en turquesa a la derecha, lo del agente como texto corrido. */
+.estudio-conversacion { flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 18px; background: var(--panel); overflow: hidden; --fondo-chat: var(--panel); }
+.estudio-conversacion .timeline-inner { max-width: none; padding: 18px 22px 24px; }
+.estudio-panel .session-composer { flex: none; max-width: none; padding: 12px 0 0; }
+.con-mesa .session-composer .composer { border: 2px solid var(--line); border-radius: 18px; background: var(--bg); }
+.con-mesa .session-composer .composer:focus-within { border-color: var(--amber); }
+.con-mesa .session-composer .send { border-radius: 12px; background: var(--mesa-fuerte); }
+
+@media (max-width: 1240px) {
+  .hilo-cabeza { flex-wrap: wrap; }
+  .hilo-cabeza h1 { flex-basis: calc(100% - 330px); }
+  .pasos { order: 5; flex-basis: 100%; overflow-x: auto; }
+}
+@media (max-width: 860px) {
+  .session.estudio.estudio-mesa { overflow-y: auto; }
+  .estudio-lados { flex: none; display: flex; flex-direction: column; gap: 16px; }
+  .estudio-lados > .estudio-centro.estudio-video { height: 56vh; min-height: 0; flex: none; }
+  .estudio-panel { min-height: 70vh; }
+  .estudio-conversacion { min-height: 50vh; max-height: 70vh; }
+  .estudio-paso { overflow: visible; padding-right: 0; }
+  .estudio-lados > .linea { order: 3; margin-top: 0; }
+}
+@media (max-width: 760px) {
+  .hilo-cabeza h1 { flex-basis: calc(100% - 175px); font-size: 19px; }
+  .hilo-cabeza .lapiz { display: none; }
+  .pasos { margin-right: calc(-1 * var(--hueco-cerrar)); }
+}

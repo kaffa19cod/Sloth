@@ -678,6 +678,8 @@ export function Composer(props: {
   placeholder: string
   /** Por qué aún no se puede mandar (falta la cuenta…): el botón de enviar lo dice y no manda. */
   bloqueo?: string
+  /** El botón de enviar con su nombre («Crear mi video»), en vez de la flecha. */
+  enviar?: string
   /** Lo que había escrito, para retomar un borrador. Solo cuenta al montarse. */
   draft?: Draft
   /** Cada cambio del campo, para guardarlo como borrador. */
@@ -1184,7 +1186,7 @@ export function Composer(props: {
             disabled={empty || busy || uploading > 0 || !!props.bloqueo}
             onClick={() => submit()}
           >
-            ↑
+            {props.enviar ? (busy ? 'Un momento…' : props.enviar) : '↑'}
           </button>
         )}
         {trabajando && (

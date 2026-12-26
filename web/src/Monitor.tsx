@@ -4,6 +4,7 @@ import type { Pasos } from './Etapas'
 import { Icono } from './Iconos'
 import { Desplegable } from './Desplegable'
 import { Segmento } from './Segmento'
+import { useDelTema } from './temas'
 import { enLaWeb } from './web'
 
 /**
@@ -332,12 +333,13 @@ export type MonitorDeVideo = ReturnType<typeof useMonitor>
  */
 export function Monitor({ m, escena, antes, despues, vertical, label, children }: { m: MonitorDeVideo; escena?: ReactNode; antes?(): void; despues?(): void; vertical?: boolean; label?: string; children?: ReactNode }) {
   const { modo, info, render } = m
+  const { mesa } = useDelTema()
   // La forma del video: la que dice el motor o el render; si aún no la dijo, la del estilo o la del render guardado.
-  const ratio = info?.ancho && info.alto ? info.ancho / info.alto : (vertical ?? render?.vertical) ? 9 / 16 : 16 / 9
+  const ratio = info?.ancho && info.alto ? info.ancho / info.alto : (vertical ?? render?.vertical ?? mesa) ? 9 / 16 : 16 / 9
   const armando = modo === 'vivo' && (!!m.marcos.nuevo || !!m.motor?.armando)
   const errorMotor = m.motor?.error
   return (
-    <section className="estudio-centro estudio-video" style={m.visible ? undefined : { display: 'none' }} aria-label={label}>
+    <section className="estudio-centro estudio-video" data-forma={ratio < 1 ? 'vertical' : 'horizontal'} data-modo={modo} style={m.visible ? undefined : { display: 'none' }} aria-label={label}>
       <div className="escenario">
         <div className="monitor-caja">
           <div className="monitor" style={{ '--ratio': ratio } as React.CSSProperties} onClick={modo === 'render' ? m.toggle : undefined}>

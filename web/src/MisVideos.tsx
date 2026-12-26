@@ -17,6 +17,8 @@ import { CalendarioRedes, type EstadoRedes, estadoEnRedes, Marcas, ResumenRedes 
 import './MisVideos.css'
 import { abrirRuta, bajar as bajarAlDispositivo, enLaNube, enLaWeb } from './web'
 import { Publicar } from './Publicar'
+import { Desplegable } from './Desplegable'
+import { type EnMarcha, EnProceso, SinHilos, TeEsperan, VISTAS_MARCHA, type VistaMarcha } from './VideosMesa' // mesa
 
 /**
  * «Mis videos»: los videos terminados de todos los estilos, del más nuevo al más viejo. Se buscan por título, archivo o
@@ -108,7 +110,7 @@ export function cuando(t: number, ahora = Date.now()): string {
 
 type Forma = 'vertical' | 'horizontal'
 
-export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento }: { cards: Card[]; sessions: SessionMeta[]; estilo?: string; onEstilo(id?: string): void; refDesplazamiento?: RefObject<HTMLDivElement | null> }) {
+export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento, enMarcha }: { cards: Card[]; sessions: SessionMeta[]; estilo?: string; onEstilo(id?: string): void; refDesplazamiento?: RefObject<HTMLDivElement | null>; /** mesa: los que aún no terminan (`VideosMesa.tsx`). */ enMarcha?: EnMarcha }) {
   const { todos, error, otraVuelta } = useVideosDeTodos(cards, sessions)
   // Lo que falló al tocar una marca de redes (reintentar, descartar), al bajar o al borrar.
   const [fallo, setFallo] = useState('')
@@ -295,6 +297,189 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
     return false
   }
 
+  const cuerpo = useRef<HTMLDivElement>(null)
+  const rejillaDeVideos = !todos ? null : enRejilla.length ? (
+        // Por estilo, forma, búsqueda y estado, una rejilla nueva: empieza arriba y con la primera tanda.
+        <Rejilla key={claveVista} videos={enRejilla} refRejilla={rejilla} refDesplazamiento={enMarcha ? cuerpo : refDesplazamiento} onArriba={() => buscador.current?.focus()} elegidos={lista.length > 0}>
+          {(v, i) => (
+            <VideoDe
+              key={v.src}
+              video={v}
+              primera={i < 4}
+              // En «Todos», cada uno dice de qué estilo es.
+              estilo={filtro ? undefined : conVideos.find((c) => c.id === v.cardId)}
+              onVer={() => setViendo(v.src)}
+              elegido={elegidos.has(v.ruta)}
+              // Con alguno elegido, un clic elige (como en una galería de fotos) en vez de abrir.
+              onElegir={(rango) => elegir(v, rango)}
+              eligiendo={lista.length > 0}
+              onBajar={() => bajar([v])}
+              onPublicar={() => setPublicando(v)}
+              onTecla={(e) => tecla(e, v)}
+              insignia={aMano.has(v.ruta) ? <span className="insignia hecho">Programado a mano</span> : <Marcas marcas={todos.redes} ruta={v.ruta} onCambio={otraVuelta} onError={setFallo} />}
+            />
+          )}
+        </Rejilla>
+      ) : (
+        <div className="mis-vacio" role="status">
+          <Icono de="video" />
+          <strong>{videos.length ? 'No hay videos que coincidan' : 'Aún no hay videos terminados'}</strong>
+          {!videos.length && <p>Cuando un video esté listo, aparecerá en esta biblioteca.</p>}
+        </div>
+      )
+  const encima = (
+    <>
+      {(lista.length > 0 || aviso) && (
+        <div className="mis-flotan">
+          {aviso && (
+            <div className="mis-aviso" role="status">
+              <Icono de="descargar" /> {aviso.texto}
+              {aviso.ruta && (
+                <button className="link" onClick={() => void abrirRuta(aviso.ruta!, undefined, { bajar: false }).catch(() => {})}>
+                  Mostrar
+                </button>
+              )}
+              <button className="mis-aviso-fuera" aria-label="Cerrar" onClick={() => setAviso(null)}>
+                <Icono de="cerrar" />
+              </button>
+            </div>
+          )}
+          {lista.length > 0 && (
+            <div className="mis-eleccion" role="toolbar" aria-label="Lo elegido">
+              <strong>{lista.length === 1 ? '1 elegido' : `${lista.length} elegidos`}</strong>
+              <button onClick={() => bajar(lista)} title="Los copia a tu carpeta Descargas (tecla d)">
+                <Icono de="descargar" /> Descargar
+              </button>
+              {lista.length < enRejilla.length && (
+                <button onClick={() => setElegidos(new Set(enRejilla.map((v) => v.ruta)))} title="Ctrl+A">
+                  <Icono de="palomita" /> Elegir los {enRejilla.length}
+                </button>
+              )}
+              <button className="peligro" onClick={() => setPapelera(lista)} title="Tecla Supr">
+                <Icono de="basura" /> A la Papelera
+              </button>
+              <button className="mis-eleccion-fuera" onClick={() => (setElegidos(new Set()), devolverFoco())} title="Esc">
+                <Icono de="cerrar" /> Dejar de elegir
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+      {publicando && <Publicar video={publicando} onClose={() => (setPublicando(null), devolverFoco())} />}
+      {viendo && (
+        <div className="lightbox" onClick={() => setViendo(null)}>
+          <video src={viendo} controls autoPlay onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
+      {papelera && (
+        <Confirm
+          title={papelera.length === 1 ? `¿Borrar «${papelera[0].titulo}»?` : `¿Borrar ${papelera.length} videos?`}
+          action="A la Papelera"
+          danger
+          // Llega con una tecla (Supr): con el foco en Cancelar, un Enter de más no borra.
+          enfocarCancelar
+          onClose={() => (setPapelera(null), focoTrasBorrar.current === null && devolverFoco())}
+          onConfirm={async () => {
+            setFallo('')
+            const malos: string[] = []
+            for (const v of papelera) await api('/api/videos/borrar', { ruta: v.ruta }).catch((e) => malos.push(`«${v.titulo}»: ${e.message}`))
+            // El foco no vuelve a una tarjeta que se va (movería un archivo que ya está en la Papelera): espera a la lista nueva.
+            const tarjetas = [...(rejilla.current?.querySelectorAll<HTMLElement>('[data-video] .video-tile') ?? [])]
+            focoTrasBorrar.current = Math.max(0, tarjetas.indexOf(volverA.current as HTMLElement))
+            volverA.current = null
+            setElegidos(new Set())
+            if (malos.length) setFallo(malos.join(' '))
+            dispatchEvent(new Event('lafabrica-videos'))
+          }}
+        >
+          {papelera.length === 1 ? <code>{papelera[0].archivo.split('/').pop()}</code> : `Los ${papelera.length} archivos`} van a la Papelera de reciclaje, de donde puedes
+          recuperarlos. Lo demás de su carpeta se queda, y lo que ya está programado o subido en tus redes sigue igual.
+        </Confirm>
+      )}
+      {eliminar && (
+        <Confirm
+          title={`¿Eliminar ${programados.length === 1 ? '1 video' : `${programados.length} videos`} de tu disco?`}
+          action="Eliminar del disco"
+          danger
+          onClose={() => setEliminar(false)}
+          onConfirm={async () => {
+            setFallo('')
+            const r = await api<{ borrados: number; quedan: number }>('/api/redes/eliminar', { rutas: programados.map((v) => v.ruta) })
+            if (r.quedan) setFallo(`${r.quedan === 1 ? 'Uno no se borró' : `${r.quedan} no se borraron`}: un agente trabaja en su carpeta, o no se pudo mover a la Papelera.`)
+            otraVuelta()
+          }}
+        >
+          Van a la Papelera de reciclaje{filtro ? ` los de ${cards.find((c) => c.id === filtro)?.title}` : ''} que ya están programados o publicados en todas tus
+          redes. En las redes no cambia nada: siguen saliendo a su hora. Los que están en cola o fallaron se quedan.
+        </Confirm>
+      )}
+    </>
+  )
+  // mesa: una sola página para todos, los que te esperan, los que se hacen y los terminados, con sus filtros en menús.
+  if (enMarcha) {
+    const { reparto, avances, onMenu, vista } = enMarcha
+    const suyos = (hilos: SessionMeta[]) => hilos.filter((s) => (!filtro || s.cardId === filtro) && (!canalVale || s.canal === canalVale) && palabras.every((p) => plano(`${s.title} ${titulos.get(s.cardId) ?? ''}`).includes(p)))
+    const hilos: Record<VistaMarcha, SessionMeta[]> = { esperan: suyos(reparto.esperan), haciendo: suyos(reparto.haciendo), cola: suyos(reparto.cola) }
+    const irA = (v?: VistaMarcha, p: typeof programacion = null) => {
+      setProgramacion(p)
+      location.hash = v ? `/marcha/${v}` : `/mis-videos${filtro ? `/${filtro}` : ''}`
+    }
+    const chip = (nombre: string, n: number, on: boolean, al: () => void) => <button key={nombre} className="chip-mesa" aria-pressed={on} onClick={al}>{nombre} <b>{n}</b></button>
+    const vivos = [...hilos.haciendo, ...hilos.cola]
+    const enTodos = !vista && !programacion
+    return (
+      <div className="mis-videos videos-mesa">
+        <header className="ventana-cabeza">
+          <h1>Mis videos</h1>
+          <label className="mis-buscar">
+            <Icono de="buscar" />
+            <input ref={buscador} type="search" aria-label="Buscar en tus videos" placeholder="Buscar un video" value={busca} onChange={(e) => setBusca(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'ArrowDown') e.preventDefault(), rejilla.current?.querySelector<HTMLElement>('[data-video] .video-tile')?.focus()
+                else if (e.key === 'Escape' && busca) e.preventDefault(), setBusca('')
+              }} />
+          </label>
+          <a className="boton fuerte" href="#/new"><Icono de="mas" /> Nuevo video</a>
+        </header>
+        <div className="videos-cuerpo" ref={cuerpo}>
+          {enTodos && hilos.esperan.length > 0 && (
+            <section>
+              <h2>Te esperan a ti</h2>
+              <TeEsperan hilos={hilos.esperan.slice(0, 3)} {...{ cards, todos, avances, onMenu }} />
+            </section>
+          )}
+          <nav className="videos-filtros" aria-label="Qué videos ver">
+            <div className="chips">
+              {chip('Todos', buscados.length + hilos.esperan.length + vivos.length, enTodos, () => irA())}
+              {(Object.keys(VISTAS_MARCHA) as VistaMarcha[]).map((v) => chip(VISTAS_MARCHA[v], hilos[v].length, vista === v, () => irA(v)))}
+              {chip('Listos para subir', buscados.length - yaProgramados, !vista && programacion === 'falta', () => irA(undefined, 'falta'))}
+              {chip('Programados', yaProgramados, !vista && programacion === 'hecho', () => irA(undefined, 'hecho'))}
+            </div>
+            <div className="videos-menus">
+              {conVideos.length > 1 && <Desplegable campo nombre="Estilo" valor={filtro ?? ''} opciones={[{ value: '', label: 'Todos los estilos' }, ...conVideos.map((c) => ({ value: c.id, label: c.title, detalle: String(cuantos.get(c.id)) }))]} onCambio={(id) => (vista && setProgramacion(null), onEstilo(id || undefined))} />}
+              {canalesConVideos.length > 0 && <Desplegable campo nombre="Canal" valor={canalVale ?? ''} opciones={[{ value: '', label: 'Todos los canales' }, ...canalesConVideos.map((c) => ({ value: c.id, label: c.nombre || 'Sin nombre', detalle: String(porCanal.get(c.id)) }))]} onCambio={(id) => setCanal(id || null)} />}
+              {verticales > 0 && horizontales > 0 && <Desplegable campo nombre="Forma" valor={formaVale ?? ''} opciones={[{ value: '', label: 'Cualquier forma' }, { value: 'vertical', label: 'Verticales', detalle: String(verticales) }, { value: 'horizontal', label: 'Horizontales', detalle: String(horizontales) }]} onCambio={(f) => setForma((f || null) as Forma | null)} />}
+            </div>
+          </nav>
+          {error && <p className="bad small">{error}</p>}
+          {fallo && <p className="bad small">{fallo}</p>}
+          {vista ? (
+            !hilos[vista].length ? <SinHilos vista={vista} /> : vista === 'esperan' ? <TeEsperan hilos={hilos.esperan} {...{ cards, todos, avances, onMenu }} /> : <EnProceso hilos={hilos[vista]} {...{ cards, todos, avances, onMenu }} />
+          ) : (
+            <>
+              {enTodos && vivos.length > 0 && <EnProceso hilos={vivos} {...{ cards, todos, avances, onMenu }} />}
+              {rejillaDeVideos}
+            </>
+          )}
+          {programacion === 'hecho' && !vista && programados.length > 0 && (
+            <button className="boton videos-limpiar" title="Los quita de tu disco, no de las redes" onClick={() => setEliminar(true)}><Icono de="basura" /> Quitar del disco los ya programados ({programados.length})</button>
+          )}
+        </div>
+        {encima}
+      </div>
+    )
+  }
+
   return (
     <div className={`mis-videos ${refDesplazamiento ? 'mis-videos-publicaciones' : 'fondo-ramas'}`}>
       {!refDesplazamiento && <CampoAscii variante="ramas" />}
@@ -396,119 +581,8 @@ export function MisVideos({ cards, sessions, estilo, onEstilo, refDesplazamiento
       {ritmo && <Ritmos />}
       {error && <p className="bad small">{error}</p>}
       {fallo && <p className="bad small">{fallo}</p>}
-      {!todos ? null : enRejilla.length ? (
-        // Por estilo, forma, búsqueda y estado, una rejilla nueva: empieza arriba y con la primera tanda.
-        <Rejilla key={claveVista} videos={enRejilla} refRejilla={rejilla} refDesplazamiento={refDesplazamiento} onArriba={() => buscador.current?.focus()} elegidos={lista.length > 0}>
-          {(v, i) => (
-            <VideoDe
-              key={v.src}
-              video={v}
-              primera={i < 4}
-              // En «Todos», cada uno dice de qué estilo es.
-              estilo={filtro ? undefined : conVideos.find((c) => c.id === v.cardId)}
-              onVer={() => setViendo(v.src)}
-              elegido={elegidos.has(v.ruta)}
-              // Con alguno elegido, un clic elige (como en una galería de fotos) en vez de abrir.
-              onElegir={(rango) => elegir(v, rango)}
-              eligiendo={lista.length > 0}
-              onBajar={() => bajar([v])}
-              onPublicar={() => setPublicando(v)}
-              onTecla={(e) => tecla(e, v)}
-              insignia={aMano.has(v.ruta) ? <span className="insignia hecho">Programado a mano</span> : <Marcas marcas={todos.redes} ruta={v.ruta} onCambio={otraVuelta} onError={setFallo} />}
-            />
-          )}
-        </Rejilla>
-      ) : (
-        <div className="mis-vacio" role="status">
-          <Icono de="video" />
-          <strong>{videos.length ? 'No hay videos que coincidan' : 'Aún no hay videos terminados'}</strong>
-          {!videos.length && <p>Cuando un video esté listo, aparecerá en esta biblioteca.</p>}
-        </div>
-      )}
-      {(lista.length > 0 || aviso) && (
-        <div className="mis-flotan">
-          {aviso && (
-            <div className="mis-aviso" role="status">
-              <Icono de="descargar" /> {aviso.texto}
-              {aviso.ruta && (
-                <button className="link" onClick={() => void abrirRuta(aviso.ruta!, undefined, { bajar: false }).catch(() => {})}>
-                  Mostrar
-                </button>
-              )}
-              <button className="mis-aviso-fuera" aria-label="Cerrar" onClick={() => setAviso(null)}>
-                <Icono de="cerrar" />
-              </button>
-            </div>
-          )}
-          {lista.length > 0 && (
-            <div className="mis-eleccion" role="toolbar" aria-label="Lo elegido">
-              <strong>{lista.length === 1 ? '1 elegido' : `${lista.length} elegidos`}</strong>
-              <button onClick={() => bajar(lista)} title="Los copia a tu carpeta Descargas (tecla d)">
-                <Icono de="descargar" /> Descargar
-              </button>
-              {lista.length < enRejilla.length && (
-                <button onClick={() => setElegidos(new Set(enRejilla.map((v) => v.ruta)))} title="Ctrl+A">
-                  <Icono de="palomita" /> Elegir los {enRejilla.length}
-                </button>
-              )}
-              <button className="peligro" onClick={() => setPapelera(lista)} title="Tecla Supr">
-                <Icono de="basura" /> A la Papelera
-              </button>
-              <button className="mis-eleccion-fuera" onClick={() => (setElegidos(new Set()), devolverFoco())} title="Esc">
-                <Icono de="cerrar" /> Dejar de elegir
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-      {publicando && <Publicar video={publicando} onClose={() => (setPublicando(null), devolverFoco())} />}
-      {viendo && (
-        <div className="lightbox" onClick={() => setViendo(null)}>
-          <video src={viendo} controls autoPlay onClick={(e) => e.stopPropagation()} />
-        </div>
-      )}
-      {papelera && (
-        <Confirm
-          title={papelera.length === 1 ? `¿Borrar «${papelera[0].titulo}»?` : `¿Borrar ${papelera.length} videos?`}
-          action="A la Papelera"
-          danger
-          // Llega con una tecla (Supr): con el foco en Cancelar, un Enter de más no borra.
-          enfocarCancelar
-          onClose={() => (setPapelera(null), focoTrasBorrar.current === null && devolverFoco())}
-          onConfirm={async () => {
-            setFallo('')
-            const malos: string[] = []
-            for (const v of papelera) await api('/api/videos/borrar', { ruta: v.ruta }).catch((e) => malos.push(`«${v.titulo}»: ${e.message}`))
-            // El foco no vuelve a una tarjeta que se va (movería un archivo que ya está en la Papelera): espera a la lista nueva.
-            const tarjetas = [...(rejilla.current?.querySelectorAll<HTMLElement>('[data-video] .video-tile') ?? [])]
-            focoTrasBorrar.current = Math.max(0, tarjetas.indexOf(volverA.current as HTMLElement))
-            volverA.current = null
-            setElegidos(new Set())
-            if (malos.length) setFallo(malos.join(' '))
-            dispatchEvent(new Event('lafabrica-videos'))
-          }}
-        >
-          {papelera.length === 1 ? <code>{papelera[0].archivo.split('/').pop()}</code> : `Los ${papelera.length} archivos`} van a la Papelera de reciclaje, de donde puedes
-          recuperarlos. Lo demás de su carpeta se queda, y lo que ya está programado o subido en tus redes sigue igual.
-        </Confirm>
-      )}
-      {eliminar && (
-        <Confirm
-          title={`¿Eliminar ${programados.length === 1 ? '1 video' : `${programados.length} videos`} de tu disco?`}
-          action="Eliminar del disco"
-          danger
-          onClose={() => setEliminar(false)}
-          onConfirm={async () => {
-            setFallo('')
-            const r = await api<{ borrados: number; quedan: number }>('/api/redes/eliminar', { rutas: programados.map((v) => v.ruta) })
-            if (r.quedan) setFallo(`${r.quedan === 1 ? 'Uno no se borró' : `${r.quedan} no se borraron`}: un agente trabaja en su carpeta, o no se pudo mover a la Papelera.`)
-            otraVuelta()
-          }}
-        >
-          Van a la Papelera de reciclaje{filtro ? ` los de ${cards.find((c) => c.id === filtro)?.title}` : ''} que ya están programados o publicados en todas tus
-          redes. En las redes no cambia nada: siguen saliendo a su hora. Los que están en cola o fallaron se quedan.
-        </Confirm>
-      )}
+      {rejillaDeVideos}
+      {encima}
     </div>
   )
 }

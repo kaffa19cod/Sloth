@@ -9,6 +9,7 @@ import { Ritmos } from './Ritmos'
 import { MisVideos } from './MisVideos'
 import { Piloto } from './Piloto' // piloto
 import { Icono, type NombreIcono } from './Iconos'
+import { CalendarioMesa, PublicarMesa } from './PublicarMesa' // mesa
 import { useDelTema } from './temas'
 import { APARTADOS_REDES, rutaRedes, type ApartadoRedes } from './redes-ruta'
 import './CentroRedes.css'
@@ -33,19 +34,37 @@ export function CentroRedes({ cards, sessions, apartado = 'produccion', onCrear,
   const [conectando, setConectando] = useState(false)
   const estilos = cards.filter(c => c.etapas?.length)
   const { mesa } = useDelTema()
+  // mesa: cada apartado es una ventana con su nombre. «Producción» sobra: de ahí se encargan Crear y Estilos.
+  const cual = mesa && apartado === 'produccion' ? 'publicaciones' : apartado
+  if (mesa) return <ConNavegadorRedes puede={cual === 'cuentas' && conectando || cual === 'publicaciones'}>
+    <div className={`centro-redes centro-mesa de-${cual}`}>
+      {cual !== 'ideas' && <header className="ventana-cabeza">
+        <h1>{{ publicaciones: 'Publicar', calendario: 'Calendario', piloto: 'Piloto automático', cuentas: 'Cuentas conectadas' }[cual as 'publicaciones']}</h1>
+        <nav className="chips" aria-label="Apartados de Publicar">
+          {([['publicaciones', 'Subir videos'], ['calendario', 'Calendario'], ['piloto', 'Piloto automático'], ['cuentas', 'Cuentas']] as const).map(([id, nombre]) => <a key={id} className="chip-mesa" href={rutaRedes(id)} aria-current={cual === id ? 'page' : undefined}>{nombre}</a>)}
+        </nav>
+      </header>}
+      <div className="centro-redes-contenido" ref={contenidoRef}>
+        {cual === 'publicaciones' && <PublicarMesa cards={cards} sessions={sessions} />}
+        {cual === 'calendario' && <CalendarioMesa cards={cards} sessions={sessions} />}
+        {cual === 'piloto' && <Piloto />}
+        {cual === 'cuentas' && <><p className="muted">Por donde salen tus videos. Conecta una y La Fábrica los programa sola; si no, copia los textos y súbelos tú.</p><div className="panel"><RedesOpciones onIniciando={setConectando} /><YoutubeOpciones /></div></>}
+        {cual === 'ideas' && children}
+      </div>
+    </div>
+  </ConNavegadorRedes>
   return <ConNavegadorRedes puede={apartado === 'cuentas' && conectando || apartado === 'publicaciones'}>
     <div className="centro-redes fondo-ramas">
       <CampoAscii variante="ramas" />
-      {/* Con mesa, Ideas se abre desde «Recursos» y es una ventana suya. */}
-      {!(mesa && apartado === 'ideas') && <><header className="centro-redes-cabecera">
-        <div><h1>{mesa ? 'Publicar' : 'Redes'}</h1><p>Crea con tus agentes, revisa tus videos y programa su publicación.</p></div>
+      <header className="centro-redes-cabecera">
+        <div><h1>Redes</h1><p>Crea con tus agentes, revisa tus videos y programa su publicación.</p></div>
         <a className="boton" href="#/opciones/agentes"><Icono de="cubo" /> Configurar agentes</a>
       </header>
       <nav className="centro-redes-nav" aria-label="Apartados de Redes">
-        {apartados.filter((id) => !mesa || id !== 'ideas').map((id) => <a key={id} data-apartado={id} href={rutaRedes(id)} aria-current={apartado === id ? 'page' : undefined}>
+        {apartados.map((id) => <a key={id} data-apartado={id} href={rutaRedes(id)} aria-current={apartado === id ? 'page' : undefined}>
           <Icono de={iconos[id]} />{APARTADOS_REDES[id]}
         </a>)}
-      </nav></>}
+      </nav>
       <div className="centro-redes-contenido" ref={contenidoRef}>
         {apartado === 'produccion' && <>
           <section className="redes-flujo">

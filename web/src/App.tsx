@@ -31,7 +31,8 @@ import { NewSession, useStored } from './HiloNuevo'
 import { Icono } from './Iconos'
 import { textoAHtml } from './markdown'
 import { cuando, FilaHilo, LoteFila, Pie, SelectBar, SessionMenu, type AccionesFila } from './MenuHilo'
-import { EnMarcha, Mesa, vistaMarcha, type VistaMarcha } from './Mesa' // mesa
+import { Mesa } from './Mesa' // mesa
+import { vistaMarcha, type VistaMarcha } from './VideosMesa' // mesa
 import { MiPerfil } from './MiPerfil' // comunidad: «Mi perfil», su propia página
 import { MisVideos } from './MisVideos'
 import { useTransicionApartado } from './Movimiento'
@@ -57,7 +58,7 @@ const CentroRedes = lazy(() => import('./CentroRedes').then((m) => ({ default: m
 type View =
   | { kind: 'new'; cardId?: string }
   | { kind: 'draft'; id: string }
-  /** Con un tema de mesa (`temas.ts`), el inicio es la mesa, y sus montones abren «En marcha» (`Mesa.tsx`). */
+  /** Con un tema de mesa (`temas.ts`), el inicio es la mesa, y sus montones abren «Mis videos» en los que te esperan, se hacen o hacen cola (`VideosMesa.tsx`). */
   | { kind: 'mesa' }
   | { kind: 'marcha'; vista: VistaMarcha }
   | { kind: 'session'; id: string }
@@ -634,11 +635,11 @@ export function App() {
             <img src="/icon.svg" alt="" /> La Fábrica
           </button>
           <Notificaciones key={skillNotificaciones ?? ''} skill={skillNotificaciones} />
-          <button className="plegar" title={plegada ? 'Desplegar la barra (Ctrl+B)' : 'Plegar la barra (Ctrl+B)'} aria-expanded={!plegada} onClick={() => plegar(!plegada)}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <button className="plegar" title={mesa ? 'Cerrar tus chats (Ctrl+B)' : plegada ? 'Desplegar la barra (Ctrl+B)' : 'Plegar la barra (Ctrl+B)'} aria-expanded={!plegada} onClick={() => plegar(!plegada)}>
+            {mesa ? <Icono de="cerrar" /> : <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <rect x="3" y="5" width="18" height="14" rx="2" />
               <path d="M9 5v14" />
-            </svg>
+            </svg>}
           </button>
         </div>
         {/* Abre al apretar, como los menús del sistema; con el teclado (Enter, espacio), al soltar. */}
@@ -833,9 +834,6 @@ export function App() {
         <Bienvenida models={models} />
         <AvisoMacViejo />
         <AvisoVideos />
-        {reparto && view.kind === 'marcha' && (
-          <EnMarcha vista={view.vista} reparto={reparto} cards={cards} sessions={sessions} avances={avances} sinVer={finished} onMenu={accionesFila.menu} onChats={() => plegar(false)} />
-        )}
         {view.kind === 'opciones' && (
           <Opciones seccion={view.seccion} apartado={view.apartado} avisosEstilos={avisosEstilos} onAvisosEstilos={setAvisosEstilos} cards={cards} onDone={alInicio} />
         )}
@@ -864,7 +862,7 @@ export function App() {
           </CentroRedes>
         )}
         {view.kind === 'imagenes' && <EstudioImagenes models={models} imagenId={view.imagenId} abrir={(imagenId) => go({ kind: 'imagenes', imagenId })} />}
-        {view.kind === 'estilos' && <CatalogoEstilos cards={cards} puedeCrear={!!creador} abrir={abrirChatDeEstilo} />}
+        {view.kind === 'estilos' && <CatalogoEstilos cards={cards} sessions={sessions} puedeCrear={!!creador} abrir={abrirChatDeEstilo} />}
         {view.kind === 'modelos3d' && <Modelos3D modelosIA={models} modeloId={view.modeloId} chats={chats3D} />} {/* modelos 3D */}
         </Suspense>
         {view.kind === 'youtube' && <RevisionYoutube key={`${view.cardId ?? ''}:${view.ruta ?? ''}`} cardId={view.cardId} ruta={view.ruta} cerrar={() => { location.hash = view.volver }} />}
@@ -876,9 +874,10 @@ export function App() {
         )}
         {/* comunidad: «Pedir una mejora», que abre el símbolo del agente de cualquier hilo y la publica en Mejoras. */}
         <PedirMejora sessions={sessions} />
-        {view.kind === 'videos' && (
+        {(view.kind === 'videos' || view.kind === 'marcha') && (
           <ConNavegadorRedes>
-            <MisVideos cards={cards} sessions={sessions} estilo={view.estilo} onEstilo={(estilo) => go({ kind: 'videos', estilo })} />
+            <MisVideos cards={cards} sessions={sessions} estilo={view.kind === 'videos' ? view.estilo : undefined} onEstilo={(estilo) => go({ kind: 'videos', estilo })}
+              enMarcha={reparto && { vista: view.kind === 'marcha' ? view.vista : undefined, reparto, avances, onMenu: accionesFila.menu }} />
           </ConNavegadorRedes>
         )}
         {nuevoEstiloSinCard && <p className="vista-cargando" role="status">El creador de estilos aún no está disponible.</p>}
@@ -934,7 +933,7 @@ export function App() {
           />
         )}
       </main>
-      {/* Fuera de la barra: con mesa también se abre desde «En marcha», con el cajón cerrado. */}
+      {/* Fuera de la barra: con mesa también se abre desde «Mis videos», con el cajón cerrado. */}
       {menu && (
         <SessionMenu
           {...menu}
