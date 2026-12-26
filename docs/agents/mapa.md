@@ -326,7 +326,7 @@ Este es el mapa:
   bajo su atributo; los colores de los demás .css van en variables. Un tema puede encender los fondos de signos
   (`CampoAscii.tsx`) y el movimiento (`Movimiento.tsx`), quietos con «reducir movimiento». Se guarda en el navegador, y
   la ventana de Electron pinta su barra de título con el fondo del tema (`pintar`, `electron/main.ts`).
-- «Escritorio» (beta) es un tema con `mesa`: cambia el armazón y el reparto de cada apartado, con las mismas funciones
+- «Escritorio», el que se abre la primera vez, es un tema con `mesa`: cambia el armazón y el reparto de cada apartado, con las mismas funciones
   por debajo. Cada componente lee `useDelTema().mesa` y devuelve su otra cara: «Nuevo video» en `Crear.tsx`, «Mis videos»
   con lo que te espera y lo que se hace en `VideosMesa.tsx`, un video en `EstudioMesa.tsx`, Publicar y su calendario en
   `PublicarMesa.tsx` (la cuadrícula y, al abrir uno, sus textos; el calendario, una línea por canal), las tarjetas de canal y la
